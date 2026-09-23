@@ -1,0 +1,51 @@
+{
+  "n": 297,
+  "seed": 42,
+  "model": "jev-1.13-free",
+  "positive_rate": 0.2694,
+  "majority_baseline_accuracy": 0.7306,
+  "accuracy@0.5": 0.771,
+  "balanced_accuracy@0.5": 0.6618,
+  "roc_auc": 0.8071,
+  "confusion_matrix@0.5": [
+    [
+      195,
+      22
+    ],
+    [
+      46,
+      34
+    ]
+  ],
+  "precision_churn@0.5": 0.6071,
+  "recall_churn@0.5": 0.425,
+  "f1_churn@0.5": 0.5,
+  "bands": [
+    {
+      "band": "p<0.5 -> predict stay",
+      "n": 241,
+      "actual_churn_rate": 0.1909,
+      "accuracy_in_band": 0.8091,
+      "mean_p": 0.2099
+    },
+    {
+      "band": "0.5<=p<0.6 -> predict churn",
+      "n": 11,
+      "actual_churn_rate": 0.3636,
+      "accuracy_in_band": 0.3636,
+      "mean_p": 0.5255
+    },
+    {
+      "band": "0.6<=p<0.95 -> predict churn",
+      "n": 45,
+      "actual_churn_rate": 0.6667,
+      "accuracy_in_band": 0.6667,
+      "mean_p": 0.6947
+    }
+  ],
+  "usage_totals": {
+    "input_tokens": 182820,
+    "output_tokens": 6237
+  },
+  "failed_calls": 3
+}

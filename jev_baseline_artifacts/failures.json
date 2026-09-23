@@ -1,0 +1,14 @@
+[
+  {
+    "customer_id": "5762-TJXGK",
+    "error": "HTTP 429: {\"type\":\"error\",\"error\":{\"type\":\"FreeUsageLimitError\",\"message\":\"Rate limit exceeded. Please try again later.\"}}"
+  },
+  {
+    "customer_id": "5855-EIBDE",
+    "error": "HTTP 429: {\"type\":\"error\",\"error\":{\"type\":\"FreeUsageLimitError\",\"message\":\"Rate limit exceeded. Please try again later.\"}}"
+  },
+  {
+    "customer_id": "7102-JJVTX",
+    "error": "HTTP 429: {\"type\":\"error\",\"error\":{\"type\":\"FreeUsageLimitError\",\"message\":\"Rate limit exceeded. Please try again later.\"}}"
+  }
+]
