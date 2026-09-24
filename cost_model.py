@@ -13,8 +13,12 @@ Per-customer quantities (all money in contribution dollars):
   R        expected remaining tenure (months) -- Kaplan-Meier on tenure with
            Churn as the event, stratified by Contract, truncated at 72m
   gamma    contribution margin on revenue
-  c_offer  = gamma*d*h*m + F      cost of an unnecessary retention offer
+  c_offer  = d*h*m + F            cost of an unnecessary retention offer
            (d = discount fraction, h = discounted months, F = fixed outreach)
+           Discounting a *staying* customer forgoes revenue but saves no cost,
+           so the profit cost is the full d*h*m -- no margin factor (unlike
+           c_save, where churning also avoids the cost). --offer-margin
+           restores the legacy margin*d*h*m term.
   c_save   = gamma*m*R            remaining CLV lost if the customer churns
   s_i      save rate: P(offer retains customer i | they would churn)
 
@@ -199,9 +203,15 @@ def run_model(hold, pop, params):
     kappa = params["save_kappa"]
 
     s, s_info = save_rate_model(p, y, params["save_rate"], kappa)
-    c_offer = margin * d * h * m + F
+    # c_offer carries NO margin factor by default: a discount to a staying
+    # customer forgoes revenue but saves no cost, so the loss is the full d*h*m.
+    # c_save keeps margin*m*R because churning also avoids the cost.
+    # --offer-margin (params["offer_uses_margin"]) restores the legacy term for
+    # the 2026-09-25 comparison in experiments_offer_cost.py.
+    offer_margin = margin if params.get("offer_uses_margin", False) else 1.0
+    c_offer = offer_margin * d * h * m + F
     c_save = margin * m * R
-    disc = margin * d * h * m
+    disc = offer_margin * d * h * m
     # One-sided break-even p = c_offer/(s*c_save), diagnostic only.
     with np.errstate(divide="ignore", invalid="ignore"):
         thr_i = np.clip(c_offer / (s * c_save), 0.0, 1.0)
@@ -221,7 +231,7 @@ def run_model(hold, pop, params):
     # Aggregate quantities from non-holdout population means (no peeking).
     m_pop = pop["MonthlyCharges"].to_numpy(dtype=float)
     R_pop = pop["R"].to_numpy(dtype=float)
-    c_offer_pop = margin * d * h * m_pop + F
+    c_offer_pop = offer_margin * d * h * m_pop + F
     c_save_pop = margin * m_pop * R_pop
     thr_naive = float(c_offer_pop.mean() / (c_offer_pop.mean() + c_save_pop.mean()))
 
@@ -369,13 +379,16 @@ def main():
                          "0 = constant save rate (default 2.0)")
     ap.add_argument("--fixed-cost", type=float, default=10.0,
                     help="fixed outreach cost per offer in $ (default 10)")
+    ap.add_argument("--offer-margin", action="store_true",
+                    help="legacy: apply the margin factor to the offer's discount "
+                         "term (margin*d*h*m); default off = full d*h*m")
     ap.add_argument("--out-dir", default="cost_model_artifacts")
     args = ap.parse_args()
     if args.save_kappa < 0:
         ap.error("--save-kappa must be >= 0")
     params = {"discount": args.discount, "months": args.months, "margin": args.margin,
               "save_rate": args.save_rate, "save_kappa": args.save_kappa,
-              "fixed_cost": args.fixed_cost}
+              "fixed_cost": args.fixed_cost, "offer_uses_margin": args.offer_margin}
 
     out = Path(args.out_dir)
     out.mkdir(exist_ok=True)

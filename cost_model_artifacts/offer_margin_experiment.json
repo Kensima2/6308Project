@@ -1,0 +1,54 @@
+{
+  "params": {
+    "discount": 0.2,
+    "months": 6,
+    "margin": 0.5,
+    "save_rate": 0.3,
+    "save_kappa": 2.0,
+    "fixed_cost": 10.0
+  },
+  "variants": {
+    "no_margin (shipped)": {
+      "c_offer_mean": 85.43,
+      "c_save_mean": 792.08,
+      "naive_matrix_threshold": 0.0945,
+      "theory_band": [
+        0.155,
+        0.77
+      ],
+      "optimal_single_threshold": 0.14,
+      "per_customer_offered_p_range": [
+        0.11,
+        0.79
+      ],
+      "cost_optimal_single": 77321.84,
+      "cost_per_customer_rule": 78731.88,
+      "offers_per_customer_rule": 180,
+      "saves_per_customer_rule": 17.6,
+      "cost_threshold_0.5": 88123.71,
+      "cost_intervene_all": 85209.71,
+      "cost_do_nothing": 89800.37
+    },
+    "with_margin (legacy)": {
+      "c_offer_mean": 47.72,
+      "c_save_mean": 792.08,
+      "naive_matrix_threshold": 0.0549,
+      "theory_band": [
+        0.075,
+        0.834
+      ],
+      "optimal_single_threshold": 0.14,
+      "per_customer_offered_p_range": [
+        0.08,
+        0.79
+      ],
+      "cost_optimal_single": 72351.59,
+      "cost_per_customer_rule": 73312.34,
+      "offers_per_customer_rule": 209,
+      "saves_per_customer_rule": 20.7,
+      "cost_threshold_0.5": 87305.71,
+      "cost_intervene_all": 76372.96,
+      "cost_do_nothing": 89800.37
+    }
+  }
+}
