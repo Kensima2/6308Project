@@ -1,6 +1,38 @@
+# --- Python ---
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- virtual environments ---
 .venv/
 venv/
-.env
+env/
+
+# --- pip scratch (torch CUDA wheels are ~3 GB; keep them out of the repo) ---
+.pip_tmp/
+pip-*.log
+
+# --- notebooks ---
 .ipynb_checkpoints/
+
+# --- secrets / env ---
+.env
+.env.*
+
+# --- IDE / editor ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# NOTE: artifact directories (jev_baseline_artifacts/, linear_baseline_artifacts/,
+# lr_artifacts/, cost_model_artifacts/, data/) are deliberately COMMITTED so the
+# repo stays self-contained -- do not add them here.
