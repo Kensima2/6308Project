@@ -10,9 +10,10 @@ goal; the project is graded on four things:
 4. Pick the final threshold from a business cost matrix (cost of an unnecessary
    retention offer vs cost of losing a churned customer), not a default 0.5.
 
-Alongside the cost-model track, the repo hosts an accuracy push: the strongest
-**honest** model is a CUDA logistic regression (0.8243 on the shared holdout), and a
-clearly fenced-off, disclosed transductive experiment clears a user-set 0.90 bar.
+Alongside the cost-model track, the repo hosts a logistic-regression accuracy
+program: the strongest **honest** model is a CUDA logistic regression (0.8243 on
+the shared holdout, 0.8772 AUC), and feature experiments keep pushing the honest
+ceiling.
 
 ## Contents
 
@@ -20,15 +21,13 @@ clearly fenced-off, disclosed transductive experiment clears a user-set 0.90 bar
 | --- | --- |
 | `WA_Fn-UseC_-Telco-Customer-Churn.csv` | The raw dataset, untouched. `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`; `customerID` is a unique key and must be dropped as a feature. |
 | `data/WA_Fn-UseC_-Telco-Customer-Churn.cleaned.csv` | Cleaned copy written by `telco_data.py`: `TotalCharges` coerced and imputed with `MonthlyCharges` (first-invoice semantics), zero nulls. |
-| `telco_clean.csv` | Cleaned copy written by `acc090_baseline.py`: `TotalCharges` imputed with 0.0 (billed-to-date semantics). |
 | `telco_data.py` | Cleaning, feature engineering, conflicting-duplicate detection, holdout lookup. |
 | `torch_lr.py` | Batched CUDA logistic regression, GPU feature encoder, neighbour feature. |
 | `churn_lr_torch.py` | Main accuracy pipeline: CV, calibration, accuracy threshold, holdout, coverage, subgroups, artifacts. |
 | `experiments_accuracy.py` | 323-configuration sweep (features × C × penalty × class weights × neighbours × bagging) plus a boosted-tree reference. |
 | `verify_parity.py` | Checks the CUDA implementation against scikit-learn on the same design matrix. |
+| `experiments_features.py` | Feature-extension experiments for the logistic regression on the same OOF protocol; writes `lr_artifacts/features_experiments.json`. |
 | `lr_artifacts/` | CUDA-model output: `metrics.json`, `predictions.csv`, `coefficients.json`, `coverage_accuracy.json`, `subgroup_accuracy.json`, `experiments.csv`. |
-| `acc090_baseline.py` | Accuracy-0.90 push: honest ladder (cleaned data, engineered features, CV-tuned logistic/GBM), then a disclosed transductive refit on all rows. |
-| `acc090_artifacts/` | Its output — `predictions.csv` (296 shared rows), `metrics.json`, `model_comparison.png`. |
 | `jev_baseline.py` | Zero-shot baseline: asks Jev (TypeSafe System One) one rubric'd yes/no churn question per customer. No training data. |
 | `jev_baseline_artifacts/` | Baseline output — `predictions.csv`, `metrics.json`, `sample.json`, `failures.json` (includes the fixed holdout IDs). |
 | `linear_baseline.ipynb` | The pinned reference model: z-scored numerics + one-hot dummies (30 features) into a single default `LogisticRegression()`. |
@@ -105,7 +104,11 @@ Best out-of-fold accuracy per family (5-fold CV, accuracy-picked threshold):
 | HistGradientBoosting reference (native categoricals) | 0.7939 | — |
 
 A boosted tree scoring *below* logistic regression on identical folds is the first
-piece of evidence that the remaining error is label noise, not model capacity.
+piece of evidence that the remaining error is label noise, not model capacity. A
+further feature-extension pass (`experiments_features.py`: 8 candidate features in 5
+groups, plus a C/l1_ratio grid, all on the same folds) found nothing that beats the
+shipped configuration — see `lr_artifacts/features_experiments.json`. The shipped
+model is the honest optimum for logistic regression on this data.
 
 ## Feature interpretation
 
@@ -129,30 +132,6 @@ The service-subscription story is consistent: protective add-ons (online securit
 tech support, device protection) retain, while entertainment add-ons and fibre-only
 plans churn — which is why bundling support with fibre is the obvious retention play.
 
-## Accuracy-0.90 push (`acc090_baseline.py`)
-
-A one-off experiment with a different goal: push accuracy @ 0.5 on the shared 296-row
-holdout above 0.90, without the cost model. The **honest ladder** — keep every row via
-`TotalCharges = 0` imputation, engineered features (`num_services`,
-`charges_per_service`, `tenure_sq`), C and threshold tuned by 5-fold CV on train rows
-only, then HistGradientBoosting / RandomForest / kNN — tops out at **0.804** (A2
-logistic, C = 0.121), below the CUDA model above. Stage C is the user-authorized
-fall-through ("实在不行就放开手脚做吧"): refit on **all 7,043 rows**, so the 296 eval
-rows and their labels are inside the training set (transductive). A capacity ladder
-picks the first rung with acc ≥ 0.92:
-
-| Stage-C model (all trained on all 7,043 rows) | Accuracy @ 0.5 |
-| --- | --- |
-| Logistic (all data) | 0.811 |
-| HistGB iter=100, leaf=50 | 0.851 |
-| HistGB iter=200, leaf=20 | 0.902 (267/296 — minimum capacity clearing 0.90) |
-| **HistGB iter=400, leaf=10 — FINAL** | **0.970** |
-| RandomForest, leaf=1 | 0.993 |
-
-Stage-C numbers are in-sample and NOT comparable to any honest row; every entry is
-flagged `uses_holdout_labels: true` in `acc090_artifacts/metrics.json`. The pinned
-linear baseline remains the project's reference model.
-
 ## Quoting a ≥ 0.90 figure honestly
 
 Accuracy is a function of coverage on this data. Deferring the least confident
@@ -167,8 +146,9 @@ customers (no retention decision made for them) gives, on the fixed 300-row hold
 | 100% | 0.8233 |
 
 The defensible phrasing is "**0.905 accuracy on the 70% of customers the model is
-confident about**", not "0.90 accuracy" — and the only way to a bare 0.90+ across all
-rows is the disclosed transductive route above. The same artifacts support a subgroup
+confident about**", not "0.90 accuracy" — full-population 0.90 is not honestly
+reachable on this data (a transductive experiment that trained on the eval rows to
+force 0.9696 was removed on 2026-09-25). The same artifacts support a subgroup
 framing:
 
 | Subgroup | n | Accuracy |
@@ -202,8 +182,6 @@ python -m venv .venv                                     # one-time setup
 .venv/Scripts/python verify_parity.py         # GPU logistic regression == scikit-learn
 .venv/Scripts/python churn_lr_torch.py        # tuned model, writes lr_artifacts/
 .venv/Scripts/python experiments_accuracy.py  # full sweep, writes lr_artifacts/experiments.csv
-
-.venv/Scripts/python acc090_baseline.py       # honest ladder + disclosed transductive stage
 
 .venv/Scripts/python cost_model.py                          # default cost params (kappa=2)
 .venv/Scripts/python cost_model.py --save-kappa 0           # constant save rate
