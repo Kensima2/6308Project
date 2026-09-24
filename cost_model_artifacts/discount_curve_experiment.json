@@ -1,0 +1,1339 @@
+{
+  "note": "Scenario simulation: the response surface s(d,p) and lambda are ASSUMED (no treatment arm in the Telco data). Read every d* as 'optimal under the assumed surface', never as an estimate.",
+  "params": {
+    "months": 6,
+    "margin": 0.5,
+    "save_rate": 0.3,
+    "save_kappa": 2.0,
+    "fixed_cost": 10.0,
+    "d_ref": 0.2,
+    "d_max": 0.5,
+    "grid_step": 0.01,
+    "featured_lambda": 5.0,
+    "fixed_d_comparison": [
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4
+    ]
+  },
+  "parity_regression": {
+    "grid": [
+      0.2
+    ],
+    "S_ref": 0.897186,
+    "cost_model_per_customer_rule": 78731.88,
+    "reproduced_total_cost": 78731.88,
+    "cost_model_offers": 180,
+    "reproduced_offers": 180,
+    "bit_exact_save_rates": true,
+    "bit_exact_c_offer": true,
+    "bit_exact_offer_mask": true,
+    "pinned_defaults_check": "$78,731.88 / 180 offers"
+  },
+  "anchor": {
+    "S_ref": 0.897186,
+    "definition": "mean s among holdout churners at d_ref equals save_rate; identical to cost_model's s_max",
+    "cap_binding": false,
+    "caveat": "the anchor peeks at holdout labels (kept for bit-parity with cost_model)"
+  },
+  "do_nothing_realised_cost": 89800.37,
+  "scenarios": [
+    {
+      "lambda": 0.0,
+      "S_at": {
+        "0.05": 0.2243,
+        "0.10": 0.4486,
+        "0.20": 0.8972,
+        "0.30": 1.3458,
+        "0.40": 1.7944,
+        "0.50": 2.243
+      },
+      "per_customer_d": {
+        "strategy": "per_customer_d",
+        "total_cost": 67343.35,
+        "cost_per_customer": 226.75,
+        "offers": 180,
+        "expected_saves": 37.4,
+        "clv_lost_missed_churners": 6865.92,
+        "clv_lost_unsaveable": 36485.05,
+        "discount_cost": 22192.39,
+        "outreach_cost": 1800.0,
+        "expected_cost": 65434.24,
+        "discount_spend_nominal": 27818.01,
+        "mean_d_offered": 0.4439,
+        "median_d_offered": 0.5
+      },
+      "diagnostics": {
+        "offers": 180,
+        "interior": 47,
+        "at_d_max": 104,
+        "at_cap_s_equals_1": 31,
+        "share_interior": 0.2611
+      },
+      "foc_check": {
+        "n_checked": 47,
+        "sign_pass": 40,
+        "bisect_match_within_grid_step": 47,
+        "max_abs_diff_root_vs_grid": 0.00854
+      },
+      "d_star_by_p_bin": [
+        {
+          "p_bin": "[0.0,0.1)",
+          "n": 66,
+          "offered": 0,
+          "mean_d_star": null
+        },
+        {
+          "p_bin": "[0.1,0.2)",
+          "n": 84,
+          "offered": 29,
+          "mean_d_star": 0.3062
+        },
+        {
+          "p_bin": "[0.2,0.3)",
+          "n": 46,
+          "offered": 37,
+          "mean_d_star": 0.3881
+        },
+        {
+          "p_bin": "[0.3,0.4)",
+          "n": 45,
+          "offered": 44,
+          "mean_d_star": 0.4786
+        },
+        {
+          "p_bin": "[0.4,0.5)",
+          "n": 24,
+          "offered": 24,
+          "mean_d_star": 0.5
+        },
+        {
+          "p_bin": "[0.5,0.6)",
+          "n": 13,
+          "offered": 13,
+          "mean_d_star": 0.5
+        },
+        {
+          "p_bin": "[0.6,0.7)",
+          "n": 23,
+          "offered": 23,
+          "mean_d_star": 0.5
+        },
+        {
+          "p_bin": "[0.7,0.8)",
+          "n": 20,
+          "offered": 20,
+          "mean_d_star": 0.5
+        }
+      ],
+      "d_star_by_contract": [
+        {
+          "contract": "Month-to-month",
+          "offered": 147,
+          "mean_d_star": 0.4678,
+          "mean_R_months": 35.9,
+          "mean_c_save": 1075.0
+        },
+        {
+          "contract": "One year",
+          "offered": 21,
+          "mean_d_star": 0.3357,
+          "mean_R_months": 45.9,
+          "mean_c_save": 1221.0
+        },
+        {
+          "contract": "Two year",
+          "offered": 12,
+          "mean_d_star": 0.3408,
+          "mean_R_months": 59.0,
+          "mean_c_save": 671.0
+        }
+      ],
+      "corr_d_star_R_interior": 0.1014,
+      "corr_d_star_m_interior": -0.1814,
+      "fixed_d": {
+        "0.05": {
+          "strategy": "fixed_d=0.05",
+          "total_cost": 88299.67,
+          "cost_per_customer": 297.31,
+          "offers": 120,
+          "expected_saves": 3.1,
+          "clv_lost_missed_churners": 28724.07,
+          "clv_lost_unsaveable": 56930.64,
+          "discount_cost": 1444.96,
+          "outreach_cost": 1200.0,
+          "d": 0.05,
+          "expected_cost": 84226.84,
+          "discount_spend_nominal": 2395.88
+        },
+        "0.10": {
+          "strategy": "fixed_d=0.1",
+          "total_cost": 84754.27,
+          "cost_per_customer": 285.37,
+          "offers": 162,
+          "expected_saves": 8.2,
+          "clv_lost_missed_churners": 11046.9,
+          "clv_lost_unsaveable": 68505.41,
+          "discount_cost": 3581.97,
+          "outreach_cost": 1620.0,
+          "d": 0.1,
+          "expected_cost": 81476.4,
+          "discount_spend_nominal": 5939.58
+        },
+        "0.20": {
+          "strategy": "fixed_d=0.2",
+          "total_cost": 78731.88,
+          "cost_per_customer": 265.09,
+          "offers": 180,
+          "expected_saves": 17.6,
+          "clv_lost_missed_churners": 6865.92,
+          "clv_lost_unsaveable": 61672.13,
+          "discount_cost": 8393.83,
+          "outreach_cost": 1800.0,
+          "d": 0.2,
+          "expected_cost": 76187.75,
+          "discount_spend_nominal": 12560.46
+        },
+        "0.30": {
+          "strategy": "fixed_d=0.3",
+          "total_cost": 74108.68,
+          "cost_per_customer": 249.52,
+          "offers": 179,
+          "expected_saves": 25.5,
+          "clv_lost_missed_churners": 7690.13,
+          "clv_lost_unsaveable": 50944.52,
+          "discount_cost": 13684.04,
+          "outreach_cost": 1790.0,
+          "d": 0.3,
+          "expected_cost": 71564.47,
+          "discount_spend_nominal": 18707.22
+        },
+        "0.40": {
+          "strategy": "fixed_d=0.4",
+          "total_cost": 72911.9,
+          "cost_per_customer": 245.49,
+          "offers": 169,
+          "expected_saves": 29.3,
+          "clv_lost_missed_churners": 12081.9,
+          "clv_lost_unsaveable": 41311.64,
+          "discount_cost": 17828.37,
+          "outreach_cost": 1690.0,
+          "d": 0.4,
+          "expected_cost": 68486.35,
+          "discount_spend_nominal": 23088.48
+        }
+      },
+      "vs_fixed_0.2": {
+        "realised_delta": -11388.53,
+        "expected_delta": -10753.51
+      }
+    },
+    {
+      "lambda": 2.0,
+      "S_at": {
+        "0.05": 0.259,
+        "0.10": 0.4933,
+        "0.20": 0.8972,
+        "0.30": 1.2279,
+        "0.40": 1.4986,
+        "0.50": 1.7202
+      },
+      "per_customer_d": {
+        "strategy": "per_customer_d",
+        "total_cost": 76563.32,
+        "cost_per_customer": 257.79,
+        "offers": 183,
+        "expected_saves": 26.4,
+        "clv_lost_missed_churners": 5947.55,
+        "clv_lost_unsaveable": 50951.27,
+        "discount_cost": 17834.5,
+        "outreach_cost": 1830.0,
+        "expected_cost": 72510.94,
+        "discount_spend_nominal": 24503.36,
+        "mean_d_offered": 0.3951,
+        "median_d_offered": 0.42
+      },
+      "diagnostics": {
+        "offers": 183,
+        "interior": 173,
+        "at_d_max": 8,
+        "at_cap_s_equals_1": 2,
+        "share_interior": 0.9454
+      },
+      "foc_check": {
+        "n_checked": 173,
+        "sign_pass": 162,
+        "bisect_match_within_grid_step": 173,
+        "max_abs_diff_root_vs_grid": 0.00684
+      },
+      "d_star_by_p_bin": [
+        {
+          "p_bin": "[0.0,0.1)",
+          "n": 66,
+          "offered": 0,
+          "mean_d_star": null
+        },
+        {
+          "p_bin": "[0.1,0.2)",
+          "n": 84,
+          "offered": 31,
+          "mean_d_star": 0.3006
+        },
+        {
+          "p_bin": "[0.2,0.3)",
+          "n": 46,
+          "offered": 38,
+          "mean_d_star": 0.3589
+        },
+        {
+          "p_bin": "[0.3,0.4)",
+          "n": 45,
+          "offered": 44,
+          "mean_d_star": 0.3982
+        },
+        {
+          "p_bin": "[0.4,0.5)",
+          "n": 24,
+          "offered": 24,
+          "mean_d_star": 0.4617
+        },
+        {
+          "p_bin": "[0.5,0.6)",
+          "n": 13,
+          "offered": 13,
+          "mean_d_star": 0.4831
+        },
+        {
+          "p_bin": "[0.6,0.7)",
+          "n": 23,
+          "offered": 23,
+          "mean_d_star": 0.463
+        },
+        {
+          "p_bin": "[0.7,0.8)",
+          "n": 20,
+          "offered": 20,
+          "mean_d_star": 0.4135
+        }
+      ],
+      "d_star_by_contract": [
+        {
+          "contract": "Month-to-month",
+          "offered": 148,
+          "mean_d_star": 0.4043,
+          "mean_R_months": 35.8,
+          "mean_c_save": 1075.0
+        },
+        {
+          "contract": "One year",
+          "offered": 23,
+          "mean_d_star": 0.3339,
+          "mean_R_months": 43.9,
+          "mean_c_save": 1196.0
+        },
+        {
+          "contract": "Two year",
+          "offered": 12,
+          "mean_d_star": 0.3992,
+          "mean_R_months": 59.0,
+          "mean_c_save": 671.0
+        }
+      ],
+      "corr_d_star_R_interior": 0.6096,
+      "corr_d_star_m_interior": -0.2773,
+      "fixed_d": {
+        "0.05": {
+          "strategy": "fixed_d=0.05",
+          "total_cost": 87013.3,
+          "cost_per_customer": 292.97,
+          "offers": 146,
+          "expected_saves": 4.6,
+          "clv_lost_missed_churners": 15264.0,
+          "clv_lost_unsaveable": 68686.38,
+          "discount_cost": 1602.92,
+          "outreach_cost": 1460.0,
+          "d": 0.05,
+          "expected_cost": 83560.07,
+          "discount_spend_nominal": 2800.29
+        },
+        "0.10": {
+          "strategy": "fixed_d=0.1",
+          "total_cost": 83541.82,
+          "cost_per_customer": 281.29,
+          "offers": 174,
+          "expected_saves": 9.8,
+          "clv_lost_missed_churners": 8107.3,
+          "clv_lost_unsaveable": 69811.56,
+          "discount_cost": 3882.97,
+          "outreach_cost": 1740.0,
+          "d": 0.1,
+          "expected_cost": 80528.49,
+          "discount_spend_nominal": 6306.33
+        },
+        "0.20": {
+          "strategy": "fixed_d=0.2",
+          "total_cost": 78731.88,
+          "cost_per_customer": 265.09,
+          "offers": 180,
+          "expected_saves": 17.6,
+          "clv_lost_missed_churners": 6865.92,
+          "clv_lost_unsaveable": 61672.13,
+          "discount_cost": 8393.83,
+          "outreach_cost": 1800.0,
+          "d": 0.2,
+          "expected_cost": 76187.75,
+          "discount_spend_nominal": 12560.46
+        },
+        "0.30": {
+          "strategy": "fixed_d=0.3",
+          "total_cost": 78465.7,
+          "cost_per_customer": 264.19,
+          "offers": 171,
+          "expected_saves": 20.5,
+          "clv_lost_missed_churners": 11879.7,
+          "clv_lost_unsaveable": 52489.69,
+          "discount_cost": 12386.31,
+          "outreach_cost": 1710.0,
+          "d": 0.3,
+          "expected_cost": 73846.83,
+          "discount_spend_nominal": 17498.79
+        },
+        "0.40": {
+          "strategy": "fixed_d=0.4",
+          "total_cost": 78993.12,
+          "cost_per_customer": 265.97,
+          "offers": 165,
+          "expected_saves": 22.6,
+          "clv_lost_missed_churners": 14513.48,
+          "clv_lost_unsaveable": 46432.34,
+          "discount_cost": 16397.3,
+          "outreach_cost": 1650.0,
+          "d": 0.4,
+          "expected_cost": 73094.08,
+          "discount_spend_nominal": 22302.72
+        }
+      },
+      "vs_fixed_0.2": {
+        "realised_delta": -2168.56,
+        "expected_delta": -3676.81
+      }
+    },
+    {
+      "lambda": 5.0,
+      "S_at": {
+        "0.05": 0.314,
+        "0.10": 0.5585,
+        "0.20": 0.8972,
+        "0.30": 1.1026,
+        "0.40": 1.2272,
+        "0.50": 1.3028
+      },
+      "per_customer_d": {
+        "strategy": "per_customer_d",
+        "total_cost": 78559.5,
+        "cost_per_customer": 264.51,
+        "offers": 189,
+        "expected_saves": 19.3,
+        "clv_lost_missed_churners": 3127.14,
+        "clv_lost_unsaveable": 63184.0,
+        "discount_cost": 10358.36,
+        "outreach_cost": 1890.0,
+        "expected_cost": 75586.26,
+        "discount_spend_nominal": 15398.33,
+        "mean_d_offered": 0.2387,
+        "median_d_offered": 0.26
+      },
+      "diagnostics": {
+        "offers": 189,
+        "interior": 189,
+        "at_d_max": 0,
+        "at_cap_s_equals_1": 0,
+        "share_interior": 1.0
+      },
+      "foc_check": {
+        "n_checked": 189,
+        "sign_pass": 189,
+        "bisect_match_within_grid_step": 189,
+        "max_abs_diff_root_vs_grid": 0.00488
+      },
+      "d_star_by_p_bin": [
+        {
+          "p_bin": "[0.0,0.1)",
+          "n": 66,
+          "offered": 1,
+          "mean_d_star": 0.09
+        },
+        {
+          "p_bin": "[0.1,0.2)",
+          "n": 84,
+          "offered": 34,
+          "mean_d_star": 0.1971
+        },
+        {
+          "p_bin": "[0.2,0.3)",
+          "n": 46,
+          "offered": 40,
+          "mean_d_star": 0.2245
+        },
+        {
+          "p_bin": "[0.3,0.4)",
+          "n": 45,
+          "offered": 44,
+          "mean_d_star": 0.2418
+        },
+        {
+          "p_bin": "[0.4,0.5)",
+          "n": 24,
+          "offered": 24,
+          "mean_d_star": 0.2742
+        },
+        {
+          "p_bin": "[0.5,0.6)",
+          "n": 13,
+          "offered": 13,
+          "mean_d_star": 0.2846
+        },
+        {
+          "p_bin": "[0.6,0.7)",
+          "n": 23,
+          "offered": 23,
+          "mean_d_star": 0.2717
+        },
+        {
+          "p_bin": "[0.7,0.8)",
+          "n": 20,
+          "offered": 20,
+          "mean_d_star": 0.247
+        }
+      ],
+      "d_star_by_contract": [
+        {
+          "contract": "Month-to-month",
+          "offered": 151,
+          "mean_d_star": 0.241,
+          "mean_R_months": 35.5,
+          "mean_c_save": 1072.0
+        },
+        {
+          "contract": "One year",
+          "offered": 25,
+          "mean_d_star": 0.2088,
+          "mean_R_months": 42.6,
+          "mean_c_save": 1197.0
+        },
+        {
+          "contract": "Two year",
+          "offered": 13,
+          "mean_d_star": 0.2692,
+          "mean_R_months": 57.4,
+          "mean_c_save": 792.0
+        }
+      ],
+      "corr_d_star_R_interior": 0.7348,
+      "corr_d_star_m_interior": -0.4266,
+      "fixed_d": {
+        "0.05": {
+          "strategy": "fixed_d=0.05",
+          "total_cost": 85451.4,
+          "cost_per_customer": 287.72,
+          "offers": 170,
+          "expected_saves": 6.5,
+          "clv_lost_missed_churners": 7623.11,
+          "clv_lost_unsaveable": 74220.59,
+          "discount_cost": 1907.7,
+          "outreach_cost": 1700.0,
+          "d": 0.05,
+          "expected_cost": 82381.34,
+          "discount_spend_nominal": 3229.94
+        },
+        "0.10": {
+          "strategy": "fixed_d=0.1",
+          "total_cost": 81368.2,
+          "cost_per_customer": 273.97,
+          "offers": 185,
+          "expected_saves": 12.2,
+          "clv_lost_missed_churners": 4511.19,
+          "clv_lost_unsaveable": 70785.62,
+          "discount_cost": 4221.39,
+          "outreach_cost": 1850.0,
+          "d": 0.1,
+          "expected_cost": 79088.29,
+          "discount_spend_nominal": 6724.26
+        },
+        "0.20": {
+          "strategy": "fixed_d=0.2",
+          "total_cost": 78731.88,
+          "cost_per_customer": 265.09,
+          "offers": 180,
+          "expected_saves": 17.6,
+          "clv_lost_missed_churners": 6865.92,
+          "clv_lost_unsaveable": 61672.13,
+          "discount_cost": 8393.83,
+          "outreach_cost": 1800.0,
+          "d": 0.2,
+          "expected_cost": 76187.75,
+          "discount_spend_nominal": 12560.46
+        },
+        "0.30": {
+          "strategy": "fixed_d=0.3",
+          "total_cost": 81345.37,
+          "cost_per_customer": 273.89,
+          "offers": 168,
+          "expected_saves": 17.4,
+          "clv_lost_missed_churners": 13571.05,
+          "clv_lost_unsaveable": 54247.9,
+          "discount_cost": 11846.42,
+          "outreach_cost": 1680.0,
+          "d": 0.3,
+          "expected_cost": 76248.05,
+          "discount_spend_nominal": 17082.36
+        },
+        "0.40": {
+          "strategy": "fixed_d=0.4",
+          "total_cost": 83368.03,
+          "cost_per_customer": 280.7,
+          "offers": 156,
+          "expected_saves": 17.3,
+          "clv_lost_missed_churners": 16927.57,
+          "clv_lost_unsaveable": 50084.01,
+          "discount_cost": 14796.45,
+          "outreach_cost": 1560.0,
+          "d": 0.4,
+          "expected_cost": 77802.01,
+          "discount_spend_nominal": 21168.96
+        }
+      },
+      "vs_fixed_0.2": {
+        "realised_delta": -172.38,
+        "expected_delta": -601.49
+      }
+    },
+    {
+      "lambda": 10.0,
+      "S_at": {
+        "0.05": 0.4083,
+        "0.10": 0.6559,
+        "0.20": 0.8972,
+        "0.30": 0.986,
+        "0.40": 1.0186,
+        "0.50": 1.0306
+      },
+      "per_customer_d": {
+        "strategy": "per_customer_d",
+        "total_cost": 78507.13,
+        "cost_per_customer": 264.33,
+        "offers": 198,
+        "expected_saves": 17.1,
+        "clv_lost_missed_churners": 3127.14,
+        "clv_lost_unsaveable": 66143.96,
+        "discount_cost": 7256.02,
+        "outreach_cost": 1980.0,
+        "expected_cost": 75538.32,
+        "discount_spend_nominal": 10894.33,
+        "mean_d_offered": 0.158,
+        "median_d_offered": 0.17
+      },
+      "diagnostics": {
+        "offers": 198,
+        "interior": 198,
+        "at_d_max": 0,
+        "at_cap_s_equals_1": 0,
+        "share_interior": 1.0
+      },
+      "foc_check": {
+        "n_checked": 198,
+        "sign_pass": 196,
+        "bisect_match_within_grid_step": 198,
+        "max_abs_diff_root_vs_grid": 0.00504
+      },
+      "d_star_by_p_bin": [
+        {
+          "p_bin": "[0.0,0.1)",
+          "n": 66,
+          "offered": 5,
+          "mean_d_star": 0.078
+        },
+        {
+          "p_bin": "[0.1,0.2)",
+          "n": 84,
+          "offered": 41,
+          "mean_d_star": 0.1263
+        },
+        {
+          "p_bin": "[0.2,0.3)",
+          "n": 46,
+          "offered": 41,
+          "mean_d_star": 0.152
+        },
+        {
+          "p_bin": "[0.3,0.4)",
+          "n": 45,
+          "offered": 44,
+          "mean_d_star": 0.1652
+        },
+        {
+          "p_bin": "[0.4,0.5)",
+          "n": 24,
+          "offered": 24,
+          "mean_d_star": 0.1817
+        },
+        {
+          "p_bin": "[0.5,0.6)",
+          "n": 13,
+          "offered": 13,
+          "mean_d_star": 0.1869
+        },
+        {
+          "p_bin": "[0.6,0.7)",
+          "n": 23,
+          "offered": 23,
+          "mean_d_star": 0.18
+        },
+        {
+          "p_bin": "[0.7,0.8)",
+          "n": 20,
+          "offered": 20,
+          "mean_d_star": 0.1665
+        }
+      ],
+      "d_star_by_contract": [
+        {
+          "contract": "Month-to-month",
+          "offered": 153,
+          "mean_d_star": 0.1627,
+          "mean_R_months": 35.2,
+          "mean_c_save": 1067.0
+        },
+        {
+          "contract": "One year",
+          "offered": 27,
+          "mean_d_star": 0.1393,
+          "mean_R_months": 41.1,
+          "mean_c_save": 1188.0
+        },
+        {
+          "contract": "Two year",
+          "offered": 18,
+          "mean_d_star": 0.1467,
+          "mean_R_months": 49.3,
+          "mean_c_save": 845.0
+        }
+      ],
+      "corr_d_star_R_interior": 0.7285,
+      "corr_d_star_m_interior": -0.4453,
+      "fixed_d": {
+        "0.05": {
+          "strategy": "fixed_d=0.05",
+          "total_cost": 83350.83,
+          "cost_per_customer": 280.64,
+          "offers": 187,
+          "expected_saves": 8.8,
+          "clv_lost_missed_churners": 5669.82,
+          "clv_lost_unsaveable": 73578.11,
+          "discount_cost": 2232.9,
+          "outreach_cost": 1870.0,
+          "d": 0.05,
+          "expected_cost": 80222.62,
+          "discount_spend_nominal": 3545.91
+        },
+        "0.10": {
+          "strategy": "fixed_d=0.1",
+          "total_cost": 79281.42,
+          "cost_per_customer": 266.94,
+          "offers": 195,
+          "expected_saves": 14.5,
+          "clv_lost_missed_churners": 3127.14,
+          "clv_lost_unsaveable": 69578.55,
+          "discount_cost": 4625.73,
+          "outreach_cost": 1950.0,
+          "d": 0.1,
+          "expected_cost": 76875.16,
+          "discount_spend_nominal": 7067.13
+        },
+        "0.20": {
+          "strategy": "fixed_d=0.2",
+          "total_cost": 78731.88,
+          "cost_per_customer": 265.09,
+          "offers": 180,
+          "expected_saves": 17.6,
+          "clv_lost_missed_churners": 6865.92,
+          "clv_lost_unsaveable": 61672.13,
+          "discount_cost": 8393.83,
+          "outreach_cost": 1800.0,
+          "d": 0.2,
+          "expected_cost": 76187.75,
+          "discount_spend_nominal": 12560.46
+        },
+        "0.30": {
+          "strategy": "fixed_d=0.3",
+          "total_cost": 83915.58,
+          "cost_per_customer": 282.54,
+          "offers": 160,
+          "expected_saves": 14.3,
+          "clv_lost_missed_churners": 16320.58,
+          "clv_lost_unsaveable": 54926.42,
+          "discount_cost": 11068.58,
+          "outreach_cost": 1600.0,
+          "d": 0.3,
+          "expected_cost": 78407.84,
+          "discount_spend_nominal": 16355.61
+        },
+        "0.40": {
+          "strategy": "fixed_d=0.4",
+          "total_cost": 87975.12,
+          "cost_per_customer": 296.21,
+          "offers": 135,
+          "expected_saves": 11.6,
+          "clv_lost_missed_churners": 26204.1,
+          "clv_lost_unsaveable": 47335.41,
+          "discount_cost": 13085.61,
+          "outreach_cost": 1350.0,
+          "d": 0.4,
+          "expected_cost": 81319.69,
+          "discount_spend_nominal": 18999.72
+        }
+      },
+      "vs_fixed_0.2": {
+        "realised_delta": -224.75,
+        "expected_delta": -649.43
+      }
+    }
+  ],
+  "uniform_d_recommendation": {
+    "featured_lambda": 5.0,
+    "shipped_d": 0.2,
+    "lambda": 5.0,
+    "band_usd": 250.0,
+    "grid": [
+      {
+        "d": 0.05,
+        "offers": 170,
+        "expected_cost": 82381.34,
+        "realised_cost": 85451.4,
+        "expected_saves": 6.5,
+        "discount_spend": 3229.94,
+        "mean_s_churners": 0.105
+      },
+      {
+        "d": 0.06,
+        "offers": 174,
+        "expected_cost": 81599.98,
+        "realised_cost": 84461.18,
+        "expected_saves": 7.8,
+        "discount_spend": 3953.09,
+        "mean_s_churners": 0.123
+      },
+      {
+        "d": 0.07,
+        "offers": 176,
+        "expected_cost": 80883.66,
+        "realised_cost": 83555.16,
+        "expected_saves": 9.0,
+        "discount_spend": 4630.88,
+        "mean_s_churners": 0.1402
+      },
+      {
+        "d": 0.08,
+        "offers": 180,
+        "expected_cost": 80227.83,
+        "realised_cost": 82757.09,
+        "expected_saves": 10.1,
+        "discount_spend": 5331.74,
+        "mean_s_churners": 0.1565
+      },
+      {
+        "d": 0.09,
+        "offers": 184,
+        "expected_cost": 79630.14,
+        "realised_cost": 82059.67,
+        "expected_saves": 11.2,
+        "discount_spend": 6041.09,
+        "mean_s_churners": 0.172
+      },
+      {
+        "d": 0.1,
+        "offers": 185,
+        "expected_cost": 79088.29,
+        "realised_cost": 81368.2,
+        "expected_saves": 12.2,
+        "discount_spend": 6724.26,
+        "mean_s_churners": 0.1867
+      },
+      {
+        "d": 0.11,
+        "offers": 185,
+        "expected_cost": 78600.94,
+        "realised_cost": 80960.98,
+        "expected_saves": 12.8,
+        "discount_spend": 7358.14,
+        "mean_s_churners": 0.2008
+      },
+      {
+        "d": 0.12,
+        "offers": 184,
+        "expected_cost": 78164.64,
+        "realised_cost": 80894.4,
+        "expected_saves": 13.2,
+        "discount_spend": 7898.36,
+        "mean_s_churners": 0.2141
+      },
+      {
+        "d": 0.13,
+        "offers": 185,
+        "expected_cost": 77775.02,
+        "realised_cost": 80416.12,
+        "expected_saves": 14.1,
+        "discount_spend": 8576.26,
+        "mean_s_churners": 0.2268
+      },
+      {
+        "d": 0.14,
+        "offers": 185,
+        "expected_cost": 77431.78,
+        "realised_cost": 79997.66,
+        "expected_saves": 14.8,
+        "discount_spend": 9235.97,
+        "mean_s_churners": 0.2389
+      },
+      {
+        "d": 0.15,
+        "offers": 185,
+        "expected_cost": 77132.56,
+        "realised_cost": 79521.86,
+        "expected_saves": 15.6,
+        "discount_spend": 9833.26,
+        "mean_s_churners": 0.2504
+      },
+      {
+        "d": 0.16,
+        "offers": 184,
+        "expected_cost": 76873.27,
+        "realised_cost": 79068.93,
+        "expected_saves": 16.2,
+        "discount_spend": 10377.31,
+        "mean_s_churners": 0.2613
+      },
+      {
+        "d": 0.17,
+        "offers": 183,
+        "expected_cost": 76650.11,
+        "realised_cost": 79116.71,
+        "expected_saves": 16.4,
+        "discount_spend": 10919.97,
+        "mean_s_churners": 0.2717
+      },
+      {
+        "d": 0.18,
+        "offers": 183,
+        "expected_cost": 76463.19,
+        "realised_cost": 78872.32,
+        "expected_saves": 17.0,
+        "discount_spend": 11562.32,
+        "mean_s_churners": 0.2816
+      },
+      {
+        "d": 0.19,
+        "offers": 182,
+        "expected_cost": 76310.87,
+        "realised_cost": 78568.93,
+        "expected_saves": 17.6,
+        "discount_spend": 12117.69,
+        "mean_s_churners": 0.291
+      },
+      {
+        "d": 0.2,
+        "offers": 180,
+        "expected_cost": 76187.75,
+        "realised_cost": 78731.88,
+        "expected_saves": 17.6,
+        "discount_spend": 12560.46,
+        "mean_s_churners": 0.3
+      },
+      {
+        "d": 0.21,
+        "offers": 178,
+        "expected_cost": 76092.98,
+        "realised_cost": 78919.17,
+        "expected_saves": 17.5,
+        "discount_spend": 12995.64,
+        "mean_s_churners": 0.3085
+      },
+      {
+        "d": 0.22,
+        "offers": 177,
+        "expected_cost": 76025.01,
+        "realised_cost": 78737.23,
+        "expected_saves": 17.9,
+        "discount_spend": 13542.54,
+        "mean_s_churners": 0.3166
+      },
+      {
+        "d": 0.23,
+        "offers": 176,
+        "expected_cost": 75982.87,
+        "realised_cost": 79016.89,
+        "expected_saves": 17.9,
+        "discount_spend": 14015.0,
+        "mean_s_churners": 0.3243
+      },
+      {
+        "d": 0.24,
+        "offers": 175,
+        "expected_cost": 75964.43,
+        "realised_cost": 79738.92,
+        "expected_saves": 17.6,
+        "discount_spend": 14465.95,
+        "mean_s_churners": 0.3316
+      },
+      {
+        "d": 0.25,
+        "offers": 171,
+        "expected_cost": 75961.87,
+        "realised_cost": 80463.5,
+        "expected_saves": 16.9,
+        "discount_spend": 14582.33,
+        "mean_s_churners": 0.3386
+      },
+      {
+        "d": 0.26,
+        "offers": 171,
+        "expected_cost": 75979.18,
+        "realised_cost": 80487.65,
+        "expected_saves": 17.3,
+        "discount_spend": 15165.62,
+        "mean_s_churners": 0.3453
+      },
+      {
+        "d": 0.27,
+        "offers": 171,
+        "expected_cost": 76018.01,
+        "realised_cost": 80532.82,
+        "expected_saves": 17.6,
+        "discount_spend": 15748.91,
+        "mean_s_churners": 0.3516
+      },
+      {
+        "d": 0.28,
+        "offers": 171,
+        "expected_cost": 76077.23,
+        "realised_cost": 80597.93,
+        "expected_saves": 17.9,
+        "discount_spend": 16332.2,
+        "mean_s_churners": 0.3576
+      },
+      {
+        "d": 0.29,
+        "offers": 170,
+        "expected_cost": 76155.65,
+        "realised_cost": 80565.36,
+        "expected_saves": 18.2,
+        "discount_spend": 16808.92,
+        "mean_s_churners": 0.3633
+      },
+      {
+        "d": 0.3,
+        "offers": 168,
+        "expected_cost": 76248.05,
+        "realised_cost": 81345.37,
+        "expected_saves": 17.4,
+        "discount_spend": 17082.36,
+        "mean_s_churners": 0.3687
+      },
+      {
+        "d": 0.31,
+        "offers": 165,
+        "expected_cost": 76349.38,
+        "realised_cost": 81850.3,
+        "expected_saves": 16.9,
+        "discount_spend": 17284.61,
+        "mean_s_churners": 0.3739
+      },
+      {
+        "d": 0.32,
+        "offers": 164,
+        "expected_cost": 76464.75,
+        "realised_cost": 81867.58,
+        "expected_saves": 17.1,
+        "discount_spend": 17736.48,
+        "mean_s_churners": 0.3788
+      },
+      {
+        "d": 0.33,
+        "offers": 164,
+        "expected_cost": 76593.79,
+        "realised_cost": 82011.42,
+        "expected_saves": 17.3,
+        "discount_spend": 18290.74,
+        "mean_s_churners": 0.3834
+      },
+      {
+        "d": 0.34,
+        "offers": 163,
+        "expected_cost": 76736.49,
+        "realised_cost": 82514.03,
+        "expected_saves": 17.0,
+        "discount_spend": 18691.6,
+        "mean_s_churners": 0.3879
+      },
+      {
+        "d": 0.35,
+        "offers": 162,
+        "expected_cost": 76890.5,
+        "realised_cost": 82621.4,
+        "expected_saves": 17.1,
+        "discount_spend": 19187.28,
+        "mean_s_churners": 0.3921
+      },
+      {
+        "d": 0.36,
+        "offers": 160,
+        "expected_cost": 77054.44,
+        "realised_cost": 82641.78,
+        "expected_saves": 17.2,
+        "discount_spend": 19509.88,
+        "mean_s_churners": 0.3961
+      },
+      {
+        "d": 0.37,
+        "offers": 159,
+        "expected_cost": 77227.62,
+        "realised_cost": 82699.52,
+        "expected_saves": 17.4,
+        "discount_spend": 19931.16,
+        "mean_s_churners": 0.3998
+      },
+      {
+        "d": 0.38,
+        "offers": 158,
+        "expected_cost": 77408.87,
+        "realised_cost": 82699.23,
+        "expected_saves": 17.6,
+        "discount_spend": 20283.79,
+        "mean_s_churners": 0.4033
+      },
+      {
+        "d": 0.39,
+        "offers": 158,
+        "expected_cost": 77600.49,
+        "realised_cost": 82900.17,
+        "expected_saves": 17.7,
+        "discount_spend": 20817.58,
+        "mean_s_churners": 0.4067
+      },
+      {
+        "d": 0.4,
+        "offers": 156,
+        "expected_cost": 77802.01,
+        "realised_cost": 83368.03,
+        "expected_saves": 17.3,
+        "discount_spend": 21168.96,
+        "mean_s_churners": 0.4099
+      },
+      {
+        "d": 0.41,
+        "offers": 156,
+        "expected_cost": 78011.17,
+        "realised_cost": 83588.03,
+        "expected_saves": 17.4,
+        "discount_spend": 21698.18,
+        "mean_s_churners": 0.4129
+      },
+      {
+        "d": 0.42,
+        "offers": 156,
+        "expected_cost": 78229.34,
+        "realised_cost": 83816.49,
+        "expected_saves": 17.5,
+        "discount_spend": 22227.41,
+        "mean_s_churners": 0.4158
+      },
+      {
+        "d": 0.43,
+        "offers": 154,
+        "expected_cost": 78452.99,
+        "realised_cost": 84489.37,
+        "expected_saves": 17.1,
+        "discount_spend": 22339.96,
+        "mean_s_churners": 0.4185
+      },
+      {
+        "d": 0.44,
+        "offers": 153,
+        "expected_cost": 78680.15,
+        "realised_cost": 85254.57,
+        "expected_saves": 16.4,
+        "discount_spend": 22728.68,
+        "mean_s_churners": 0.4212
+      },
+      {
+        "d": 0.45,
+        "offers": 152,
+        "expected_cost": 78913.85,
+        "realised_cost": 85423.79,
+        "expected_saves": 16.5,
+        "discount_spend": 23175.86,
+        "mean_s_churners": 0.4236
+      },
+      {
+        "d": 0.46,
+        "offers": 151,
+        "expected_cost": 79154.44,
+        "realised_cost": 85703.54,
+        "expected_saves": 16.5,
+        "discount_spend": 23635.81,
+        "mean_s_churners": 0.426
+      },
+      {
+        "d": 0.47,
+        "offers": 146,
+        "expected_cost": 79395.7,
+        "realised_cost": 86626.37,
+        "expected_saves": 15.5,
+        "discount_spend": 23529.52,
+        "mean_s_churners": 0.4282
+      },
+      {
+        "d": 0.48,
+        "offers": 145,
+        "expected_cost": 79639.81,
+        "realised_cost": 86821.63,
+        "expected_saves": 15.6,
+        "discount_spend": 23974.27,
+        "mean_s_churners": 0.4304
+      },
+      {
+        "d": 0.49,
+        "offers": 143,
+        "expected_cost": 79888.46,
+        "realised_cost": 87274.05,
+        "expected_saves": 15.2,
+        "discount_spend": 24063.61,
+        "mean_s_churners": 0.4324
+      },
+      {
+        "d": 0.5,
+        "offers": 141,
+        "expected_cost": 80135.34,
+        "realised_cost": 88369.82,
+        "expected_saves": 14.5,
+        "discount_spend": 24053.55,
+        "mean_s_churners": 0.4342
+      }
+    ],
+    "argmin_expected": {
+      "d": 0.25,
+      "offers": 171,
+      "expected_cost": 75961.87,
+      "realised_cost": 80463.5,
+      "expected_saves": 16.9,
+      "discount_spend": 14582.33,
+      "mean_s_churners": 0.3386
+    },
+    "argmin_realised_in_sample": {
+      "d": 0.19,
+      "offers": 182,
+      "expected_cost": 76310.87,
+      "realised_cost": 78568.93,
+      "expected_saves": 17.6,
+      "discount_spend": 12117.69,
+      "mean_s_churners": 0.291
+    },
+    "plateau_within_band": [
+      0.2,
+      0.29
+    ],
+    "expected_gain_of_argmin_over_shipped": 225.88,
+    "implied_mean_s_churners_at_argmin": 0.3386,
+    "lambda_sensitivity": [
+      {
+        "lambda": 0.0,
+        "argmin_expected_d": 0.5,
+        "argmin_expected_cost": 67322.42,
+        "plateau_within_band": [
+          0.46,
+          0.5
+        ]
+      },
+      {
+        "lambda": 2.0,
+        "argmin_expected_d": 0.4,
+        "argmin_expected_cost": 73094.08,
+        "plateau_within_band": [
+          0.35,
+          0.45
+        ]
+      },
+      {
+        "lambda": 3.0,
+        "argmin_expected_d": 0.33,
+        "argmin_expected_cost": 74688.69,
+        "plateau_within_band": [
+          0.28,
+          0.39
+        ]
+      },
+      {
+        "lambda": 4.0,
+        "argmin_expected_d": 0.28,
+        "argmin_expected_cost": 75528.86,
+        "plateau_within_band": [
+          0.24,
+          0.33
+        ]
+      },
+      {
+        "lambda": 5.0,
+        "argmin_expected_d": 0.25,
+        "argmin_expected_cost": 75961.87,
+        "plateau_within_band": [
+          0.2,
+          0.29
+        ]
+      },
+      {
+        "lambda": 6.0,
+        "argmin_expected_d": 0.22,
+        "argmin_expected_cost": 76146.76,
+        "plateau_within_band": [
+          0.18,
+          0.26
+        ]
+      },
+      {
+        "lambda": 7.0,
+        "argmin_expected_d": 0.2,
+        "argmin_expected_cost": 76187.75,
+        "plateau_within_band": [
+          0.16,
+          0.24
+        ]
+      },
+      {
+        "lambda": 10.0,
+        "argmin_expected_d": 0.16,
+        "argmin_expected_cost": 75860.71,
+        "plateau_within_band": [
+          0.13,
+          0.19
+        ]
+      }
+    ],
+    "plateau_intersection_lambda_4_to_7": [
+      0.24,
+      0.24
+    ],
+    "pick": 0.24,
+    "verdict": "Under the committed lam=5 belief the expected-cost optimum is d=0.25 ($226 below the shipped 0.20), but every d in [0.20, 0.29] is within $250 -- decision-equivalent. The realised argmin (d=0.19) disagrees; it is in-sample on 297 rows and is not a decision criterion. Robust to lam in [4,7]: d=0.24 sits inside every plateau. The d knob is worth <$300 on this holdout; measuring lam/s and calibrating p dominate."
+  },
+  "caveats": [
+    "Scenario simulation: s(d,p) = S(d)*(1-p)^kappa with S(d) = S_ref*(1-exp(-lam*d))/(1-exp(-lam*0.2)) is ASSUMED. Neither lam nor the shape is estimated from data -- conclusions are conditional on lam (hence the required sweep) and on the form.",
+    "S_ref is anchored on holdout churners (peeks at holdout labels) to stay bit-compatible with cost_model's s_max; moving the anchor to training/OOF rows is a separate, unbundled improvement.",
+    "s is capped at 1; where the cap binds there is no marginal response, so d* stops at the cap (diagnostics.at_cap_s_equals_1).",
+    "Realised totals use true holdout labels (in-sample illustration on 297 rows); expected totals are the decision-theoretic view. The per-customer d* policy is optimal in expectation by construction -- realised deltas can flip on holdout noise.",
+    "Fixed-d columns other than 0.20 depend on lam through S(d); only d=0.20 is the lambda-independent parity anchor.",
+    "Jev probabilities are uncalibrated; s(d,p) consumes p, so miscalibration propagates into both the offer decision and the discount depth.",
+    "The interior optimum is independent of m and F (they cancel in the marginal condition): discount depth is driven by p and remaining tenure R -- customer value enters through R."
+  ]
+}
