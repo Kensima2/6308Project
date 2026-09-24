@@ -17,6 +17,8 @@ goal; the project is graded on four things:
 | `WA_Fn-UseC_-Telco-Customer-Churn.csv` | The dataset. `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`; `customerID` is a unique key and must be dropped as a feature. |
 | `jev_baseline.py` | Zero-shot baseline: asks Jev (TypeSafe System One) one rubric'd yes/no churn question per customer. No training data. |
 | `jev_baseline_artifacts/` | Baseline output — `predictions.csv`, `metrics.json`, `sample.json`, `failures.json`. |
+| `linear_baseline.ipynb` | The pinned reference model: z-scored numerics + one-hot dummies (30 features) into a single default `LogisticRegression()`. |
+| `linear_baseline_artifacts/` | Trained-baseline output on the shared 296-row holdout — `predictions.csv` (`customerID`, `y_true`, `p_jev`, `p_logistic`), `metrics.json`. |
 | `cost_model.py` | Cost-sensitive retention model: Kaplan-Meier remaining tenure → per-customer CLV → risk-dependent save rate → cost-optimal intervention band. Needs no API. |
 | `cost_model_artifacts/` | Cost-model output — `per_customer.csv`, `threshold_curve.csv`, `metrics.json`, `threshold_vs_cost.png`. |
 | `AGENTS.md` | Working notes and repo state. |
@@ -41,6 +43,25 @@ more than the ranking — that is exactly where the cost matrix bites.
 
 `jev_baseline_artifacts/sample.json` holds the 300 customer IDs (seed 42). Score any
 new model on those same IDs for an apples-to-apples comparison.
+
+## Reference model
+
+`linear_baseline.ipynb` trains on the 6,733 non-holdout rows only and is scored on the
+**296 rows** it shares with Jev — the 11 dropped `TotalCharges` blanks include holdout
+ID `2520-SGTTA`, so Jev's 297-row numbers are recomputed on the same 296 for a
+like-for-like comparison. One model only, deliberately: a default
+`LogisticRegression()` — no tuning, no feature engineering, threshold fixed at 0.5.
+
+| Model | Accuracy @ 0.5 | Balanced acc | ROC-AUC | F1 (churn) |
+| --- | --- | --- | --- | --- |
+| Jev zero-shot (recomputed on these 296) | 0.770 | 0.662 | 0.807 | 0.500 |
+| Logistic (pinned reference) | **0.794** | **0.686** | **0.860** | **0.541** |
+
+It beats the zero-shot baseline on every metric, which makes it the fixed point that
+calibration and the cost model build on. §6 of the notebook shows neither set of
+probabilities is calibrated yet — Jev's are squashed toward the middle (S-shaped
+across the diagonal) while logistic's over-predict slightly in the upper-mid bins —
+so calibration comes before per-customer decisioning.
 
 ## Running
 
