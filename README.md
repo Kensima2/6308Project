@@ -17,7 +17,7 @@ goal; the project is graded on four things:
 | `WA_Fn-UseC_-Telco-Customer-Churn.csv` | The dataset. `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`; `customerID` is a unique key and must be dropped as a feature. |
 | `jev_baseline.py` | Zero-shot baseline: asks Jev (TypeSafe System One) one rubric'd yes/no churn question per customer. No training data. |
 | `jev_baseline_artifacts/` | Baseline output — `predictions.csv`, `metrics.json`, `sample.json`, `failures.json`. |
-| `cost_model.py` | Cost-sensitive retention model: Kaplan-Meier remaining tenure → per-customer CLV → cost-optimal intervention threshold. Needs no API. |
+| `cost_model.py` | Cost-sensitive retention model: Kaplan-Meier remaining tenure → per-customer CLV → risk-dependent save rate → cost-optimal intervention band. Needs no API. |
 | `cost_model_artifacts/` | Cost-model output — `per_customer.csv`, `threshold_curve.csv`, `metrics.json`, `threshold_vs_cost.png`. |
 | `AGENTS.md` | Working notes and repo state. |
 
@@ -55,7 +55,8 @@ python -m venv .venv                                     # one-time setup
 .venv/Scripts/python jev_baseline.py --retry    # re-score IDs listed in failures.json
 .venv/Scripts/python jev_baseline.py --n 500 --seed 7
 
-.venv/Scripts/python cost_model.py                          # default cost params
+.venv/Scripts/python cost_model.py                          # default cost params (kappa=2)
+.venv/Scripts/python cost_model.py --save-kappa 0           # constant save rate
 .venv/Scripts/python cost_model.py --save-rate 0.2 --discount 0.3   # sensitivity runs
 ```
 
@@ -70,10 +71,47 @@ scikit-learn.
 `cost_model.py` evaluates each customer's remaining value with Kaplan-Meier on
 tenure (churn as event, stratified by contract), then compares an unnecessary
 offer's cost (`margin·discount·months·MonthlyCharges + outreach`) against the
-rescuable CLV (`save_rate · margin · MonthlyCharges · remaining tenure`). The
-decision rule is `intervene iff p > c_offer / (s · c_save)`; population means
-give the single-threshold version. Under the default hypothetical parameters
-(20% discount × 6 months, 50% margin, 30% save rate, $10 outreach) the
-cost-optimal threshold on the Jev holdout is **0.18** (plateau 0.14–0.19, naive
-0.5 costs ~$9.6k more per 297 customers), and the threshold stays in 0.14–0.31
-across the whole sensitivity grid.
+rescuable CLV. The save rate is **per-customer, not a constant** — it decays
+with predicted risk:
+
+    s_i = s_max · (1 − p_i)^κ        (default κ = 2; --save-kappa 0 = constant)
+
+with `s_max` anchored so the mean save rate among churners matches
+`--save-rate` (0.30). Marginal churners respond to a discount, determined ones
+rarely do — the uplift view of retention, and the piece that couples the cost
+layer to the churn model: `p` enters twice, once as risk and once as
+treatability.
+
+The decision rule compares expected losses exactly — `intervene iff
+(1−p)·c_offer + p·[s·c_offer + (1−s)·(c_save+F)] < p·c_save` — which under a
+decaying s defines a **band** of p (default parameters: theoretical band
+[0.08, 0.83]): below it the offer is wasted on stayers, above it the customer
+is a lost cause or has too little remaining CLV left to rescue.
+
+Expected cost on the Jev holdout (n = 297, default hypothetical parameters,
+model expectation):
+
+| Policy | Expected cost |
+| --- | --- |
+| Risk-aware per-customer rule | **$71.2k** — attains the model optimum |
+| Flat-save rule (believes s = 0.30 for everyone) | $72.1k |
+| Best single threshold (t = 0.14) | $72.2k |
+| Intervene on everyone | $74.1k |
+| Default threshold 0.5 | $82.8k |
+| Do nothing | $85.7k |
+
+The s-curve moves the intervention frontier down-risk: vs the flat rule it
+adds 34 offers at mean p = 0.15 (5 of them actual churners, +2.6 expected
+saves) and drops none. Across the sensitivity grid (target save rate
+0.15–0.45 × discount 0.1–0.3) the best single threshold stays in 0.14–0.19
+and every personalized policy beats 0.5 by $9k+; on realised outcomes the
+per-customer rule beats the flat rule in most cells, with sub-0.5% flips
+elsewhere (in-sample noise plus Jev's low-p over-prediction, which the
+risk-aware rule leans into).
+
+The save-rate curve itself is an *assumed* response curve — the Telco data
+has no offer/treatment arm, so saveability cannot be learned from it; the
+per-customer interface is where a real uplift model (randomised offer data)
+plugs in. Beliefs about the curve matter more than policy choice within a
+world: the achievable optimum moves from $70.0k (κ=0) to $79.0k (κ=3) as
+saveability decays more steeply.

@@ -4,7 +4,21 @@
     "months": 6,
     "margin": 0.5,
     "save_rate": 0.3,
+    "save_kappa": 2.0,
     "fixed_cost": 10.0
+  },
+  "save_model": {
+    "model": "risk-decay",
+    "kappa": 2.0,
+    "s_max": 0.8972,
+    "target_mean_s_churners": 0.3,
+    "mean_s_churners": 0.3,
+    "cap_binding": false,
+    "s_at_p": {
+      "p=0.2": 0.5742,
+      "p=0.5": 0.2243,
+      "p=0.8": 0.0359
+    }
   },
   "holdout": {
     "n": 297,
@@ -53,83 +67,101 @@
   ],
   "thresholds": {
     "naive_matrix": 0.0549,
-    "theoretical_single": 0.1937,
-    "empirical_optimal_single": 0.18,
+    "theoretical_band": [
+      0.075,
+      0.834
+    ],
+    "empirical_optimal_single": 0.14,
     "empirical_plateau": [
       0.14,
-      0.19
+      0.14
     ],
-    "per_customer": {
-      "min": 0.0861,
-      "median": 0.1828,
+    "per_customer_rule_offered_p_range": [
+      0.08,
+      0.79
+    ],
+    "one_sided_break_even_p": {
+      "min": 0.0431,
+      "median": 0.1641,
       "max": 1.0
     }
   },
   "strategies": [
     {
       "strategy": "cost_optimal_single",
-      "total_cost": 70021.43,
-      "cost_per_customer": 235.76,
-      "offers": 178,
-      "expected_saves": 22.2,
-      "clv_lost_missed_churners": 3839.51,
-      "clv_lost_unsaveable": 60172.6,
-      "discount_cost": 4229.31,
-      "outreach_cost": 1780.0
-    },
-    {
-      "strategy": "theoretical_single",
-      "total_cost": 70576.22,
-      "cost_per_customer": 237.63,
-      "offers": 165,
-      "expected_saves": 21.3,
-      "clv_lost_missed_churners": 7204.64,
-      "clv_lost_unsaveable": 57817.01,
-      "discount_cost": 3904.57,
-      "outreach_cost": 1650.0
+      "total_cost": 72351.59,
+      "cost_per_customer": 243.61,
+      "offers": 202,
+      "expected_saves": 22.5,
+      "clv_lost_missed_churners": 1114.66,
+      "clv_lost_unsaveable": 64246.67,
+      "discount_cost": 4970.25,
+      "outreach_cost": 2020.0
     },
     {
       "strategy": "per_customer_rule",
-      "total_cost": 71847.24,
-      "cost_per_customer": 241.91,
-      "offers": 169,
-      "expected_saves": 19.5,
-      "clv_lost_missed_churners": 11173.47,
-      "clv_lost_unsaveable": 55038.83,
-      "discount_cost": 3944.94,
-      "outreach_cost": 1690.0
+      "total_cost": 73312.34,
+      "cost_per_customer": 246.84,
+      "offers": 209,
+      "expected_saves": 20.7,
+      "clv_lost_missed_churners": 2085.24,
+      "clv_lost_unsaveable": 63838.91,
+      "discount_cost": 5298.19,
+      "outreach_cost": 2090.0
+    },
+    {
+      "strategy": "flat_save_per_customer",
+      "total_cost": 73845.49,
+      "cost_per_customer": 248.64,
+      "offers": 175,
+      "expected_saves": 18.1,
+      "clv_lost_missed_churners": 5893.66,
+      "clv_lost_unsaveable": 62185.12,
+      "discount_cost": 4016.71,
+      "outreach_cost": 1750.0
+    },
+    {
+      "strategy": "theoretical_band",
+      "total_cost": 75541.0,
+      "cost_per_customer": 254.35,
+      "offers": 285,
+      "expected_saves": 24.0,
+      "clv_lost_missed_churners": 0.0,
+      "clv_lost_unsaveable": 64566.21,
+      "discount_cost": 8124.79,
+      "outreach_cost": 2850.0
     },
     {
       "strategy": "intervene_all",
-      "total_cost": 74532.39,
-      "cost_per_customer": 250.95,
+      "total_cost": 76372.96,
+      "cost_per_customer": 257.15,
       "offers": 297,
       "expected_saves": 24.0,
       "clv_lost_missed_churners": 0.0,
-      "clv_lost_unsaveable": 62860.26,
-      "discount_cost": 8702.14,
+      "clv_lost_unsaveable": 64566.21,
+      "discount_cost": 8836.75,
       "outreach_cost": 2970.0
     },
     {
       "strategy": "naive_matrix_threshold",
-      "total_cost": 74532.39,
-      "cost_per_customer": 250.95,
+      "total_cost": 76372.96,
+      "cost_per_customer": 257.15,
       "offers": 297,
       "expected_saves": 24.0,
       "clv_lost_missed_churners": 0.0,
-      "clv_lost_unsaveable": 62860.26,
-      "discount_cost": 8702.14,
+      "clv_lost_unsaveable": 64566.21,
+      "discount_cost": 8836.75,
       "outreach_cost": 2970.0
     },
     {
       "strategy": "threshold_0.5",
-      "total_cost": 79635.59,
-      "cost_per_customer": 268.13,
+      "total_cost": 87305.71,
+      "cost_per_customer": 293.96,
       "offers": 56,
-      "expected_saves": 10.2,
+      "expected_saves": 3.3,
       "clv_lost_missed_churners": 50523.3,
-      "clv_lost_unsaveable": 27493.95,
-      "discount_cost": 1058.34,
+      "clv_lost_unsaveable": 35404.41,
+      "discount_cost": 818.0,
       "outreach_cost": 560.0
     },
     {
@@ -144,102 +176,181 @@
       "outreach_cost": 0.0
     }
   ],
+  "kappa_sweep": [
+    {
+      "kappa": 0.0,
+      "mean_s_churners": 0.3,
+      "cap_binding": false,
+      "theoretical_band": [
+        0.175,
+        1.0
+      ],
+      "optimal_single_threshold": 0.18,
+      "cost_optimal_single": 70021.43,
+      "cost_per_customer_rule": 70440.97,
+      "cost_flat_save_per_customer": 70440.97,
+      "cost_do_nothing": 89800.37
+    },
+    {
+      "kappa": 1.0,
+      "mean_s_churners": 0.3,
+      "cap_binding": false,
+      "theoretical_band": [
+        0.113,
+        0.974
+      ],
+      "optimal_single_threshold": 0.14,
+      "cost_optimal_single": 71181.53,
+      "cost_per_customer_rule": 71833.57,
+      "cost_flat_save_per_customer": 72126.12,
+      "cost_do_nothing": 89800.37
+    },
+    {
+      "kappa": 2.0,
+      "mean_s_churners": 0.3,
+      "cap_binding": false,
+      "theoretical_band": [
+        0.075,
+        0.834
+      ],
+      "optimal_single_threshold": 0.14,
+      "cost_optimal_single": 72351.59,
+      "cost_per_customer_rule": 73312.34,
+      "cost_flat_save_per_customer": 73845.49,
+      "cost_do_nothing": 89800.37
+    },
+    {
+      "kappa": 3.0,
+      "mean_s_churners": 0.2265,
+      "cap_binding": true,
+      "theoretical_band": [
+        0.072,
+        0.639
+      ],
+      "optimal_single_threshold": 0.14,
+      "cost_optimal_single": 78959.08,
+      "cost_per_customer_rule": 80012.46,
+      "cost_flat_save_per_customer": 80195.18,
+      "cost_do_nothing": 89800.37
+    }
+  ],
   "sensitivity": [
     {
-      "save_rate": 0.15,
+      "save_rate_target": 0.15,
       "discount": 0.1,
-      "optimal_single_threshold": 0.19,
-      "cost_theoretical_single": 80803.31,
-      "cost_optimal_single": 80539.39,
-      "cost_per_customer_rule": 81259.73,
-      "cost_threshold_0.5": 84908.29,
-      "cost_do_nothing": 89800.37
-    },
-    {
-      "save_rate": 0.15,
-      "discount": 0.2,
-      "optimal_single_threshold": 0.25,
-      "cost_theoretical_single": 84316.37,
-      "cost_optimal_single": 82212.17,
-      "cost_per_customer_rule": 83164.1,
-      "cost_threshold_0.5": 85347.78,
-      "cost_do_nothing": 89800.37
-    },
-    {
-      "save_rate": 0.15,
-      "discount": 0.3,
-      "optimal_single_threshold": 0.31,
-      "cost_theoretical_single": 85856.65,
-      "cost_optimal_single": 83589.61,
-      "cost_per_customer_rule": 84618.99,
-      "cost_threshold_0.5": 85787.26,
-      "cost_do_nothing": 89800.37
-    },
-    {
-      "save_rate": 0.3,
-      "discount": 0.1,
+      "mean_s_churners": 0.15,
       "optimal_single_threshold": 0.14,
-      "cost_theoretical_single": 68071.48,
-      "cost_optimal_single": 67661.17,
-      "cost_per_customer_rule": 68016.41,
-      "cost_threshold_0.5": 79106.42,
+      "cost_theoretical_band": 82730.72,
+      "cost_optimal_single": 81808.92,
+      "cost_per_customer_rule": 82361.27,
+      "cost_flat_save_per_customer": 83790.39,
+      "cost_threshold_0.5": 88803.44,
       "cost_do_nothing": 89800.37
     },
     {
-      "save_rate": 0.3,
+      "save_rate_target": 0.15,
       "discount": 0.2,
+      "mean_s_churners": 0.15,
       "optimal_single_threshold": 0.18,
-      "cost_theoretical_single": 70576.22,
-      "cost_optimal_single": 70021.43,
-      "cost_per_customer_rule": 71847.24,
-      "cost_threshold_0.5": 79635.59,
+      "cost_theoretical_band": 84020.02,
+      "cost_optimal_single": 83995.7,
+      "cost_per_customer_rule": 84754.27,
+      "cost_flat_save_per_customer": 85694.25,
+      "cost_threshold_0.5": 89182.84,
       "cost_do_nothing": 89800.37
     },
     {
-      "save_rate": 0.3,
+      "save_rate_target": 0.15,
       "discount": 0.3,
+      "mean_s_churners": 0.15,
       "optimal_single_threshold": 0.19,
-      "cost_theoretical_single": 72739.62,
-      "cost_optimal_single": 72042.9,
-      "cost_per_customer_rule": 74222.53,
-      "cost_threshold_0.5": 80164.76,
+      "cost_theoretical_band": 86792.88,
+      "cost_optimal_single": 85778.05,
+      "cost_per_customer_rule": 87751.14,
+      "cost_flat_save_per_customer": 87453.19,
+      "cost_threshold_0.5": 89562.24,
       "cost_do_nothing": 89800.37
     },
     {
-      "save_rate": 0.45,
+      "save_rate_target": 0.3,
       "discount": 0.1,
+      "mean_s_churners": 0.3,
       "optimal_single_threshold": 0.14,
-      "cost_theoretical_single": 56503.07,
-      "cost_optimal_single": 54616.06,
-      "cost_per_customer_rule": 54816.88,
-      "cost_threshold_0.5": 73304.54,
+      "cost_theoretical_band": 71954.59,
+      "cost_optimal_single": 69866.46,
+      "cost_per_customer_rule": 70254.36,
+      "cost_flat_save_per_customer": 70396.62,
+      "cost_threshold_0.5": 86896.71,
       "cost_do_nothing": 89800.37
     },
     {
-      "save_rate": 0.45,
+      "save_rate_target": 0.3,
       "discount": 0.2,
+      "mean_s_churners": 0.3,
       "optimal_single_threshold": 0.14,
-      "cost_theoretical_single": 57716.53,
-      "cost_optimal_single": 57320.33,
-      "cost_per_customer_rule": 57810.29,
-      "cost_threshold_0.5": 73923.4,
+      "cost_theoretical_band": 75541.0,
+      "cost_optimal_single": 72351.59,
+      "cost_per_customer_rule": 73312.34,
+      "cost_flat_save_per_customer": 73845.49,
+      "cost_threshold_0.5": 87305.71,
       "cost_do_nothing": 89800.37
     },
     {
-      "save_rate": 0.45,
+      "save_rate_target": 0.3,
       "discount": 0.3,
-      "optimal_single_threshold": 0.18,
-      "cost_theoretical_single": 60055.44,
-      "cost_optimal_single": 59965.8,
-      "cost_per_customer_rule": 61768.63,
-      "cost_threshold_0.5": 74542.25,
+      "mean_s_churners": 0.3,
+      "optimal_single_threshold": 0.14,
+      "cost_theoretical_band": 75847.86,
+      "cost_optimal_single": 74836.71,
+      "cost_per_customer_rule": 75326.78,
+      "cost_flat_save_per_customer": 78520.98,
+      "cost_threshold_0.5": 87714.71,
+      "cost_do_nothing": 89800.37
+    },
+    {
+      "save_rate_target": 0.45,
+      "discount": 0.1,
+      "mean_s_churners": 0.3344,
+      "optimal_single_threshold": 0.14,
+      "cost_theoretical_band": 69131.94,
+      "cost_optimal_single": 67129.35,
+      "cost_per_customer_rule": 67540.43,
+      "cost_flat_save_per_customer": 67263.32,
+      "cost_threshold_0.5": 86459.7,
+      "cost_do_nothing": 89800.37
+    },
+    {
+      "save_rate_target": 0.45,
+      "discount": 0.2,
+      "mean_s_churners": 0.3344,
+      "optimal_single_threshold": 0.14,
+      "cost_theoretical_band": 73539.96,
+      "cost_optimal_single": 69677.97,
+      "cost_per_customer_rule": 70420.17,
+      "cost_flat_save_per_customer": 70281.43,
+      "cost_threshold_0.5": 86875.48,
+      "cost_do_nothing": 89800.37
+    },
+    {
+      "save_rate_target": 0.45,
+      "discount": 0.3,
+      "mean_s_churners": 0.3344,
+      "optimal_single_threshold": 0.14,
+      "cost_theoretical_band": 74291.03,
+      "cost_optimal_single": 72226.6,
+      "cost_per_customer_rule": 73321.49,
+      "cost_flat_save_per_customer": 72901.66,
+      "cost_threshold_0.5": 87291.27,
       "cost_do_nothing": 89800.37
     }
   ],
   "caveats": [
     "Cost parameters are hypothetical; rerun with --save-rate/--discount to change them.",
-    "The empirical optimal threshold is selected in-sample on the 297 scored holdout rows; the theoretical threshold (population means) does not peek.",
-    "Jev probabilities are not calibrated (see reliability bins); a calibrated model should shift the theoretical and empirical thresholds closer together.",
+    "The save-rate curve s(p) = s_max*(1-p)^kappa is an ASSUMED response curve. The Telco data has no offer/treatment arm, so saveability cannot be learned from it -- a real uplift model needs randomised offer data. The per-customer save-rate interface is where such a model would plug in.",
+    "s_max is anchored so the mean save rate among holdout churners matches --save-rate (capped at 1); the anchor peeks at holdout labels.",
+    "Save rates are assumed non-negative: sleeping-dog effects (outreach triggering churn) are not modelled.",
+    "The empirical optimal threshold is selected in-sample on the 297 scored holdout rows; the theoretical band (population means) does not peek.",
+    "Jev probabilities are not calibrated (see reliability bins); since s(p) consumes p, calibration now matters twice -- a calibrated churn model should sharpen the band edges.",
     "R is truncated at the 72-month dataset tenure cap, so CLV of long-tenure, contract-locked customers is a conservative floor."
   ]
 }
