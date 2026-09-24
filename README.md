@@ -33,7 +33,10 @@ ceiling.
 | `linear_baseline.ipynb` | The pinned reference model: z-scored numerics + one-hot dummies (30 features) into a single default `LogisticRegression()`. |
 | `linear_baseline_artifacts/` | Trained-baseline output on the shared 296-row holdout — `predictions.csv` (`customerID`, `y_true`, `p_jev`, `p_logistic`), `metrics.json`. |
 | `cost_model.py` | Cost-sensitive retention model: Kaplan-Meier remaining tenure → per-customer CLV → risk-dependent save rate → cost-optimal intervention band. Needs no API. |
-| `cost_model_artifacts/` | Cost-model output — `per_customer.csv`, `threshold_curve.csv`, `metrics.json`, `threshold_vs_cost.png`. |
+| `cost_model_artifacts/` | Cost-model output — `per_customer.csv`, `threshold_curve.csv`, `metrics.json`, `threshold_vs_cost.png`, plus the experiment artifacts `offer_margin_experiment.json`, `discount_curve_experiment.json` + `discount_curve.png`, `duration_curve_experiment.json` + `duration_curve.png`. |
+| `experiments_offer_cost.py` | Margin-factor probe: `c_offer = d·h·m + F` (shipped, full forgone contribution) vs the legacy `margin·d·h·m + F`, everything else fixed. |
+| `experiments_discount_curve.py` | Scenario simulation: per-customer optimal discount `d*(p)` under an assumed saturating response `S(d)`, λ sweep, FOC checks, and a fine uniform-d sweep with a λ-robust recommendation. |
+| `experiments_duration_curve.py` | Scenario simulation: joint (d, h) optimisation under `s = S_ref·g_d(d)·g_h(h)·(1−p)^κ`, the λ×μ belief library, and the labelled h-degeneracy reference. |
 | `AGENTS.md` | Working notes and repo state. |
 
 ## Fixed holdout
@@ -186,6 +189,10 @@ python -m venv .venv                                     # one-time setup
 .venv/Scripts/python cost_model.py                          # default cost params (kappa=2)
 .venv/Scripts/python cost_model.py --save-kappa 0           # constant save rate
 .venv/Scripts/python cost_model.py --save-rate 0.2 --discount 0.3   # sensitivity runs
+
+.venv/Scripts/python experiments_offer_cost.py      # margin-factor probe
+.venv/Scripts/python experiments_discount_curve.py  # per-customer d*(p) + uniform-d rec
+.venv/Scripts/python experiments_duration_curve.py  # joint (d, h), lam x mu library
 ```
 
 (Or activate the venv first: `source .venv/Scripts/activate` in Git Bash.)
