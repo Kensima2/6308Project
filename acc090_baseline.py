@@ -236,6 +236,17 @@ refs = {
     "jev_zero_shot": em(y_eval, pred0["p_jev"].to_numpy()),
     "logistic_pinned_2026_09_24": em(y_eval, pred0["p_logistic"].to_numpy()),
 }
+# cross-reference: the merged CUDA pipeline's honest model, scored on this same 296
+lr_preds_path = ROOT / "lr_artifacts/predictions.csv"
+if lr_preds_path.exists():
+    lr_p = pred0["customerID"].map(
+        pd.read_csv(lr_preds_path).set_index("customerID")["p_churn"])
+    if lr_p.notna().all():
+        refs["cuda_logistic_honest"] = em(y_eval, lr_p.to_numpy())
+        refs["cuda_logistic_honest"]["acc_at_0.475"] = round(
+            float(accuracy_score(y_eval, (lr_p >= 0.475).astype(int))), 4)
+        print(f"[refs] cuda_logistic_honest on these 296: acc@0.5="
+              f"{refs['cuda_logistic_honest']['acc']:.4f}")
 metrics = {
     "protocol": {
         "eval_rows": 296,
@@ -281,12 +292,15 @@ try:
 
     rows = [("Majority", refs["majority_class"]["acc"]),
             ("Jev zero-shot", refs["jev_zero_shot"]["acc"]),
-            ("Logistic (pinned)", refs["logistic_pinned_2026_09_24"]["acc"]),
-            (f"honest best: {honest_best}", results[honest_best]["acc"])]
+            ("Logistic (pinned)", refs["logistic_pinned_2026_09_24"]["acc"])]
+    if "cuda_logistic_honest" in refs:
+        rows.append(("CUDA logistic (honest, lr_artifacts)", refs["cuda_logistic_honest"]["acc"]))
+    rows.append((f"honest ladder best: {honest_best}", results[honest_best]["acc"]))
     rows += [(k, v["acc"]) for k, v in stage_c.items()]
     labels = [r[0] for r in rows]
     vals = [r[1] for r in rows]
-    colors = ["#9aa5b1"] * 4 + ["#4a7dbe"] * (len(rows) - 4)
+    n_ref = len(rows) - len(stage_c)
+    colors = ["#9aa5b1"] * n_ref + ["#4a7dbe"] * len(stage_c)
     colors[labels.index(final_name)] = "#2e7d32"
     fig, ax = plt.subplots(figsize=(10, 6))
     bars = ax.barh(range(len(rows)), vals, color=colors)

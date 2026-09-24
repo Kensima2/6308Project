@@ -24,6 +24,14 @@
       "auc": 0.8596,
       "f1": 0.5414,
       "threshold": 0.5
+    },
+    "cuda_logistic_honest": {
+      "acc": 0.8243,
+      "bal_acc": 0.7144,
+      "auc": 0.8751,
+      "f1": 0.5938,
+      "threshold": 0.5,
+      "acc_at_0.475": 0.8209
     }
   },
   "honest_stage": {

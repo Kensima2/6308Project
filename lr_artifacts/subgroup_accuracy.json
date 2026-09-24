@@ -1,0 +1,63 @@
+{
+  "Contract": {
+    "Month-to-month": {
+      "n": 159,
+      "accuracy": 0.717
+    },
+    "One year": {
+      "n": 46,
+      "accuracy": 0.8478
+    },
+    "Two year": {
+      "n": 95,
+      "accuracy": 0.9895
+    }
+  },
+  "InternetService": {
+    "DSL": {
+      "n": 107,
+      "accuracy": 0.8972
+    },
+    "Fiber optic": {
+      "n": 121,
+      "accuracy": 0.7107
+    },
+    "No": {
+      "n": 72,
+      "accuracy": 0.9028
+    }
+  },
+  "tenure_band": {
+    "0-6": {
+      "n": 60,
+      "accuracy": 0.7167
+    },
+    "25-48": {
+      "n": 54,
+      "accuracy": 0.7593
+    },
+    "49+": {
+      "n": 104,
+      "accuracy": 0.8846
+    },
+    "7-24": {
+      "n": 82,
+      "accuracy": 0.8659
+    }
+  },
+  "month_to_month": {
+    "False": {
+      "n": 141,
+      "accuracy": 0.9433
+    },
+    "True": {
+      "n": 159,
+      "accuracy": 0.717
+    }
+  },
+  "easy_segment (two-year or tenure>=24)": {
+    "n": 171,
+    "churn_rate": 0.1696,
+    "accuracy": 0.8421
+  }
+}
