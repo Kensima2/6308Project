@@ -332,7 +332,7 @@ def make_figure(out, res, params):
                             (thr["empirical_optimal_single"], "empirical min", "#d62728")]:
         ax1.plot([t], [curve_at(t)], "o", color=color, label=f"{label} (t={t:.2f})")
     ax1.set_xlabel("churn-probability threshold t (intervene if p >= t)")
-    ax1.set_ylabel("expected cost on holdout ($1k)")
+    ax1.set_ylabel("realised cost on holdout ($1k)")
     ax1.set_title(f"Expected cost vs threshold  (d={params['discount']})")
     ax1.legend(fontsize=8)
 

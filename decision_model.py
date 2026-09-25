@@ -328,7 +328,7 @@ def make_figure(out: Path, data: dict) -> None:
     fig.colorbar(sc, ax=ax3, label="calibrated p")
     ax3.set_xlabel("discount depth d*")
     ax3.set_ylabel("duration h* (months)")
-    ax3.set_title(f"(d*, h*) per customer, all 7,043 "
+    ax3.set_title(f"(d*, h*) per offered customer ({int(off.sum()):,} of 7,043)\n"
                   f"(lam={data['lam']:g}, mu={data['mu']:.3f}) -- ASSUMED surface")
     ax3.legend(fontsize=8)
 
