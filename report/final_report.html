@@ -75,8 +75,10 @@ window.MathJax = {
   survival-based retention cost model, and a per-individual decision layer that
   joins the two. The classifier is a class-weighted elastic-net logistic
   regression trained on a CUDA batched implementation, Platt-calibrated
-  out-of-fold; it reaches 0.8243 accuracy / 0.8751 ROC-AUC on a fixed 300-customer
-  holdout shared with a zero-shot LLM baseline (0.7703 / 0.8071), and an accuracy
+  out-of-fold; it reaches 0.8243 accuracy / 0.8751 ROC-AUC on the shared
+  296-row comparison set (a subset of the fixed 300-customer holdout; the
+  full holdout gives 0.8233 / 0.8772), versus a zero-shot LLM baseline at
+  0.7703 / 0.8071 on the same 296 rows, and an accuracy
   ceiling analysis shows that honestly quoting 0.90 requires an abstention
   caveat (0.9048 at 70% coverage) because 18 feature-identical customer groups
   carry conflicting labels. The cost layer converts calibrated probabilities into
@@ -631,9 +633,12 @@ family the cost model could only ever test on 297 rows, now evaluated on
 rule beats the <i>in-sample-tuned</i> best single threshold &mdash; a
 comparison deliberately stacked against the rule, since the threshold is
 retuned on the same realised outcomes it is scored on while the rule has no
-threshold at all. Second, the ranking is monotone in personalisation:
-joint \((d^{*},h^{*})\) &lt; fixed-shape per-customer &lt; flat-save &lt; any
-single threshold &lt; 0.5. Third, everything beats doing nothing by
+threshold at all. Second, the ranking is monotone in personalisation: the
+joint \((d^{*},h^{*})\) rule edges the fixed-shape per-customer rule, which
+edges the flat-save rule, and all three personalized rules beat every
+threshold- or band-type policy &mdash; the in-sample-tuned single threshold,
+the theory band, the naive cost-matrix threshold, and the default 0.5 in
+last place of that class. Third, everything beats doing nothing by
 \$127k&ndash;\$216k on this population.</p>
 
 <table class="tbl">
@@ -743,9 +748,12 @@ are always quoted together.</p>
 <table class="tbl">
 <caption><span class="lab">Table 14:</span> E2 &mdash; holdout head-to-head on
 the 297 LLM-scored customers (realised cost; matched holdout-churner anchors
-in the first two worlds, train-OOF anchor in the third).</caption>
+in the first two worlds, train-OOF anchor in the third). The train-anchored
+variant is computed for the per-customer rule only &mdash; no train-anchored
+single-threshold or band strategies exist in the artefact, hence the
+dashes.</caption>
 <tr><th>Strategy</th><th class="n">LLM p</th><th class="n">LR p (matched)</th><th class="n">LR p (train anchor)</th></tr>
-<tr><td>Best single threshold, in-sample</td><td class="n">\$77,322 (202)</td><td class="n">\$79,407 (165)</td><td class="n">\$79,382 (151)</td></tr>
+<tr><td>Best single threshold, in-sample</td><td class="n">\$77,322 (202)</td><td class="n">\$79,407 (165)</td><td class="n">&mdash;</td></tr>
 <tr><td>Theory band</td><td class="n">\$77,906 (185)</td><td class="n">\$80,110 (141)</td><td class="n">&mdash;</td></tr>
 <tr><td>Per-customer rule</td><td class="n">\$78,732 (180)</td><td class="n">\$80,198 (148)</td><td class="n">\$79,382 (151)</td></tr>
 <tr><td>Joint \((d^{*},h^{*})\)</td><td class="n">\$78,820 (190)</td><td class="n">\$81,091 (158)</td><td class="n">&mdash;</td></tr>
@@ -921,13 +929,13 @@ environment (<code>requirements.txt</code>; CUDA wheels from the PyTorch
 index, CPU fallback everywhere). One command per stage:</p>
 <table class="tbl">
 <tr><th>Command</th><th>Produces</th></tr>
-<tr><td><code>.venv/Scripts/python churn_lr_torch.py</code></td><td>tuned, calibrated model; <code>lr_artifacts/</code> (holdout predictions, metrics, coefficients)</td></tr>
-<tr><td><code>.venv/Scripts/python verify_parity.py</code></td><td>CUDA-vs-scikit-learn objective parity (exits non-zero on mismatch)</td></tr>
-<tr><td><code>.venv/Scripts/python cost_model.py</code></td><td>cost layer on the LLM-baseline world; <code>cost_model_artifacts/</code></td></tr>
-<tr><td><code>.venv/Scripts/python experiments_discount_curve.py</code></td><td>depth experiment incl. uniform-d recommendation</td></tr>
-<tr><td><code>.venv/Scripts/python experiments_duration_curve.py</code></td><td>joint (d, h) experiment and \(\lambda\times\mu\) library</td></tr>
-<tr><td><code>.venv/Scripts/python decision_model.py</code></td><td>the per-individual model; <code>decision_model_artifacts/</code> (7,043-row table, E1/E2/E3, bootstrap)</td></tr>
-<tr><td><code>.venv/Scripts/python report/make_report.py</code></td><td>this report (self-contained HTML and PDF)</td></tr>
+<tr><td><code>.venv/Scripts/python.exe churn_lr_torch.py</code></td><td>tuned, calibrated model; <code>lr_artifacts/</code> (holdout predictions, metrics, coefficients)</td></tr>
+<tr><td><code>.venv/Scripts/python.exe verify_parity.py</code></td><td>CUDA-vs-scikit-learn objective parity (exits non-zero on mismatch)</td></tr>
+<tr><td><code>.venv/Scripts/python.exe cost_model.py</code></td><td>cost layer on the LLM-baseline world; <code>cost_model_artifacts/</code></td></tr>
+<tr><td><code>.venv/Scripts/python.exe experiments_discount_curve.py</code></td><td>depth experiment incl. uniform-d recommendation</td></tr>
+<tr><td><code>.venv/Scripts/python.exe experiments_duration_curve.py</code></td><td>joint (d, h) experiment and \(\lambda\times\mu\) library</td></tr>
+<tr><td><code>.venv/Scripts/python.exe decision_model.py</code></td><td>the per-individual model; <code>decision_model_artifacts/</code> (7,043-row table, E1/E2/E3, bootstrap)</td></tr>
+<tr><td><code>.venv/Scripts/python.exe report/make_report.py</code></td><td>this report (self-contained HTML and PDF)</td></tr>
 </table>
 
 <h2>Appendix B&nbsp;&nbsp;Acceptance assertions</h2>
