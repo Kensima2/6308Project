@@ -689,10 +689,12 @@ def main() -> None:
               f"re-tuned per resample):")
         print(f"      kappa=2 edge ${b2['point_diff']:,.0f} "
               f"[95% CI {b2['ci95'][0]:,.0f}, {b2['ci95'][1]:,.0f}], "
-              f"positive in {b2['share_positive']:.1%} of resamples")
+              f"positive in {round(b2['share_positive'] * b2['B'])}/{b2['B']} "
+              f"({b2['share_positive']:.2%}) of resamples")
         print(f"      kappa=0 edge ${b0['point_diff']:,.0f} "
               f"[95% CI {b0['ci95'][0]:,.0f}, {b0['ci95'][1]:,.0f}], "
-              f"positive in {b0['share_positive']:.1%} of resamples")
+              f"positive in {round(b0['share_positive'] * b0['B'])}/{b0['B']} "
+              f"({b0['share_positive']:.2%}) of resamples")
 
     print("\n[6] value of calibration (same OOF rows, raw probabilities):")
     for row in (raw_own, raw_fixed):
@@ -752,10 +754,14 @@ def main() -> None:
                     f"advantage travels with the procedure): kappa=2 edge "
                     f"${b2['point_diff']:,.0f} [95% CI {b2['ci95'][0]:,.0f}, "
                     f"{b2['ci95'][1]:,.0f}], positive in "
-                    f"{b2['share_positive']:.1%} of resamples; kappa=0 edge "
+                    f"{round(b2['share_positive'] * b2['B'])}/{b2['B']} "
+                    f"({b2['share_positive']:.2%}) of resamples; kappa=0 edge "
                     f"${b0['point_diff']:,.0f} [95% CI "
                     f"{b0['ci95'][0]:,.0f}, {b0['ci95'][1]:,.0f}], positive in "
-                    f"{b0['share_positive']:.1%}.")
+                    f"{round(b0['share_positive'] * b0['B'])}/{b0['B']} "
+                    f"({b0['share_positive']:.2%}). Point estimates sit on "
+                    f"the bootstrap's coarser 501-point grid; exact-grid "
+                    f"edges are in kappa_sweep_lr.")
     else:
         boot_txt = "Bootstrap disabled (--bootstrap-b 0); no CI reported."
     metrics = {
@@ -865,7 +871,11 @@ def main() -> None:
             "library lives in the duration-curve experiment.",
             "The value-of-calibration number is NARROW, not a universal "
             "'calibration is worth 11%'. Monotone calibration preserves the "
-            "RANKING of p (AUC unchanged), so a pure single-threshold rule "
+            "RANKING of p (the tiny AUC movement in the OOF comparison, "
+            "0.8480 -> 0.8478, is the CROSS-FITTING -- each fold gets its "
+            "own calibrator, so the global map is not one monotone "
+            "transformation -- not a ranking change), so a pure "
+            "single-threshold rule "
             "is immune to it -- its tuned optimum just re-indexes the same "
             "ranking. The ~$250k gap is entirely a LEVEL effect: the theory "
             "band, the per-customer rules and s(p) = s_max*(1-p)^kappa "
