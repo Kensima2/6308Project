@@ -13,7 +13,8 @@ goal; the project is graded on four things:
 Alongside the cost-model track, the repo hosts a logistic-regression accuracy
 program: the strongest **honest** model is a CUDA logistic regression (0.8243 on
 the shared holdout, 0.8772 AUC), and feature experiments keep pushing the honest
-ceiling.
+ceiling. The two tracks join in `decision_model.py`, which drives the cost layer
+with the calibrated LR probabilities for every one of the 7,043 customers.
 
 ## Contents
 
@@ -37,6 +38,8 @@ ceiling.
 | `experiments_offer_cost.py` | Margin-factor probe: `c_offer = d·h·m + F` (shipped, full forgone contribution) vs the legacy `margin·d·h·m + F`, everything else fixed. |
 | `experiments_discount_curve.py` | Scenario simulation: per-customer optimal discount `d*(p)` under an assumed saturating response `S(d)`, λ sweep, FOC checks, and a fine uniform-d sweep with a λ-robust recommendation. |
 | `experiments_duration_curve.py` | Scenario simulation: joint (d, h) optimisation under `s = S_ref·g_d(d)·g_h(h)·(1−p)^κ`, the λ×μ belief library, and the labelled h-degeneracy reference. |
+| `decision_model.py` | Per-individual judgment model: reproduces the shipped calibrated LR bit-exactly, scores **all 7,043 customers** honestly (OOF + cross-fitted calibration for train rows, never-trained final model for the 38 label-conflict rows, published probabilities for the holdout), then runs the cost-model expected-loss rule and the joint (d*, h*) optimisation on top. Dual s_max anchors, six hard acceptance asserts. |
+| `decision_model_artifacts/` | Decision-model output — `per_customer_all.csv` (7,043 rows × 23 columns), `metrics.json`, `threshold_curve_oof.csv`, `decision_model.png`. |
 | `AGENTS.md` | Working notes and repo state. |
 
 ## Fixed holdout
@@ -249,3 +252,77 @@ per-customer interface is where a real uplift model (randomised offer data)
 plugs in. Beliefs about the curve matter more than policy choice within a
 world: the achievable optimum moves from $70.0k (κ=0) to $79.0k (κ=3) as
 saveability decays more steeply.
+
+## Per-individual decision model (calibrated LR × cost model)
+
+`decision_model.py` joins the two tracks: it reproduces the shipped calibrated
+LR bit-exactly (asserted against `lr_artifacts/predictions.csv`, max |Δp| 5e-7)
+and runs `cost_model`'s expected-loss layer on it, so **every one of the 7,043
+customers** gets a judgment — p, save rate, expected losses, the intervene
+decision, and a belief-conditional optimal (d*, h*). Honesty protocol: the
+6,705 kept-train rows are scored out-of-fold with cross-fitted calibration
+(each row's number comes from a model and a calibrator that never saw it), the
+38 label-conflicting rows by the final model (never trained on them), and the
+300 holdout rows by the published predictions. The save-rate anchor is dual:
+train-OOF churners (n=1,770, no holdout peeking) for the shipped model;
+holdout-churner-matched for the Jev head-to-head, where the only difference vs
+the published numbers is the probability source.
+
+OOF decision-layer evaluation (n = 6,705, realised cost):
+
+| Policy | Realised cost | Offers |
+| --- | --- | --- |
+| Joint (d*, h*) per customer | **$1,953k** | 3,711 |
+| Per-customer rule (fixed d=0.2, h=6) | $1,973k | 3,470 |
+| Flat-save rule | $1,989k | 2,617 |
+| Best single threshold (in-sample, t=0.14) | $1,994k | 3,761 |
+| Theory band [0.141, 0.785] | $2,000k | 3,536 |
+| Naive matrix threshold (t=0.0945) | $2,008k | 4,206 |
+| Default threshold 0.5 | $2,088k | 1,388 |
+| Intervene on everyone | $2,142k | 6,705 |
+| Do nothing | $2,169k | 0 |
+
+At this scale the per-customer rule finally beats the in-sample-tuned single
+threshold — on the 297-row holdout it never did, which pins that "edge" as
+tuning noise. The win is worth ~$20.5k (1.0%) and the deck is stacked
+**against** the rule: the single threshold is in-sample tuned on the same
+rows while the per-customer rule is parameter-free (s_max anchored on
+train-OOF, κ is a belief). Bootstrapping the OOF rows (2,000 resamples,
+threshold re-tuned inside every resample so the tuning advantage travels
+with the procedure) puts the edge at $21.0k [95% CI $7.3k, $29.4k], positive
+in 100% of resamples — statistically winning, not just "looks winning". It is
+also **half belief**: at κ=0 (flat save belief) the rule degenerates to a
+per-customer-cost-adjusted threshold and still wins $11.6k [95% CI $2.9k,
+$15.7k] on the same protocol — that is the cost-structure part (m, R); the
+remaining ~$9k comes from the assumed risk-decay curve (the κ=0 ablation and
+both CIs ship in the artifact). **Skipping calibration on the
+balanced model costs ~$250k (11%)** through these rules: raw (uncalibrated)
+OOF probabilities cost $2,223k whether the save-rate curve is re-anchored on
+the raw scores or kept at the calibrated world's anchor. The mechanism is
+narrow — sigmoid calibration is monotone and preserves the ranking of p (AUC
+unchanged), so a pure single-threshold policy is immune to it; the gap lives
+entirely in the level-sensitive pieces (the theory band, the per-customer
+rules and s(p), which consume the level of p), and the raw variant is the
+`class_weight=balanced` output, deliberately upshifted from the base rate.
+Read it as requirement 2's dollar figure — "use a balanced class-weight model
+without calibrating it and level-sensitive rules cost you ~$250k" — not a
+universal "calibration is worth 11%".
+
+On the 297-row holdout the Jev→LR swap does **not** win realised cost
+(LR $80.2k / 148 offers vs Jev $78.7k / 180) — 297 rows remains tuning-noise
+territory and Jev's squashed probabilities happened to align with this draw;
+quote the OOF table as the primary evidence. κ feasibility: at κ=2 the LR
+anchor lands s_max = 0.969 (target mean s = 0.30 achieved, one notch from the
+cap); κ=3 hits the s_max ≤ 1 cap (achievable mean 0.21) — calibration raises
+churner risk, so the response-curve belief and the calibration interact.
+
+Portfolio view (all 7,043): do-nothing $2,266k → per-customer rule $2,050k →
+joint (d*, h*) $2,032k. Note the basis: these are **model-expected** costs
+over the full book — including the 38 label-conflict rows and the 300 holdout
+— whereas the table above is *realised* OOF cost on the 6,705 training rows;
+the two do-nothing figures ($2,266k vs $2,169k) sit on different bases and
+are not comparable. By contract the joint rule offers 3,366/3,875
+month-to-month (d*≈0.24, h*≈7mo), 502/1,473 one-year (0.18/5), 41/1,695
+two-year (0.14/4). All (d*, h*) numbers are conditional on the assumed
+surface (λ=5, μ=1/6); the mandated caveats live in
+`decision_model_artifacts/metrics.json`.
