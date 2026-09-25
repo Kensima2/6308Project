@@ -162,8 +162,9 @@ LLM) failed on 3 calls and another (the pinned linear reference) drops the 11
 rows with blank <code>TotalCharges</code>, three overlapping protocols appear
 in results and every number in this report names its basis (Table&nbsp;1).
 All artefacts (predictions, metrics, per-customer tables, figures) are
-committed; the pipeline re-runs end-to-end on one command and every
-cross-stage equality is enforced by a hard assertion (Appendix&nbsp;B).</p>
+committed; the pipeline re-runs end-to-end with one command per stage
+(Appendix&nbsp;A) and every cross-stage equality is enforced by a hard
+assertion (Appendix&nbsp;B).</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 1:</span> The three evaluation protocols. Every
@@ -171,7 +172,7 @@ reported number in this report states which protocol it is on.</caption>
 <tr><th>Protocol</th><th class="n">n</th><th>Definition</th><th>Used by</th></tr>
 <tr><td>Full holdout</td><td class="n">300</td><td>Fixed sample, seed 42 (<code>sample.json</code>)</td><td>Tuned model, decision model</td></tr>
 <tr><td>Jev-scored subset</td><td class="n">297</td><td>300 minus 3 LLM API failures</td><td>LLM baseline, cost layer head-to-head</td></tr>
-<tr><td>Shared comparison set</td><td class="n">296</td><td>297 minus one blank-<code>TotalCharges</code> row (<code>2520-SGTTA</code>)</td><td>Model-comparison table</td></tr>
+<tr><td>Shared comparison set</td><td class="n">296</td><td>297 minus <code>2520-SGTTA</code> (blank <code>TotalCharges</code>)</td><td>Model-comparison table</td></tr>
 <tr><td>Out-of-fold (OOF)</td><td class="n">6,705</td><td>5-fold CV on training rows (38 label-conflict rows excluded from folds)</td><td>Tuning, calibration choice, decision-layer E1</td></tr>
 </table>
 
@@ -639,7 +640,8 @@ edges the flat-save rule, and all three personalized rules beat every
 threshold- or band-type policy &mdash; the in-sample-tuned single threshold,
 the theory band, the naive cost-matrix threshold, and the default 0.5 in
 last place of that class. Third, everything beats doing nothing by
-\$127k&ndash;\$216k on this population.</p>
+\$27k&ndash;\$216k on this population &mdash; from \$27k for the crude
+intervene-everyone floor up to \$216k for the joint rule.</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 11:</span> E1 &mdash; realised cost of
@@ -751,7 +753,8 @@ the 297 LLM-scored customers (realised cost; matched holdout-churner anchors
 in the first two worlds, train-OOF anchor in the third). The train-anchored
 variant is computed for the per-customer rule only &mdash; no train-anchored
 single-threshold or band strategies exist in the artefact, hence the
-dashes.</caption>
+dashes; do-nothing is anchor-independent, so it carries a cost in all
+three worlds.</caption>
 <tr><th>Strategy</th><th class="n">LLM p</th><th class="n">LR p (matched)</th><th class="n">LR p (train anchor)</th></tr>
 <tr><td>Best single threshold, in-sample</td><td class="n">\$77,322 (202)</td><td class="n">\$79,407 (165)</td><td class="n">&mdash;</td></tr>
 <tr><td>Theory band</td><td class="n">\$77,906 (185)</td><td class="n">\$80,110 (141)</td><td class="n">&mdash;</td></tr>
@@ -867,7 +870,7 @@ assumed quantities.</caption>
 <tr><td>Save-rate level \(\bar s=0.30\), decay \(\kappa=2\)</td><td><b>assumed</b></td><td>no treatment arm; \(\kappa\)-sweeps and cap analysis reported</td></tr>
 <tr><td>Elasticities \(\lambda=5,\ \mu=1/6\)</td><td><b>assumed</b></td><td>12-belief library; split \(h^{*}/d^{*}=\lambda/\mu\) is belief, dose is personal</td></tr>
 <tr><td>Multiplicative separability of \(g_d\cdot g_h\)</td><td><b>assumed</b>, load-bearing</td><td>zero-interaction assumption; the universal split <i>is</i> this assumption</td></tr>
-<tr><td>Branch semantics (save value indep. of \(h\))</td><td><b>assumed</b>, structural</td><td>open item; re-commitment unmodelled</td></tr>
+<tr><td>Branch semantics (save value&nbsp;indep.&nbsp;of&nbsp;\(h\))</td><td><b>assumed</b>, structural</td><td>open item; re-commitment unmodelled</td></tr>
 <tr><td>Cost parameters \(\gamma, F, d, h\)</td><td>hypothetical</td><td>CLI flags; sensitivity grids in artefacts</td></tr>
 </table>
 
