@@ -28,6 +28,9 @@ pip-*.log
 *.swp
 *.swo
 
+# --- ZCode agent workspace (session plans etc.) ---
+.zcode/
+
 # --- OS ---
 .DS_Store
 Thumbs.db
