@@ -40,6 +40,7 @@ with the calibrated LR probabilities for every one of the 7,043 customers.
 | `experiments_duration_curve.py` | Scenario simulation: joint (d, h) optimisation under `s = S_ref·g_d(d)·g_h(h)·(1−p)^κ`, the λ×μ belief library, and the labelled h-degeneracy reference. |
 | `decision_model.py` | Per-individual judgment model: reproduces the shipped calibrated LR bit-exactly, scores **all 7,043 customers** honestly (OOF + cross-fitted calibration for train rows, never-trained final model for the 38 label-conflict rows, published probabilities for the holdout), then runs the cost-model expected-loss rule and the joint (d*, h*) optimisation on top. Dual s_max anchors, six hard acceptance asserts. |
 | `decision_model_artifacts/` | Decision-model output — `per_customer_all.csv` (7,043 rows × 23 columns), `metrics.json`, `threshold_curve_oof.csv`, `decision_model.png`. |
+| `report/` | Closing project report: `report.html` (source), `make_report.py` (inlines figures, prints PDF via Edge headless), `final_report.html` / `final_report.pdf` (self-contained, ~14 pages). |
 | `AGENTS.md` | Working notes and repo state. |
 
 ## Fixed holdout
@@ -196,20 +197,24 @@ python -m venv .venv                                     # one-time setup
 .venv/Scripts/python experiments_offer_cost.py      # margin-factor probe
 .venv/Scripts/python experiments_discount_curve.py  # per-customer d*(p) + uniform-d rec
 .venv/Scripts/python experiments_duration_curve.py  # joint (d, h), lam x mu library
+
+.venv/Scripts/python decision_model.py          # per-individual model, all 7,043 customers
+.venv/Scripts/python report/make_report.py      # rebuild final_report.html + .pdf from report.html
 ```
 
 (Or activate the venv first: `source .venv/Scripts/activate` in Git Bash.)
 
 `jev_baseline.py` additionally requires `OPENCODE_API_KEY` in the environment (or a
-stored OpenCode credential); `cost_model.py` and `acc090_baseline.py` need no API.
+stored OpenCode credential); every other script needs no API.
 
 ## Retention cost model
 
 `cost_model.py` evaluates each customer's remaining value with Kaplan-Meier on
 tenure (churn as event, stratified by contract), then compares an unnecessary
-offer's cost (`margin·discount·months·MonthlyCharges + outreach`) against the
-rescuable CLV. The save rate is **per-customer, not a constant** — it decays
-with predicted risk:
+offer's cost (`discount·months·MonthlyCharges + outreach`, no margin factor —
+a discount to a *staying* customer saves no cost; `--offer-margin` restores the
+legacy convention) against the rescuable CLV `γ·m·R`. The save rate is
+**per-customer, not a constant** — it decays with predicted risk:
 
     s_i = s_max · (1 − p_i)^κ        (default κ = 2; --save-kappa 0 = constant)
 
@@ -221,36 +226,31 @@ treatability.
 
 The decision rule compares expected losses exactly — `intervene iff
 (1−p)·c_offer + p·[s·c_offer + (1−s)·(c_save+F)] < p·c_save` — which under a
-decaying s defines a **band** of p (default parameters: theoretical band
-[0.08, 0.83]): below it the offer is wasted on stayers, above it the customer
+decaying s defines a **band** of p (shipped parameters: theoretical band
+[0.155, 0.77]): below it the offer is wasted on stayers, above it the customer
 is a lost cause or has too little remaining CLV left to rescue.
 
-Expected cost on the Jev holdout (n = 297, default hypothetical parameters,
-model expectation):
+Realised cost on the Jev holdout (n = 297, shipped parameters):
 
-| Policy | Expected cost |
-| --- | --- |
-| Risk-aware per-customer rule | **$71.2k** — attains the model optimum |
-| Flat-save rule (believes s = 0.30 for everyone) | $72.1k |
-| Best single threshold (t = 0.14) | $72.2k |
-| Intervene on everyone | $74.1k |
-| Default threshold 0.5 | $82.8k |
-| Do nothing | $85.7k |
+| Policy | Realised cost | Offers |
+| --- | --- | --- |
+| Best single threshold (t = 0.14, in-sample) | $77.3k | 202 |
+| Theory band | $77.9k | 185 |
+| Per-customer rule | $78.7k | 180 |
+| Naive cost-matrix threshold (t = 0.0945) | $80.2k | 244 |
+| Flat-save rule (believes s = 0.30 for everyone) | $81.2k | 148 |
+| Intervene on everyone | $85.2k | 297 |
+| Default threshold 0.5 | $88.1k | 56 |
+| Do nothing | $89.8k | 0 |
 
-The s-curve moves the intervention frontier down-risk: vs the flat rule it
-adds 34 offers at mean p = 0.15 (5 of them actual churners, +2.6 expected
-saves) and drops none. Across the sensitivity grid (target save rate
-0.15–0.45 × discount 0.1–0.3) the best single threshold stays in 0.14–0.19
-and every personalized policy beats 0.5 by $9k+; on realised outcomes the
-per-customer rule beats the flat rule in most cells, with sub-0.5% flips
-elsewhere (in-sample noise plus Jev's low-p over-prediction, which the
-risk-aware rule leans into).
-
-The save-rate curve itself is an *assumed* response curve — the Telco data
-has no offer/treatment arm, so saveability cannot be learned from it; the
-per-customer interface is where a real uplift model (randomised offer data)
-plugs in. Beliefs about the curve matter more than policy choice within a
-world: the achievable optimum moves from $70.0k (κ=0) to $79.0k (κ=3) as
+The in-sample-tuned single threshold edging the personalized rules here is
+297-row tuning noise — at out-of-fold scale (n = 6,705, see the section above)
+the ordering reverses and the per-customer rule wins. The save-rate curve
+itself is an *assumed* response curve — the Telco data has no offer/treatment
+arm, so saveability cannot be learned from it; the per-customer interface is
+where a real uplift model (randomised offer data) plugs in. Beliefs about the
+curve matter more than policy choice within a world: the achievable optimum
+moves from $74.0k (κ=0) to $83.6k (κ=3, where the s_max ≤ 1 cap binds) as
 saveability decays more steeply.
 
 ## Per-individual decision model (calibrated LR × cost model)
@@ -290,10 +290,13 @@ rows while the per-customer rule is parameter-free (s_max anchored on
 train-OOF, κ is a belief). Bootstrapping the OOF rows (2,000 resamples,
 threshold re-tuned inside every resample so the tuning advantage travels
 with the procedure) puts the edge at $21.0k [95% CI $7.3k, $29.4k], positive
-in 100% of resamples — statistically winning, not just "looks winning". It is
+in 1,999 of 2,000 resamples (99.95%; the exact unique-p grid gives $20.5k —
+the coarse bootstrap grid mildly penalises the re-tuned threshold) —
+statistically winning, not just "looks winning". It is
 also **half belief**: at κ=0 (flat save belief) the rule degenerates to a
-per-customer-cost-adjusted threshold and still wins $11.6k [95% CI $2.9k,
-$15.7k] on the same protocol — that is the cost-structure part (m, R); the
+per-customer-cost-adjusted threshold and still wins $11.3k exact-grid
+($11.6k on the bootstrap grid; 95% CI $2.9k, $15.7k) — that is the
+cost-structure part (m, R); the
 remaining ~$9k comes from the assumed risk-decay curve (the κ=0 ablation and
 both CIs ship in the artifact). **Skipping calibration on the
 balanced model costs ~$250k (11%)** through these rules: raw (uncalibrated)
