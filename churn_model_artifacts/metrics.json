@@ -1,0 +1,669 @@
+{
+  "meta": {
+    "holdout_source": "jev_baseline_artifacts/sample.json (seed 42, 300 IDs)",
+    "sklearn_conventions": "IBM telco-customer-churn-on-icp4d + sklearn plot_cost_sensitive_learning (see reference/)",
+    "cv_folds": 5,
+    "seed": 42,
+    "note_tenure": "tenure included; the IBM tutorial's VectorAssembler accidentally omitted it"
+  },
+  "cleaning": {
+    "n_rows": 7043,
+    "total_charges_blanks": 11,
+    "blanks_all_have_tenure_zero": true,
+    "impute_rule": "zero",
+    "n_imputed_train": 10,
+    "n_imputed_holdout": 1,
+    "n_train": 6743,
+    "n_holdout": 300,
+    "positive_rate_train": 0.2653,
+    "positive_rate_holdout": 0.2667
+  },
+  "imbalance": {
+    "handling": "class_weight='balanced' (HGB and RF)",
+    "hgb_plain_vs_weighted@0.5": {
+      "plain": {
+        "accuracy": 0.7933,
+        "balanced_accuracy": 0.6841,
+        "precision_churn": 0.6667,
+        "recall_churn": 0.45,
+        "f1_churn": 0.5373,
+        "confusion_matrix_[tn_fp_fn_tp]": [
+          [
+            202,
+            18
+          ],
+          [
+            44,
+            36
+          ]
+        ]
+      },
+      "balanced": {
+        "accuracy": 0.7833,
+        "balanced_accuracy": 0.7688,
+        "precision_churn": 0.5728,
+        "recall_churn": 0.7375,
+        "f1_churn": 0.6448,
+        "confusion_matrix_[tn_fp_fn_tp]": [
+          [
+            176,
+            44
+          ],
+          [
+            21,
+            59
+          ]
+        ]
+      }
+    }
+  },
+  "model_selection": {
+    "criterion": "5-fold CV ROC-AUC on the training pool (holdout never used for selection)",
+    "cv_auc": {
+      "hgb": 0.8369,
+      "rf": 0.8264
+    },
+    "holdout_calibrated_auc_evaluation_only": {
+      "hgb": 0.863,
+      "rf": 0.8359
+    },
+    "selected": "hgb"
+  },
+  "calibration": {
+    "method": "CalibratedClassifierCV(isotonic, cv=5)",
+    "per_model": {
+      "hgb": {
+        "raw": {
+          "roc_auc": 0.8696,
+          "brier": 0.1378,
+          "ece": 0.0885
+        },
+        "calibrated": {
+          "roc_auc": 0.863,
+          "brier": 0.1325,
+          "ece": 0.0634
+        }
+      },
+      "rf": {
+        "raw": {
+          "roc_auc": 0.8242,
+          "brier": 0.1526,
+          "ece": 0.0679
+        },
+        "calibrated": {
+          "roc_auc": 0.8359,
+          "brier": 0.1444,
+          "ece": 0.0373
+        }
+      }
+    },
+    "final_model": "hgb",
+    "note": "small but real: isotonic's step function costs ~0.007 AUC (0.870->0.863 for HGB) in exchange for probability validity (ECE -0.026, Brier -0.005); the payoff is threshold transferability (Elkan ~ CV-tuned)"
+  },
+  "threshold": {
+    "gain_matrix_rows_true_stay_churn_cols_pred_stay_churn": [
+      [
+        0.0,
+        -30.0
+      ],
+      [
+        -600.0,
+        150.0
+      ]
+    ],
+    "assumptions": {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.3,
+      "notes": "offer is a one-shot discount; saved churner yields churn_value; offer does not change stayers; per-customer values uniform; one-shot decision"
+    },
+    "cv_tuned": {
+      "hgb": 0.0505,
+      "rf": 0.0337
+    },
+    "elkan_closed_form": 0.0385,
+    "elkan_threshold_range_across_scenarios": [
+      0.0077,
+      0.1923
+    ],
+    "prefit_on_holdout_WRONG_demo": 0.1437,
+    "business_holdout": {
+      "profit": {
+        "0.5": -23580,
+        "tuned": 7140,
+        "elkan": 6780
+      },
+      "n_offers": {
+        "0.5": 44,
+        "tuned": 216,
+        "elkan": 228
+      },
+      "baselines": {
+        "intervene_none": -48000,
+        "intervene_all": 5400
+      }
+    }
+  },
+  "holdout_metrics": {
+    "@0.5": {
+      "accuracy": 0.8067,
+      "balanced_accuracy": 0.6812,
+      "precision_churn": 0.75,
+      "recall_churn": 0.4125,
+      "f1_churn": 0.5323,
+      "confusion_matrix_[tn_fp_fn_tp]": [
+        [
+          209,
+          11
+        ],
+        [
+          47,
+          33
+        ]
+      ]
+    },
+    "@tuned": {
+      "accuracy": 0.54,
+      "balanced_accuracy": 0.6824,
+      "precision_churn": 0.3657,
+      "recall_churn": 0.9875,
+      "f1_churn": 0.5338,
+      "confusion_matrix_[tn_fp_fn_tp]": [
+        [
+          83,
+          137
+        ],
+        [
+          1,
+          79
+        ]
+      ]
+    },
+    "@elkan": {
+      "accuracy": 0.5,
+      "balanced_accuracy": 0.6551,
+      "precision_churn": 0.3465,
+      "recall_churn": 0.9875,
+      "f1_churn": 0.513,
+      "confusion_matrix_[tn_fp_fn_tp]": [
+        [
+          71,
+          149
+        ],
+        [
+          1,
+          79
+        ]
+      ]
+    },
+    "roc_auc": 0.863
+  },
+  "vs_jev_common": {
+    "n_common": 297,
+    "labels_consistent": true,
+    "ours": {
+      "accuracy": 0.8047,
+      "balanced_accuracy": 0.6809,
+      "precision_churn": 0.75,
+      "recall_churn": 0.4125,
+      "f1_churn": 0.5323,
+      "confusion_matrix_[tn_fp_fn_tp]": [
+        [
+          206,
+          11
+        ],
+        [
+          47,
+          33
+        ]
+      ],
+      "roc_auc": 0.8616
+    },
+    "jev": {
+      "accuracy": 0.771,
+      "balanced_accuracy": 0.6618,
+      "precision_churn": 0.6071,
+      "recall_churn": 0.425,
+      "f1_churn": 0.5,
+      "confusion_matrix_[tn_fp_fn_tp]": [
+        [
+          195,
+          22
+        ],
+        [
+          46,
+          34
+        ]
+      ],
+      "roc_auc": 0.8071
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "Contract",
+      "neg_log_loss_importance": 0.1235,
+      "std": 0.0214
+    },
+    {
+      "feature": "tenure",
+      "neg_log_loss_importance": 0.0816,
+      "std": 0.016
+    },
+    {
+      "feature": "MonthlyCharges",
+      "neg_log_loss_importance": 0.0346,
+      "std": 0.0071
+    },
+    {
+      "feature": "InternetService",
+      "neg_log_loss_importance": 0.0277,
+      "std": 0.0048
+    },
+    {
+      "feature": "OnlineSecurity",
+      "neg_log_loss_importance": 0.0155,
+      "std": 0.0044
+    },
+    {
+      "feature": "TechSupport",
+      "neg_log_loss_importance": 0.0127,
+      "std": 0.0029
+    },
+    {
+      "feature": "PaymentMethod",
+      "neg_log_loss_importance": 0.0093,
+      "std": 0.006
+    },
+    {
+      "feature": "TotalCharges",
+      "neg_log_loss_importance": 0.009,
+      "std": 0.0054
+    },
+    {
+      "feature": "PaperlessBilling",
+      "neg_log_loss_importance": 0.0068,
+      "std": 0.0034
+    },
+    {
+      "feature": "MultipleLines",
+      "neg_log_loss_importance": 0.0051,
+      "std": 0.0041
+    },
+    {
+      "feature": "StreamingTV",
+      "neg_log_loss_importance": 0.0037,
+      "std": 0.0015
+    },
+    {
+      "feature": "gender",
+      "neg_log_loss_importance": 0.0034,
+      "std": 0.0021
+    },
+    {
+      "feature": "SeniorCitizen",
+      "neg_log_loss_importance": 0.0026,
+      "std": 0.0033
+    },
+    {
+      "feature": "StreamingMovies",
+      "neg_log_loss_importance": 0.0011,
+      "std": 0.002
+    },
+    {
+      "feature": "PhoneService",
+      "neg_log_loss_importance": 0.0,
+      "std": 0.0006
+    },
+    {
+      "feature": "DeviceProtection",
+      "neg_log_loss_importance": -0.0002,
+      "std": 0.0011
+    },
+    {
+      "feature": "Partner",
+      "neg_log_loss_importance": -0.0008,
+      "std": 0.0016
+    },
+    {
+      "feature": "Dependents",
+      "neg_log_loss_importance": -0.0009,
+      "std": 0.0015
+    },
+    {
+      "feature": "OnlineBackup",
+      "neg_log_loss_importance": -0.0024,
+      "std": 0.0017
+    }
+  ],
+  "feature_importance_note": "TotalCharges ~= tenure * MonthlyCharges, so their importances are entangled; read jointly",
+  "service_churn_rates": {
+    "gender": {
+      "Female": {
+        "n": 3488,
+        "churn_rate": 0.2692
+      },
+      "Male": {
+        "n": 3555,
+        "churn_rate": 0.2616
+      }
+    },
+    "Partner": {
+      "No": {
+        "n": 3641,
+        "churn_rate": 0.3296
+      },
+      "Yes": {
+        "n": 3402,
+        "churn_rate": 0.1966
+      }
+    },
+    "Dependents": {
+      "No": {
+        "n": 4933,
+        "churn_rate": 0.3128
+      },
+      "Yes": {
+        "n": 2110,
+        "churn_rate": 0.1545
+      }
+    },
+    "PhoneService": {
+      "No": {
+        "n": 682,
+        "churn_rate": 0.2493
+      },
+      "Yes": {
+        "n": 6361,
+        "churn_rate": 0.2671
+      }
+    },
+    "MultipleLines": {
+      "No": {
+        "n": 3390,
+        "churn_rate": 0.2504
+      },
+      "No phone service": {
+        "n": 682,
+        "churn_rate": 0.2493
+      },
+      "Yes": {
+        "n": 2971,
+        "churn_rate": 0.2861
+      }
+    },
+    "InternetService": {
+      "DSL": {
+        "n": 2421,
+        "churn_rate": 0.1896
+      },
+      "Fiber optic": {
+        "n": 3096,
+        "churn_rate": 0.4189
+      },
+      "No": {
+        "n": 1526,
+        "churn_rate": 0.074
+      }
+    },
+    "OnlineSecurity": {
+      "No": {
+        "n": 3498,
+        "churn_rate": 0.4177
+      },
+      "No internet service": {
+        "n": 1526,
+        "churn_rate": 0.074
+      },
+      "Yes": {
+        "n": 2019,
+        "churn_rate": 0.1461
+      }
+    },
+    "OnlineBackup": {
+      "No": {
+        "n": 3088,
+        "churn_rate": 0.3993
+      },
+      "No internet service": {
+        "n": 1526,
+        "churn_rate": 0.074
+      },
+      "Yes": {
+        "n": 2429,
+        "churn_rate": 0.2153
+      }
+    },
+    "DeviceProtection": {
+      "No": {
+        "n": 3095,
+        "churn_rate": 0.3913
+      },
+      "No internet service": {
+        "n": 1526,
+        "churn_rate": 0.074
+      },
+      "Yes": {
+        "n": 2422,
+        "churn_rate": 0.225
+      }
+    },
+    "TechSupport": {
+      "No": {
+        "n": 3473,
+        "churn_rate": 0.4164
+      },
+      "No internet service": {
+        "n": 1526,
+        "churn_rate": 0.074
+      },
+      "Yes": {
+        "n": 2044,
+        "churn_rate": 0.1517
+      }
+    },
+    "StreamingTV": {
+      "No": {
+        "n": 2810,
+        "churn_rate": 0.3352
+      },
+      "No internet service": {
+        "n": 1526,
+        "churn_rate": 0.074
+      },
+      "Yes": {
+        "n": 2707,
+        "churn_rate": 0.3007
+      }
+    },
+    "StreamingMovies": {
+      "No": {
+        "n": 2785,
+        "churn_rate": 0.3368
+      },
+      "No internet service": {
+        "n": 1526,
+        "churn_rate": 0.074
+      },
+      "Yes": {
+        "n": 2732,
+        "churn_rate": 0.2994
+      }
+    },
+    "Contract": {
+      "Month-to-month": {
+        "n": 3875,
+        "churn_rate": 0.4271
+      },
+      "One year": {
+        "n": 1473,
+        "churn_rate": 0.1127
+      },
+      "Two year": {
+        "n": 1695,
+        "churn_rate": 0.0283
+      }
+    },
+    "PaperlessBilling": {
+      "No": {
+        "n": 2872,
+        "churn_rate": 0.1633
+      },
+      "Yes": {
+        "n": 4171,
+        "churn_rate": 0.3357
+      }
+    },
+    "PaymentMethod": {
+      "Bank transfer (automatic)": {
+        "n": 1544,
+        "churn_rate": 0.1671
+      },
+      "Credit card (automatic)": {
+        "n": 1522,
+        "churn_rate": 0.1524
+      },
+      "Electronic check": {
+        "n": 2365,
+        "churn_rate": 0.4529
+      },
+      "Mailed check": {
+        "n": 1612,
+        "churn_rate": 0.1911
+      }
+    }
+  },
+  "scenario_sweep": [
+    {
+      "offer_cost": 10.0,
+      "churn_value": 200.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0385,
+      "n_offers@elkan": 228,
+      "profit@elkan": 2260,
+      "profit@0.5": -7860,
+      "is_default": false
+    },
+    {
+      "offer_cost": 10.0,
+      "churn_value": 600.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0128,
+      "n_offers@elkan": 258,
+      "profit@elkan": 11820,
+      "profit@0.5": -22700,
+      "is_default": false
+    },
+    {
+      "offer_cost": 10.0,
+      "churn_value": 1000.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0077,
+      "n_offers@elkan": 291,
+      "profit@elkan": 21090,
+      "profit@0.5": -37540,
+      "is_default": false
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 200.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.1154,
+      "n_offers@elkan": 187,
+      "profit@elkan": -1330,
+      "profit@0.5": -8740,
+      "is_default": false
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0385,
+      "n_offers@elkan": 228,
+      "profit@elkan": 6780,
+      "profit@0.5": -23580,
+      "is_default": true,
+      "cv_tuned_threshold": 0.0505,
+      "profit@cv_tuned": 7140
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 1000.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0231,
+      "n_offers@elkan": 241,
+      "profit@elkan": 16770,
+      "profit@0.5": -38420,
+      "is_default": false
+    },
+    {
+      "offer_cost": 50.0,
+      "churn_value": 200.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.1923,
+      "n_offers@elkan": 143,
+      "profit@elkan": -3910,
+      "profit@0.5": -9620,
+      "is_default": false
+    },
+    {
+      "offer_cost": 50.0,
+      "churn_value": 600.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0641,
+      "n_offers@elkan": 213,
+      "profit@elkan": 2970,
+      "profit@0.5": -24460,
+      "is_default": false
+    },
+    {
+      "offer_cost": 50.0,
+      "churn_value": 1000.0,
+      "p_save": 0.3,
+      "elkan_threshold": 0.0385,
+      "n_offers@elkan": 228,
+      "profit@elkan": 11300,
+      "profit@0.5": -39300,
+      "is_default": false
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.1,
+      "elkan_threshold": 0.0455,
+      "n_offers@elkan": 221,
+      "profit@elkan": -2490,
+      "profit@0.5": -27540,
+      "is_default": false
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.2,
+      "elkan_threshold": 0.0417,
+      "n_offers@elkan": 222,
+      "profit@elkan": 2220,
+      "profit@0.5": -25560,
+      "is_default": false
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.4,
+      "elkan_threshold": 0.0357,
+      "n_offers@elkan": 228,
+      "profit@elkan": 11520,
+      "profit@0.5": -21600,
+      "is_default": false
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.5,
+      "elkan_threshold": 0.0333,
+      "n_offers@elkan": 235,
+      "profit@elkan": 16050,
+      "profit@0.5": -19620,
+      "is_default": false
+    }
+  ]
+}

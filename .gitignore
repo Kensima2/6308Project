@@ -4,3 +4,15 @@ __pycache__/
 venv/
 .env
 .ipynb_checkpoints/
+
+# --- report page screenshots (review scratch) ---
+report/_shots/
+
+# --- local reference tutorials (external repos, not part of the project) ---
+reference/
+
+# --- smoke-run scratch for the churn pipeline ---
+churn_model_artifacts_smoke/
+
+# --- agent session state ---
+.zcode/
