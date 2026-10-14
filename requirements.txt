@@ -1,17 +1,21 @@
-# Project 9 - Telco churn, traditional (scikit-learn) track.
-# Jev is unavailable on this machine, so this env backs a classical
-# regression baseline (logistic regression) plus calibration,
-# class-imbalance handling, cost-based threshold search and plots.
+# Telco churn — traditional (scikit-learn) track.
+# Install: python -m venv .venv
+#          .venv/Scripts/python -m pip install -r requirements.txt
+# Verified on Python 3.14.7 and 3.15.0.
 
-pandas>=2.2             # data loading & feature prep
-numpy>=1.26             # numeric core (pulled in by pandas/sklearn anyway)
-scikit-learn>=1.5       # logistic regression, calibration, metrics, threshold search
-imbalanced-learn>=0.12  # optional resampling (SMOTE) alongside class_weight
-matplotlib>=3.8         # plots: calibration curves, cost curves, feature importance
-seaborn>=0.13           # quick EDA plots
+numpy>=2.5
+pandas>=3.0
+matplotlib>=3.11
+scikit-learn>=1.9
+imbalanced-learn>=0.14   # SMOTE / class balancing arms
+seaborn>=0.13            # quick EDA plots
 
-# notebook toolchain: churn_traditional_models.ipynb is executed headlessly
-# (nbclient + ipykernel) so its outputs ship inside the .ipynb.
-ipykernel>=6            # kernel used by the runner
-nbclient>=0.10          # headless end-to-end notebook execution
-nbformat>=5             # nbformat 4 read/write
+# headless notebook execution (nbclient + ipykernel)
+ipykernel>=6
+nbclient>=0.10
+nbformat>=5
+
+# 当前 3.15 环境解析结果：
+#   numpy 2.5.4  pandas 3.0.6  scikit-learn 1.9.1
+#   matplotlib 3.11.2  imbalanced-learn 0.14.2  seaborn 0.13.2
+#   ipykernel 7.4.0  nbclient 0.11.0  nbformat 5.11.1
