@@ -1,0 +1,20 @@
+[
+  {
+    "model": "Jev zero-shot (基线)",
+    "Accuracy@0.5": 0.7703,
+    "Balanced acc": 0.6616,
+    "ROC-AUC": 0.8071,
+    "Precision(churn)": 0.6071,
+    "Recall(churn)": 0.425,
+    "F1(churn)": 0.5
+  },
+  {
+    "model": "Logistic 回归",
+    "Accuracy@0.5": 0.7939,
+    "Balanced acc": 0.6856,
+    "ROC-AUC": 0.8596,
+    "Precision(churn)": 0.6792,
+    "Recall(churn)": 0.45,
+    "F1(churn)": 0.5414
+  }
+]

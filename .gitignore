@@ -1,9 +1,40 @@
+# --- Python ---
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- virtual environments ---
 .venv/
 venv/
-.env
+env/
+
+# --- pip scratch (torch CUDA wheels are ~3 GB; keep them out of the repo) ---
+.pip_tmp/
+pip-*.log
+
+# --- notebooks ---
 .ipynb_checkpoints/
+
+# --- secrets / env ---
+.env
+.env.*
+
+# --- IDE / editor ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- ZCode agent workspace (session plans etc.) ---
+.zcode/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # --- report page screenshots (review scratch) ---
 report/_shots/
@@ -11,8 +42,10 @@ report/_shots/
 # --- local reference tutorials (external repos, not part of the project) ---
 reference/
 
-# --- smoke-run scratch for the churn pipeline ---
+# --- smoke-run scratch for the tutorial pipeline ---
 churn_model_artifacts_smoke/
 
-# --- agent session state ---
-.zcode/
+# NOTE: artifact directories (jev_baseline_artifacts/, linear_baseline_artifacts/,
+# lr_artifacts/, cost_model_artifacts/, decision_model_artifacts/,
+# churn_model_artifacts/, data/) are deliberately COMMITTED so the repo stays
+# self-contained -- do not add them here.
