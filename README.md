@@ -74,7 +74,7 @@ single threshold enough?” with dollar figures and confidence intervals.
 | `experiments_discount_curve.py` | Per-customer optimal discount depth `d*(p)` under an assumed saturating response surface. |
 | `experiments_duration_curve.py` | Joint `(d, h)` optimisation and the λ×μ belief library. |
 | `decision_model.py` | Joins the calibrated LR with the cost model for all 7,043 customers; OOF honesty protocol, dual `s_max` anchors, six hard asserts. Artifacts → `decision_model_artifacts/`. |
-| `report/report.html` → `report/final_report.pdf` | Extended report (~14 pp., 18 equations, 17 tables, 4 figures), built by `report/make_report.py`. |
+| `report/report.html` → `report/final_report.pdf` | Extended report (~14 pp., 12 equations, 17 numbered tables, 4 figures), built by `report/make_report.py`. |
 
 ## Dataset and evaluation protocol
 
