@@ -19,6 +19,8 @@ goal; the project is graded on four things:
 | `churn_model_artifacts/` | Pipeline output — `metrics.json`, `predictions.csv`, `feature_importance.csv`, and four plots (`calibration.png`, `profit_vs_threshold.png`, `perm_importance.png`, `roc_vs_jev.png`). |
 | `make_report_figures.py` | Regenerates the paper's figure set and equation SVGs into `report/figures/` from the pipeline artifacts. |
 | `report/paper.html` → `report/paper.pdf` | Academic paper (English, 15 pp., 8 figures, 7 tables, 11 numbered equations): methods, full results, limitations, references. |
+| `report/slides.html` | HTML presentation (23 slides, 16:9) in academic-defense structure: outline, four section dividers (Introduction / Data & Method / Results / Discussion & Conclusion), part-labelled content slides, references, Q&A. Arrow keys / click to navigate, prints cleanly to PDF. |
+| `make_presentation.py` | Builds `report/presentation.pptx` (23 slides, 16:9 PowerPoint) mirroring the same defense structure; equations re-rendered as transparent PNGs. |
 | `analysis.ipynb` | Raw-data EDA (class balance, numeric/categorical churn rates, correlation check of `TotalCharges ≈ tenure × MonthlyCharges`). |
 | `jev_baseline.py` | Zero-shot baseline: asks Jev (TypeSafe System One) one rubric'd yes/no churn question per customer. No training data. |
 | `jev_baseline_artifacts/` | Baseline output — `predictions.csv`, `metrics.json`, `sample.json`, `failures.json`. |
@@ -116,13 +118,17 @@ python churn_model.py --smoke     # HGB-only sanity run (~30 s)
 python churn_model.py --impute mean --offer-cost 50 --churn-value 1000
 python jev_baseline.py            # zero-shot LLM baseline (needs OPENCODE_API_KEY)
 python make_report_figures.py     # paper figures + equation SVGs -> report/figures/
+python make_presentation.py       # rebuild report/presentation.pptx (needs python-pptx)
 ```
 
-The paper PDF is rebuilt with headless Edge:
+The paper PDF is rebuilt with headless Edge (same command prints `slides.html`
+to a slide-per-page PDF):
 
 ```bash
 msedge --headless=new --no-pdf-header-footer \
   --print-to-pdf=report/paper.pdf file:///C:/6308Project/report/paper.html
+msedge --headless=new --no-pdf-header-footer \
+  --print-to-pdf=slides.pdf file:///C:/6308Project/report/slides.html
 ```
 
 Requires Python 3.14 + `requirements.txt` (`scikit-learn` ≥ 1.5 is needed for
