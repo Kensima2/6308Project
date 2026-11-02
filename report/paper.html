@@ -113,6 +113,13 @@ imbalance, (ii) calibrated probabilities before any downstream use,
 (iii) interpretation of how service subscriptions drive churn, and (iv) a
 final threshold chosen from a business cost matrix rather than a default.</p>
 
+<p><i>Scope.</i> This paper documents the tutorial-based track. The repository
+also contains an extended modelling track (<code>report/final_report.pdf</code>)
+with a CUDA logistic-regression model and a per-customer retention-economics
+layer. The two tracks share the dataset and the fixed 300-customer holdout, but
+they use different <code>TotalCharges</code> imputation policies and decision
+rules, so their numbers are not directly comparable.</p>
+
 <p>Our contributions are:</p>
 <ul>
   <li>A reproducible cost-sensitive churn pipeline whose every

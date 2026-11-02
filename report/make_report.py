@@ -5,17 +5,21 @@ Pipeline: report.html (source, relative image paths)
    -> final_report.html (images inlined as base64 data URIs, portable)
    -> final_report.pdf  (Edge headless print, waiting for MathJax to finish)
 
-Verification: the post-JS DOM is dumped once and must contain mjx-container
-elements (MathJax ran), and the PDF must exist with a plausible page count.
+Verification: when Edge returns a DOM dump, it must contain mjx-container
+elements (MathJax ran); some Edge builds (e.g. 156) return no stdout for
+--dump-dom, in which case the rendered PDF is probed for raw TeX markers via
+pdftotext when available. The PDF must exist with a plausible size/page count.
 Exits non-zero on any failure, like every other script in this repo.
 """
 from __future__ import annotations
 
 import base64
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -50,19 +54,50 @@ def inline_images(html: str) -> str:
     return re.sub(r'src="\.\./([^"]+)"', repl, html)
 
 
-def run_edge(edge: Path, args: list[str], timeout: int = 240) -> subprocess.CompletedProcess:
-    """Run Edge headless with an isolated profile (never attaches to a live browser)."""
-    with tempfile.TemporaryDirectory(prefix="edgeprof_") as prof:
-        tried = []
-        for headless in ("--headless=new", "--headless"):
-            cmd = [str(edge), headless, "--disable-gpu",
-                   f"--user-data-dir={prof}", *args]
-            proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
-            tried.append((headless, proc.returncode))
-            if proc.returncode == 0:
-                return proc
-        raise SystemExit(f"Edge headless failed (tried {tried}); "
-                         f"stderr tail: {proc.stderr[-400:]!r}")
+def run_edge(edge: Path, args: list[str], profile: Path,
+             timeout: int = 240) -> subprocess.CompletedProcess:
+    """Run Edge headless with a caller-owned isolated profile.
+
+    The profile must outlive this call: on Windows Edge may return before its
+    child process has finished writing the PDF, so deleting the profile here
+    would abort the write.
+    """
+    tried = []
+    for headless in ("--headless=new", "--headless"):
+        cmd = [str(edge), headless, "--disable-gpu",
+               f"--user-data-dir={profile}", *args]
+        proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
+        tried.append((headless, proc.returncode))
+        if proc.returncode == 0:
+            return proc
+    raise SystemExit(f"Edge headless failed (tried {tried}); "
+                     f"stderr tail: {proc.stderr[-400:]!r}")
+
+
+def wait_for_pdf(pdf: Path, timeout: int = 120) -> bool:
+    """Wait for Edge's child process to finish writing a complete PDF."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            if pdf.exists() and pdf.stat().st_size > 50_000:
+                size = pdf.stat().st_size
+                with pdf.open("rb") as fh:
+                    fh.seek(max(0, size - 2048))
+                    if b"%%EOF" in fh.read():
+                        return True
+        except OSError:
+            pass
+        time.sleep(1)
+    return False
+
+
+def pdf_text(pdf: Path) -> str | None:
+    """Best-effort PDF text extraction; None when pdftotext is unavailable."""
+    tool = shutil.which("pdftotext")
+    if tool is None:
+        return None
+    proc = subprocess.run([tool, str(pdf), "-"], capture_output=True, timeout=120)
+    return proc.stdout.decode("utf-8", "ignore") if proc.returncode == 0 else None
 
 
 def main() -> None:
@@ -75,19 +110,29 @@ def main() -> None:
 
     url = OUT_HTML.as_uri()
 
-    # MathJax must actually run (CDN + virtual time); count rendered containers.
-    dom = run_edge(edge, ["--dump-dom", "--virtual-time-budget=%d" % BUDGET_MS, url])
-    n_math = dom.stdout.decode("utf-8", "ignore").count("mjx-container")
-    print(f"[2] MathJax rendered {n_math} containers in the DOM")
-    assert n_math >= 30, \
-        f"MathJax did not render (only {n_math} containers) -- CDN unreachable?"
+    # DOM probe: separate profile. Edge 156 may leave a child holding the
+    # profile after --dump-dom, and a reused profile then swallows the print.
+    with tempfile.TemporaryDirectory(prefix="edgeprof_dom_") as dom_prof:
+        dom_text = run_edge(edge, ["--dump-dom", "--virtual-time-budget=%d" % BUDGET_MS,
+                                   url], Path(dom_prof)).stdout.decode("utf-8", "ignore")
+    if dom_text.strip():
+        n_math = dom_text.count("mjx-container")
+        print(f"[2] MathJax rendered {n_math} containers in the DOM")
+        assert n_math >= 30, \
+            f"MathJax did not render (only {n_math} containers) -- CDN unreachable?"
+    else:
+        print("[2] --dump-dom returned no output; skipping the DOM probe")
 
-    # Print to PDF.
-    if OUT_PDF.exists():
-        OUT_PDF.unlink()
-    run_edge(edge, ["--no-pdf-header-footer", "--print-to-pdf=" + str(OUT_PDF),
-                    "--virtual-time-budget=%d" % BUDGET_MS, url])
-    assert OUT_PDF.exists() and OUT_PDF.stat().st_size > 50_000, "PDF missing or tiny"
+    # Print to PDF; keep the profile alive until the child has written the file.
+    pdf_profile = Path(tempfile.mkdtemp(prefix="edgeprof_pdf_"))
+    try:
+        if OUT_PDF.exists():
+            OUT_PDF.unlink()
+        run_edge(edge, ["--no-pdf-header-footer", "--print-to-pdf=" + str(OUT_PDF),
+                        "--virtual-time-budget=%d" % BUDGET_MS, url], pdf_profile)
+        assert wait_for_pdf(OUT_PDF), "PDF missing or tiny"
+    finally:
+        shutil.rmtree(pdf_profile, ignore_errors=True)
 
     raw = OUT_PDF.read_bytes()
     pages = len(re.findall(rb"/Type\s*/Page\b(?!s)", raw))
@@ -95,6 +140,17 @@ def main() -> None:
           f"~{pages or '?'} pages")
     if not pages:
         print("    (page objects compressed; count unavailable -- size check passed)")
+
+    # If the DOM probe was unavailable, make sure the PDF does not still
+    # contain literal TeX source (the failure mode MathJax would leave behind).
+    txt = pdf_text(OUT_PDF)
+    if txt is None:
+        print("[4] pdftotext not found; skipped the raw-TeX probe")
+    else:
+        n_raw = txt.count("\\(") + txt.count("\\frac")
+        print(f"[4] PDF text probe: {n_raw} raw TeX markers")
+        assert n_raw == 0, "MathJax did not render -- raw TeX found in the PDF"
+
     print(f"artifacts -> {HERE / 'final_report.html'}, {OUT_PDF}")
 
 
