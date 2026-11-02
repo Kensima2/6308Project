@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build report/presentation.pptx (16:9, defense structure) from the paper.
 
-Mirrors report/slides.html: 23 slides in four numbered parts — title,
+Mirrors report/slides.html: 23 slides in four numbered parts: title,
 outline, Part I-IV with section divider slides, content slides, references,
 and a Q&A closer. Reuses the figure PNGs in report/figures/; equations are
 re-rendered as transparent PNGs with matplotlib mathtext (python-pptx cannot
@@ -350,15 +350,15 @@ def build():
         s = new_slide()
         header(s, 1, "", "Accuracy is the wrong objective")
         bullets(s, [
-            (0, "26.5% churn rate — ",
+            (0, "26.5% churn rate: ",
              "a majority-class classifier is 73.5% accurate and saves nobody."),
-            (0, "Asymmetric economics — ",
+            (0, "Asymmetric economics: ",
              "a wasted retention offer costs $30; losing a customer costs ~$600."),
-            (0, "The default 0.5 cutoff ignores both — ",
-             "the operating point must come from the cost matrix."),
-            (0, "Project requirements: ",
+            (0, "The default 0.5 cutoff ignores both costs; ",
+             "the operating point has to come from the cost matrix."),
+            (0, "The project has four requirements: ",
              "handle imbalance, calibrate probabilities, interpret service "
-             "subscriptions, choose a business threshold."),
+             "subscriptions, and choose a business threshold."),
         ], MX, 1.75, 6.6, 4.9, size=18)
         picture(s, "fig1_class_balance.png", 7.6, 1.9, 5.1, 4.0,
                 caption="1,869 churners / 7,043 customers")
@@ -374,14 +374,14 @@ def build():
         b1.line.fill.background()
         b1.shadow.inherit = False
         text(s, MX + 0.22, 1.95, 5.5, 0.6,
-             [("IBM telco-customer-churn-on-icp4d — ", {"bold": True}),
-              ("data discipline", {"color": BRICK, "bold": True})], size=15.5,
+             [("IBM telco-customer-churn-on-icp4d: ", {"bold": True}),
+              ("data handling", {"color": BRICK, "bold": True})], size=15.5,
              color=NAVY)
         text(s, MX + 0.22, 2.45, 5.5, 1.6,
-             "Identifier removal, type coercion, imputation, train/test "
-             "discipline, random-forest baseline. Two fixes of our own: zero "
+             "Identifier removal, type coercion, imputation, a train/test "
+             "split, and a random-forest baseline. We make two changes: zero "
              "imputation instead of the column mean, and tenure restored "
-             "(its assembler omitted it).", size=13.5, color=GRAY)
+             "(the assembler omitted it).", size=13.5, color=GRAY)
         b2 = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(MX),
                                 Inches(4.35), Inches(5.9), Inches(2.15))
         b2.fill.solid()
@@ -389,23 +389,23 @@ def build():
         b2.line.fill.background()
         b2.shadow.inherit = False
         text(s, MX + 0.22, 4.55, 5.5, 0.6,
-             [("scikit-learn cost-sensitive example — ", {"bold": True}),
+             [("scikit-learn cost-sensitive example: ", {"bold": True}),
               ("decision layer", {"color": BRICK, "bold": True})], size=15.5,
              color=NAVY)
         text(s, MX + 0.22, 5.05, 5.5, 1.4,
-             "Gain-matrix scorer, cross-validated threshold tuning, Elkan "
-             "(2001) closed form. Adapted from German Credit to churn with a "
+             "A gain-matrix scorer, cross-validated threshold tuning, and the Elkan "
+             "(2001) closed form. We adapt it from German Credit to churn with a "
              "retention-offer cost matrix.", size=13.5, color=GRAY)
         bullets(s, [
-            (0, "Honest evaluation — ",
-             "every model-development decision on training CV; the fixed "
+            (0, "Evaluation: ",
+             "every model-development decision is made on training CV; the fixed "
              "holdout is read once."),
-            (0, "Policy baselines — ",
-             "business results anchored to intervene-none / intervene-all / "
-             "default 0.5."),
-            (0, "Calibration \u2194 theory agreement — ",
+            (0, "Policy baselines: ",
+             "no intervention, intervention for everyone, and the "
+             "default 0.5 cutoff."),
+            (0, "Calibration and theory agree: ",
              "Elkan closed form lands 0.012 from the CV-tuned threshold."),
-            (0, "Scenario library — ",
+            (0, "Scenario library: ",
              "13 cost scenarios instead of a single point estimate."),
         ], 6.95, 1.85, 5.75, 4.8, size=15.5, gap=11)
         footer(s, 1)
@@ -413,7 +413,7 @@ def build():
         # 6 · Divider II
         divider("II", 2, "Data & Method", [
             "Data, cleaning rules, and exploratory analysis",
-            "Pipeline and the honest-evaluation protocol",
+            "Pipeline and the evaluation protocol",
             "Gain matrix and the threshold rule",
             "Class weighting, calibration, threshold selection",
         ])
@@ -423,16 +423,16 @@ def build():
         header(s, 2, "", "IBM Telco: 7,043 customers, 19 features")
         bullets(s, [
             (0, "Cleaning (IBM tutorial, two fixes)", ""),
-            (1, "customerID dropped; TotalCharges coerced — 11 blanks, "
-                "all with tenure = 0.", ""),
-            (1, "Imputed 0, not the tutorial's column mean: consistent with "
+            (1, "customerID dropped; TotalCharges coerced. The 11 blanks "
+                "all have tenure = 0.", ""),
+            (1, "We impute 0 instead of the tutorial's column mean, because 0 is consistent with "
                 "TotalCharges \u2248 tenure \u00d7 MonthlyCharges.", ""),
-            (1, "tenure kept — the tutorial's assembler accidentally omitted "
-                "it; it is our #2 feature.", ""),
+            (1, "tenure is kept. The tutorial's assembler omitted "
+                "it; it is our second-most-important feature.", ""),
             (0, "Fixed holdout: ", "300 IDs (seed 42), shared with the "
-             "zero-shot LLM baseline (297 scored in common); train pool 6,743."),
-            (0, "Imputation immaterial: ", "mean / drop re-runs give holdout "
-             "AUC 0.865 / 0.864 vs 0.863."),
+             "zero-shot LLM baseline; 297 are scored in common. Training pool: 6,743."),
+            (0, "The imputation choice barely matters: ", "mean and drop re-runs give holdout "
+             "AUC 0.865 and 0.864, against 0.863."),
         ], MX, 1.7, 6.2, 5.1, size=16, gap=7)
         picture(s, "fig3_numeric.png", 7.15, 1.75, 5.55, 4.6,
                 caption="Numeric distributions + TotalCharges redundancy "
@@ -445,26 +445,26 @@ def build():
                "Service subscriptions carry the churn signal")
         picture(s, "fig2_churn_by_service.png", 1.35, 1.55, 10.6, 3.5)
         panel(s, 0.75, 5.35, 3.8, 1.35, "42.7% vs 2.8%",
-              "churn rate: month-to-month vs two-year contracts",
+              "Month-to-month vs two-year contracts",
               num_color=BRICK, accent=BRICK)
         panel(s, 4.75, 5.35, 3.8, 1.35, "41.9%",
-              "fiber-optic customers (DSL 19.0%, no internet 7.4%)",
+              "Fiber-optic customers; DSL 19.0%, no internet 7.4%",
               num_color=BRICK, accent=BRICK)
         panel(s, 8.75, 5.35, 3.8, 1.35, "\u2248 3\u00d7",
-              "churn without OnlineSecurity / TechSupport add-ons")
+              "Customers without OnlineSecurity or TechSupport")
         footer(s, 2)
 
         # 9 · Pipeline
         s = new_slide()
-        header(s, 2, "", "Pipeline and honest-evaluation protocol")
+        header(s, 2, "", "Pipeline and evaluation protocol")
         steps = [
-            ("Data layer", "IBM tutorial: drop ID, coerce & impute "
-             "TotalCharges, keep tenure"),
-            ("Models", "HGB (sklearn example) + Random Forest (IBM), "
+            ("Data", "Drop ID, coerce and impute "
+             "TotalCharges, keep tenure (IBM tutorial)"),
+            ("Models", "HGB (sklearn example) and Random Forest (IBM), both "
              "class_weight='balanced'"),
             ("Calibration", "isotonic CalibratedClassifierCV, 5-fold"),
             ("Threshold", "TunedThresholdClassifierCV on business gain, "
-             "train-CV only"),
+             "training CV only"),
             ("Evaluation", "fixed 300-ID holdout, read once"),
         ]
         bw, gap = 2.28, 0.28
@@ -495,7 +495,7 @@ def build():
             x += bw + gap
         bullets(s, [
             (0, "Model selection by 5-fold CV on the training pool ",
-             "(HGB 0.837 > RF 0.826) — the holdout never selects anything."),
+             "(HGB 0.837 > RF 0.826); the holdout never selects anything."),
             (0, "Threshold likewise chosen on training data only; ",
              "the Elkan closed form is kept as an analytical cross-check."),
             (0, "Every number in Part III ",
@@ -515,8 +515,8 @@ def build():
             first_col_left=True)
         text(s, MX, 3.55, 5.8, 0.8,
              "offer cost c = $30 · customer value v = $600 · save "
-             "probability p\u209b = 0.3   (hypothetical — swept in a "
-             "13-scenario library in Part III)", size=12.5, color=GRAY)
+             "probability p\u209b = 0.3   (hypothetical; we sweep "
+             "13 scenarios in Part III)", size=12.5, color=GRAY)
         warn_box(s, MX, 4.35, 5.8, 1.05,
                  "Offering is individually profitable on a true churner only "
                  "if p\u209b > c/v = 0.05.", size=13.5)
@@ -524,9 +524,9 @@ def build():
         eq(s, EQ_ELKAN, 6.8, 3.05, 5.9, 1.05, fs=30)
         bullets(s, [
             (0, "Threshold rule on the calibrated probability: ",
-             "intervene when expected gain of offering \u2265 not offering."),
-            (0, "Closed form (Elkan): t* = 0.0385 — ",
-             "valid only for calibrated probabilities, hence calibration "
+             "intervene when the expected gain from offering is at least the gain from not offering."),
+            (0, "Closed form (Elkan): t* = 0.0385. ",
+             "It is valid only for calibrated probabilities, so calibration "
              "comes first."),
         ], 6.8, 4.35, 5.9, 2.4, size=15, gap=8)
         footer(s, 2)
@@ -538,17 +538,17 @@ def build():
         bullets(s, [
             (0, "Class weighting ",
              "(uncalibrated HGB @ 0.5): churn recall 0.45 \u2192 0.74, "
-             "balanced accuracy 0.684 \u2192 0.769, F1 0.537 \u2192 0.645 — "
-             "for 1 accuracy point."),
+             "balanced accuracy 0.684 \u2192 0.769, F1 0.537 \u2192 0.645; "
+             "the cost is one accuracy point."),
         ], MX, 2.6, 5.6, 1.3, size=15, gap=6)
         eq(s, EQ_ISOTONIC, MX, 4.0, 5.6, 0.8, fs=22)
         bullets(s, [
             (0, "Isotonic calibration ",
              "(5-fold, out-of-fold): Brier 0.138 \u2192 0.133, ECE 0.089 "
              "\u2192 0.063."),
-            (0, "Small but real, and not free: ",
+            (0, "The gain is small, and it comes at a cost: ",
              "the isotonic step function costs 0.007 AUC (0.870 \u2192 "
-             "0.863). The payoff is threshold semantics, not the Brier "
+             "0.863). The payoff is a valid threshold interpretation, not a better Brier "
              "score."),
         ], MX, 4.9, 5.6, 1.9, size=15, gap=6)
         picture(s, "fig5_calibration.png", 6.7, 1.8, 6.0, 3.4,
@@ -559,30 +559,30 @@ def build():
         # 12 · Threshold selection
         s = new_slide()
         header(s, 2, "requirement 4",
-               "Tuning the threshold — on training data only")
+               "Tuning the threshold on training data only")
         eq(s, EQ_TUNED, MX, 1.8, 5.9, 1.05, fs=24)
         bullets(s, [
             (0, "TunedThresholdClassifierCV: ",
              "5-fold stratified CV over the training pool, maximizing "
              "business profit; refit at the best threshold."),
-            (0, "Reported next to the Elkan closed form — ",
-             "a large gap between them is a miscalibration symptom."),
+            (0, "We report it next to the Elkan closed form; ",
+             "a large gap between them suggests miscalibration."),
         ], MX, 3.1, 5.9, 3.0, size=16, gap=9)
         add_table(s, [
             ["Threshold source", "Value"],
             ["CV-tuned (deployed)", "0.0505"],
             ["Elkan closed form", "0.0385"],
             ["Default", "0.500"],
-            ["Prefit on holdout — wrong", "0.1437"],
+            ["Prefit on holdout (wrong)", "0.1437"],
         ], 7.0, 1.85, 5.7, col_w=[2.2, 1], font=15, row_h=0.5,
             bold_cells={(1, 0), (1, 1)},
             first_col_left=True)
         warn_box(s, 7.0, 4.55, 5.7, 1.9,
                  "Negative control: tuning on the evaluation set lands far "
-                 "from both train-derived values and posts the highest "
-                 "in-sample profit ($7,650) by exploiting holdout noise — "
-                 "zero claim to transfer. The scikit-learn example's "
-                 "warning, demonstrated.", size=13)
+                 "from both training-derived values and posts the highest "
+                 "in-sample profit ($7,650) by exploiting holdout noise. "
+                 "It has no claim to transfer. This demonstrates the scikit-learn example's "
+                 "warning.", size=13)
         footer(s, 2)
 
         # 13 · Divider III
@@ -596,7 +596,7 @@ def build():
         # 14 · Discrimination
         s = new_slide()
         header(s, 3, "discrimination",
-               "Beats the zero-shot LLM judge on the common holdout")
+               "The trained model beats the zero-shot LLM judge")
         picture(s, "fig4_roc.png", MX, 1.75, 5.3, 4.4,
                 caption="297 common holdout IDs")
         add_table(s, [
@@ -611,7 +611,7 @@ def build():
             bold_cells={(1, 1), (2, 1), (3, 1), (4, 1), (6, 1)},
             first_col_left=True)
         text(s, 6.35, 5.15, 6.3, 1.3,
-             "Recall exception = one customer on 80 churners (0.0125) — "
+             "The recall exception is one customer out of 80 churners (0.0125), which is "
              "noise. LLM scores are underconfident (its F1 peaks at "
              "threshold 0.25); calibration is what makes 0.5 mean "
              "\u201c50% risk\u201d.", size=13, color=GRAY)
@@ -646,10 +646,10 @@ def build():
               "CV-tuned: 216 offers, 79 of 80 churners caught",
               num_color=GREEN, accent=GREEN)
         panel(s, 4.75, 5.15, 3.85, 1.45, "\u2212$23,580",
-              "the \u201caccurate-looking\u201d default 0.5 cutoff",
+              "the default 0.5 cutoff",
               num_color=BRICK, accent=BRICK)
         panel(s, 8.9, 5.15, 3.8, 1.45, "+$1,740",
-              "targeting vs blanket offers: 83 fewer wasted offers, one "
+              "targeting vs blanket offers: 83 fewer wasted offers and one "
               "missed churner")
         footer(s, 3)
 
@@ -658,14 +658,14 @@ def build():
         header(s, 3, "business", "Profit vs threshold: a broad, low optimum")
         picture(s, "fig7_profit.png", MX, 1.75, 7.6, 4.9)
         bullets(s, [
-            (0, "The plateau is the result: ",
-             "any threshold in [0.03, 0.15] earns $6,800–$7,650 — the "
-             "region, not the third decimal, is what transfers."),
+            (0, "The plateau matters: ",
+             "any threshold in [0.03, 0.15] earns $6,800–$7,650. The "
+             "region transfers, not the third decimal."),
             (0, "Elkan \u2248 CV-tuned ",
              "(0.0385 vs 0.0505): the closed form works because the scores "
              "are calibrated."),
-            (0, "Accuracy at the optimum is 0.54 — ",
-             "the point of the whole project: the cost matrix, not "
+            (0, "Accuracy at the optimum is 0.54. ",
+             "The cost matrix, not "
              "accuracy, picks the operating point."),
         ], 8.6, 1.9, 4.1, 4.8, size=15.5, gap=10)
         footer(s, 3)
@@ -681,9 +681,9 @@ def build():
             (0, "The EDA service story survives adjustment: ",
              "contract type, fiber service, and missing security / "
              "tech-support add-ons carry distinct signal."),
-            (0, "TotalCharges ranks low (0.009) — ",
-             "redundant with tenure \u00d7 MonthlyCharges."),
-            (0, "tenure is #2 — a fact the official IBM tutorial could never "
+            (0, "TotalCharges ranks low (0.009), ",
+             "because it is redundant with tenure \u00d7 MonthlyCharges."),
+            (0, "tenure is second, a fact the official IBM tutorial could not "
              "see", ", because its assembler omitted the column."),
         ], 7.4, 1.9, 5.25, 4.8, size=15.5, gap=10)
         footer(s, 3)
@@ -691,19 +691,19 @@ def build():
         # 18 · Sensitivity
         s = new_slide()
         header(s, 3, "sensitivity",
-               "Cost assumptions: robust in direction, sensitive in size")
+               "Cost assumptions: stable direction, sensitive size")
         picture(s, "fig8_sensitivity.png", MX, 1.7, 7.9, 4.95)
         bullets(s, [
             (0, "13-scenario library: ",
              "offer cost $10–50, churn value $200–1000, save probability "
              "0.1–0.5."),
-            (0, "Direction robust: ",
-             "optimal threshold always in [0.008, 0.192] — far below 0.5 in "
+            (0, "The direction is stable: ",
+             "the optimal threshold is always in [0.008, 0.192], far below 0.5 in "
              "every scenario."),
-            (0, "Magnitude sensitive: ",
+            (0, "The magnitude is not: ",
              "profit spans \u2212$3,910 to +$21,090."),
-            (0, "p\u209b is load-bearing: ",
-             "breaks even only if the offer retains ~15% of targeted "
+            (0, "p\u209b matters: ",
+             "the program breaks even only if the offer retains ~15% of targeted "
              "churners (0.1 \u2192 \u2212$2,490; 0.5 \u2192 +$16,050). Only "
              "a pilot can measure it."),
         ], 8.9, 1.85, 3.85, 4.9, size=14.5, gap=8)
@@ -711,33 +711,33 @@ def build():
 
         # 19 · Divider IV
         divider("IV", 4, "Discussion & Conclusion", [
-            "Limitations: where this method stops",
+            "Limitations",
             "Takeaways",
             "References · Q&A",
         ])
 
         # 20 · Limitations
         s = new_slide()
-        header(s, 4, "", "Limitations: where this method stops")
+        header(s, 4, "", "Limitations")
         bullets(s, [
-            (0, "Uniform per-customer costs are the ceiling — ",
-             "real churn loss varies with tenure and monthly charges; with "
+            (0, "The uniform cost matrix limits the method. ",
+             "Real churn loss varies with tenure and monthly charges. With "
              "per-customer values the optimum is a customer-specific "
-             "threshold, i.e. an interval, not a point."),
-            (0, "Calibration is small but real, and not free — ",
-             "0.007 AUC paid for threshold validity; uncalibrated scores "
-             "with a \u201ctuned\u201d threshold silently bake "
+             "threshold, an interval rather than a point."),
+            (0, "Calibration helps, at a cost: ",
+             "the AUC drops by 0.007 for threshold validity. Uncalibrated scores "
+             "with a \u201ctuned\u201d threshold mix "
              "miscalibration into the operating point."),
-            (0, "Save probability is unmeasured — ",
-             "conclusions are conditional: if a $30 offer retains "
+            (0, "The save probability is not measured, ",
+             "so the conclusions are conditional: if a $30 offer retains "
              "\u227315% of targeted churners, targeted intervention earns "
              "~$24 per customer."),
-            (0, "n = 300 holdout — ",
-             "differences of a few hundred dollars are within noise; the "
+            (0, "The holdout has 300 customers. ",
+             "Differences of a few hundred dollars are within noise; the "
              "~$30,000 gap between default and optimal is not."),
-            (0, "Correlation, not causation — ",
-             "scoring who looks like past churners; offer effects enter "
-             "only through the assumed p\u209b. No uplift claims."),
+            (0, "The model predicts churn, not uplift. ",
+             "It scores who looks like past churners; offer effects enter "
+             "only through the assumed p\u209b."),
         ], MX, 1.8, SW.inches - 2 * MX, 5.0, size=17.5, gap=13)
         footer(s, 4)
 
@@ -746,8 +746,8 @@ def build():
         text(s, MX, 0.75, SW.inches - 2 * MX, 0.35, "CONCLUSION", size=14,
              color=GOLD, bold=True)
         text(s, MX, 1.15, SW.inches - 2 * MX, 1.3,
-             "The classifier's job is calibrated probability; the threshold "
-             "belongs to the business", size=30, color=WHITE, bold=True)
+             "The classifier produces calibrated probabilities; the threshold "
+             "is a business decision", size=30, color=WHITE, bold=True)
         panel(s, MX, 2.75, 3.9, 1.75, "0.862 vs 0.807",
               "ROC-AUC, trained pipeline vs zero-shot LLM (297 common IDs)",
               bg=NAVY2, accent=GOLD, num_color=WHITE, lab_color=SKY,
@@ -758,13 +758,13 @@ def build():
               bg=NAVY2, accent=GOLD, num_color=WHITE, lab_color=SKY,
               num_size=24)
         panel(s, 9.0, 2.75, 3.7, 1.75, "0.012 apart",
-              "Elkan closed form vs CV-tuned threshold — the payoff of "
+              "Elkan closed form vs CV-tuned threshold: the payoff of "
               "calibration",
               bg=NAVY2, accent=GOLD, num_color=WHITE, lab_color=SKY,
               num_size=27)
         text(s, MX, 4.95, SW.inches - 2 * MX, 0.9,
-             "A model can be 54% accurate and the profit-maximizing "
-             "deployment — tune the threshold on training data, never on "
+             "A model can be 54% accurate and still be the profit-maximizing "
+             "deployment. Tune the threshold on training data, not on "
              "the evaluation set.", size=18, color=SKY)
 
         # 22 · References
@@ -827,7 +827,7 @@ def build():
              color=WHITE, bold=True, align=PP_ALIGN.CENTER)
         text(s, 1.0, 4.3, 11.33, 0.6,
              "Paper: report/paper.pdf   ·   Pipeline: churn_model.py   ·   "
-             "Reproducible end-to-end (seed 42, ~3 min)", size=16,
+             "Reproducible from end to end (seed 42, ~3 min)", size=16,
              color=SKY, align=PP_ALIGN.CENTER)
 
         prs.save(OUT)

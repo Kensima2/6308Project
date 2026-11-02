@@ -202,14 +202,15 @@
   <div class="cols">
     <div class="col">
       <ul class="points">
-        <li><b>26.5% churn rate</b> &mdash; a majority-class classifier is
-            73.5% accurate and saves nobody.</li>
-        <li><b>Asymmetric economics</b> &mdash; a wasted retention offer costs
-            $30; losing a customer costs ~$600.</li>
-        <li><b>The default 0.5 cutoff ignores both</b> &mdash; the operating
-            point must come from the cost matrix.</li>
-        <li>Project requirements: handle imbalance, calibrate probabilities,
-            interpret service subscriptions, choose a business threshold.</li>
+        <li>With a 26.5% churn rate, a majority-class classifier is 73.5%
+            accurate and saves nobody.</li>
+        <li>A wasted retention offer costs $30; losing a customer costs
+            about $600.</li>
+        <li>The default 0.5 cutoff ignores both costs; the operating point
+            has to come from the cost matrix.</li>
+        <li>The project has four requirements: handle imbalance, calibrate
+            probabilities, interpret service subscriptions, and choose a
+            business threshold.</li>
       </ul>
     </div>
     <div class="col" style="flex: 0.85;">
@@ -228,31 +229,31 @@
     <div class="col">
       <div class="flow" style="flex-direction: column; gap: 14px; margin: 0;">
         <div class="step" style="flex: none;">
-          <b>IBM <span style="font-weight:400;">telco-customer-churn-on-icp4d</span>
-          &mdash; data discipline</b>
-          Identifier removal, type coercion, imputation, train/test
-          discipline, random-forest baseline. Two fixes of our own:
-          zero imputation instead of the column mean, and
-          <code>tenure</code> restored (its assembler omitted it).
+          <b>IBM <span style="font-weight:400;">telco-customer-churn-on-icp4d</span>:
+          data handling</b>
+          Identifier removal, type coercion, imputation, a train/test
+          split, and a random-forest baseline. We make two changes: zero
+          imputation instead of the column mean, and <code>tenure</code>
+          restored (the assembler omitted it).
         </div>
         <div class="step" style="flex: none;">
-          <b>scikit-learn cost-sensitive example &mdash; decision layer</b>
-          Gain-matrix scorer, cross-validated threshold tuning, Elkan (2001)
-          closed form. Adapted from German Credit to churn with a
-          retention-offer cost matrix.
+          <b>scikit-learn cost-sensitive example: decision layer</b>
+          A gain-matrix scorer, cross-validated threshold tuning, and the
+          Elkan (2001) closed form. We adapt it from German Credit to churn
+          with a retention-offer cost matrix.
         </div>
       </div>
     </div>
     <div class="col">
       <ul class="points" style="font-size: 18px;">
-        <li><b>Honest evaluation</b> &mdash; every model-development decision
-            on training CV; the fixed holdout is read once.</li>
-        <li><b>Policy baselines</b> &mdash; business results anchored to
-            intervene-none / intervene-all / default 0.5.</li>
-        <li><b>Calibration &harr; theory agreement</b> &mdash; Elkan closed
-            form lands 0.012 from the CV-tuned threshold.</li>
-        <li><b>Scenario library</b> &mdash; 13 cost scenarios instead of a
-            single point estimate.</li>
+        <li><b>Evaluation</b>: every model-development decision is made on
+            training CV; the fixed holdout is read once.</li>
+        <li><b>Policy baselines</b>: no intervention, intervention for
+            everyone, and the default 0.5 cutoff.</li>
+        <li><b>Calibration and theory agree</b>: the Elkan closed form lands
+            0.012 from the CV-tuned threshold.</li>
+        <li><b>Scenario library</b>: 13 cost scenarios instead of a single
+            point estimate.</li>
       </ul>
     </div>
   </div>
@@ -270,7 +271,7 @@
       <h2>Data &amp; Method</h2>
       <ul>
         <li>Data, cleaning rules, and exploratory analysis</li>
-        <li>Pipeline and the honest-evaluation protocol</li>
+        <li>Pipeline and the evaluation protocol</li>
         <li>Gain matrix and the threshold rule</li>
         <li>Class weighting, calibration, threshold selection</li>
       </ul>
@@ -289,19 +290,19 @@
         <li><b>Cleaning (IBM tutorial, two fixes)</b>
           <ul>
             <li><code>customerID</code> dropped; <code>TotalCharges</code>
-                coerced to numeric &mdash; 11 blanks, all with
+                coerced to numeric. The 11 blanks all have
                 <code>tenure&nbsp;=&nbsp;0</code>.</li>
-            <li>Imputed <b>0</b>, not the tutorial's column mean: 0 is the
-                value consistent with
+            <li>We impute <b>0</b> instead of the tutorial's column mean,
+                because 0 is consistent with
                 <code>TotalCharges &asymp; tenure &times; MonthlyCharges</code>.</li>
-            <li><code>tenure</code> kept &mdash; the tutorial's assembler
-                accidentally omitted it; it is our #2 feature.</li>
+            <li><code>tenure</code> is kept. The tutorial's assembler omitted
+                it; it is our second-most-important feature.</li>
           </ul>
         </li>
         <li><b>Fixed holdout</b>: 300 IDs (seed 42), shared with the zero-shot
-            LLM baseline &mdash; 297 scored in common. Train pool: 6,743.</li>
-        <li>Imputation immaterial: mean / drop re-runs give holdout AUC
-            0.865 / 0.864 vs 0.863.</li>
+            LLM baseline; 297 are scored in common. Training pool: 6,743.</li>
+        <li>The imputation choice barely matters: mean and drop re-runs give
+            holdout AUC 0.865 and 0.864, against 0.863.</li>
       </ul>
     </div>
     <div class="col" style="flex: 0.9;">
@@ -320,11 +321,11 @@
   <div class="figure-wrap"><img class="figure" src="figures/fig2_churn_by_service.png" alt="churn by service"></div>
   <div class="stat-row">
     <div class="stat"><div class="num bad">42.7% vs 2.8%</div>
-      <div class="lab">churn rate: month-to-month vs two-year contracts</div></div>
+      <div class="lab">Month-to-month vs two-year contracts</div></div>
     <div class="stat"><div class="num bad">41.9%</div>
-      <div class="lab">fiber-optic customers (DSL 19.0%, no internet 7.4%)</div></div>
+      <div class="lab">Fiber-optic customers; DSL 19.0%, no internet 7.4%</div></div>
     <div class="stat"><div class="num">&asymp;3&times;</div>
-      <div class="lab">churn without OnlineSecurity / TechSupport add-ons</div></div>
+      <div class="lab">Customers without OnlineSecurity or TechSupport</div></div>
   </div>
   <div class="footer"><span>Part II · Data &amp; Method</span><span class="pg"></span></div>
 </section>
@@ -332,25 +333,25 @@
 <!-- 9 · Pipeline -->
 <section class="slide">
   <div class="kicker">Part II · Data &amp; Method</div>
-  <h1 class="slide-title">Pipeline and honest-evaluation protocol</h1>
+  <h1 class="slide-title">Pipeline and evaluation protocol</h1>
   <div class="flow">
-    <div class="step"><b>Data layer</b>IBM tutorial: drop ID, coerce &amp;
-      impute TotalCharges, keep tenure</div>
+    <div class="step"><b>Data</b>Drop ID, coerce and impute TotalCharges,
+      keep tenure (IBM tutorial)</div>
     <div class="arrow">&rarr;</div>
-    <div class="step"><b>Models</b>HGB (sklearn example) + Random Forest
+    <div class="step"><b>Models</b>HGB (sklearn example) and Random Forest
       (IBM tutorial), both <code>class_weight="balanced"</code></div>
     <div class="arrow">&rarr;</div>
     <div class="step"><b>Calibration</b>isotonic
       <code>CalibratedClassifierCV</code>, 5-fold</div>
     <div class="arrow">&rarr;</div>
     <div class="step"><b>Threshold</b><code>TunedThresholdClassifierCV</code>
-      on business gain, train-CV only</div>
+      on business gain, training CV only</div>
     <div class="arrow">&rarr;</div>
     <div class="step"><b>Evaluation</b>fixed 300-ID holdout, read once</div>
   </div>
   <ul class="points">
     <li><b>Model selection by 5-fold CV on the training pool</b>
-        (HGB 0.837 &gt; RF 0.826) &mdash; the holdout never selects anything.</li>
+        (HGB 0.837 &gt; RF 0.826); the holdout never selects anything.</li>
     <li><b>Threshold likewise chosen on training data only</b>; the Elkan
         closed form is kept as an analytical cross-check.</li>
     <li>Every number reported in Part III comes from the single holdout
@@ -375,8 +376,8 @@
         </tbody>
       </table>
       <div class="credit">offer cost c = $30 &middot; customer value v = $600
-        &middot; save probability p&#8347; = 0.3<br>(hypothetical &mdash;
-        swept in a 13-scenario library in Part III)</div>
+        &middot; save probability p&#8347; = 0.3<br>(hypothetical; we sweep
+        13 scenarios in Part III)</div>
       <div class="note">Offering is individually profitable on a true churner
         only if p&#8347; &gt; c/v = 0.05.</div>
     </div>
@@ -384,10 +385,11 @@
       <div class="eqbox"><img src="figures/eq_decision.svg" alt="decision rule"><span class="eqno">(1)</span></div>
       <div class="eqbox"><img src="figures/eq_elkan_inst.svg" alt="Elkan threshold"><span class="eqno">(3)</span></div>
       <ul class="points" style="font-size: 17px;">
-        <li>Intervene when expected gain of offering &ge; not offering
-            &rArr; threshold rule on the calibrated probability.</li>
-        <li>Closed form (Elkan): <b>t*&nbsp;=&nbsp;0.0385</b> &mdash; valid
-            <i>only</i> for calibrated probabilities, hence calibration
+        <li>Intervene when the expected gain from offering is at least the
+            gain from not offering. This gives a threshold rule on the
+            calibrated probability.</li>
+        <li>Closed form (Elkan): <b>t*&nbsp;=&nbsp;0.0385</b>. It is valid
+            <i>only</i> for calibrated probabilities, so calibration
             comes first.</li>
       </ul>
     </div>
@@ -405,15 +407,15 @@
       <ul class="points" style="font-size: 17.5px;">
         <li><b>Class weighting</b> (uncalibrated HGB @ 0.5): churn recall
             0.45 &rarr; <b>0.74</b>, balanced accuracy 0.684 &rarr;
-            <b>0.769</b>, F1 0.537 &rarr; 0.645 &mdash; for 1 accuracy point.</li>
+            <b>0.769</b>, F1 0.537 &rarr; 0.645; the cost is one accuracy point.</li>
       </ul>
       <div class="eqbox"><img src="figures/eq_isotonic.svg" alt="isotonic"><span class="eqno">(5)</span></div>
       <ul class="points" style="font-size: 17.5px;">
         <li><b>Isotonic calibration</b> (5-fold, out-of-fold): Brier
             0.138 &rarr; <b>0.133</b>, ECE 0.089 &rarr; <b>0.063</b>.</li>
-        <li><b>Small but real, and not free</b>: the isotonic step function
-            costs 0.007 AUC (0.870 &rarr; 0.863). The payoff is threshold
-            semantics, not the Brier score.</li>
+        <li><b>The gain is small, and it comes at a cost</b>: the isotonic
+            step function costs 0.007 AUC (0.870 &rarr; 0.863). The payoff is
+            a valid threshold interpretation, not a better Brier score.</li>
       </ul>
     </div>
     <div class="col" style="flex: 1.1;">
@@ -429,7 +431,7 @@
 <!-- 12 · Threshold selection -->
 <section class="slide">
   <div class="kicker">Part II · Data &amp; Method</div>
-  <h1 class="slide-title">Tuning the threshold &mdash; on training data only</h1>
+  <h1 class="slide-title">Tuning the threshold on training data only</h1>
   <div class="cols">
     <div class="col">
       <div class="eqbox"><img src="figures/eq_tunedobj.svg" alt="CV objective"><span class="eqno">(8)</span></div>
@@ -437,8 +439,8 @@
         <li><code>TunedThresholdClassifierCV</code>: 5-fold stratified CV over
             the training pool, maximizing business profit; refit at the best
             threshold.</li>
-        <li>Reported next to the Elkan closed form &mdash; a large gap between
-            them is a miscalibration symptom.</li>
+        <li>We report it next to the Elkan closed form; a large gap between
+            them suggests miscalibration.</li>
       </ul>
     </div>
     <div class="col">
@@ -448,13 +450,13 @@
           <tr><td>CV-tuned (deployed)</td><td><b>0.0505</b></td></tr>
           <tr><td>Elkan closed form</td><td>0.0385</td></tr>
           <tr><td>Default</td><td>0.500</td></tr>
-          <tr><td>Prefit on holdout &mdash; <b>wrong</b></td><td>0.1437</td></tr>
+          <tr><td>Prefit on holdout (<b>wrong</b>)</td><td>0.1437</td></tr>
         </tbody>
       </table>
       <div class="note">Negative control: tuning on the evaluation set lands
-        far from both train-derived values and posts the highest in-sample
-        profit ($7,650) by exploiting holdout noise &mdash; zero claim to
-        transfer. The scikit-learn example's warning, demonstrated.</div>
+        far from both training-derived values and posts the highest in-sample
+        profit ($7,650) by exploiting holdout noise. It has no claim to
+        transfer. This demonstrates the warning in the scikit-learn example.</div>
     </div>
   </div>
   <div class="footer"><span>Part II · Data &amp; Method</span><span class="pg"></span></div>
@@ -483,7 +485,7 @@
 <!-- 14 · Discrimination -->
 <section class="slide">
   <div class="kicker">Part III · Results · discrimination</div>
-  <h1 class="slide-title">Beats the zero-shot LLM judge on the common holdout</h1>
+  <h1 class="slide-title">The trained model beats the zero-shot LLM judge</h1>
   <div class="cols">
     <div class="col" style="flex: 0.95;">
       <div class="figure-wrap"><img class="figure" src="figures/fig4_roc.png" alt="ROC"></div>
@@ -501,9 +503,10 @@
           <tr><td>F1 (churn)</td><td><b>0.532</b></td><td>0.500</td></tr>
         </tbody>
       </table>
-      <div class="credit">Recall exception = one customer on 80 churners
-        (0.0125) &mdash; noise. LLM scores are underconfident (its F1 peaks at
-        threshold 0.25); calibration is what makes 0.5 mean "50% risk".</div>
+      <div class="credit">The recall exception is one customer out of 80
+        churners (0.0125), which is noise. LLM scores are underconfident (its
+        F1 peaks at threshold 0.25); calibration is what makes 0.5 mean
+        "50% risk".</div>
     </div>
   </div>
   <div class="footer"><span>Part III · Experiments &amp; Results</span><span class="pg"></span></div>
@@ -529,10 +532,10 @@
     <div class="stat"><div class="num good">+$7,140</div>
       <div class="lab">CV-tuned: 216 offers, 79 of 80 churners caught</div></div>
     <div class="stat"><div class="num bad">&minus;$23,580</div>
-      <div class="lab">the "accurate-looking" default 0.5 cutoff</div></div>
+      <div class="lab">the default 0.5 cutoff</div></div>
     <div class="stat"><div class="num">+$1,740</div>
-      <div class="lab">targeting vs blanket offers: 83 fewer wasted offers,
-        one missed churner</div></div>
+      <div class="lab">targeting vs blanket offers: 83 fewer wasted offers
+        and one missed churner</div></div>
   </div>
   <div class="footer"><span>Part III · Experiments &amp; Results</span><span class="pg"></span></div>
 </section>
@@ -547,14 +550,13 @@
     </div>
     <div class="col">
       <ul class="points" style="font-size: 17.5px;">
-        <li><b>The plateau is the result</b>: any threshold in
-            [0.03,&nbsp;0.15] earns $6,800&ndash;$7,650 &mdash; the region,
-            not the third decimal, is what transfers.</li>
+        <li><b>The plateau matters</b>: any threshold in
+            [0.03,&nbsp;0.15] earns $6,800&ndash;$7,650. The region transfers,
+            not the third decimal.</li>
         <li><b>Elkan &asymp; CV-tuned</b> (0.0385 vs 0.0505): the closed form
             works because the scores are calibrated.</li>
-        <li><b>Accuracy at the optimum is 0.54</b> &mdash; the point of the
-            whole project: the cost matrix, not accuracy, picks the operating
-            point.</li>
+        <li><b>Accuracy at the optimum is 0.54</b>. The cost matrix, not
+            accuracy, picks the operating point.</li>
       </ul>
     </div>
   </div>
@@ -577,10 +579,10 @@
         <li>The EDA service story survives adjustment: contract type, fiber
             service, and missing security / tech-support add-ons carry
             distinct signal.</li>
-        <li><code>TotalCharges</code> ranks low (0.009) &mdash; redundant with
-            tenure &times; MonthlyCharges.</li>
-        <li><b>tenure is #2 &mdash; a fact the official IBM tutorial could
-            never see</b>, because its assembler omitted the column.</li>
+        <li><code>TotalCharges</code> ranks low (0.009), because it is
+            redundant with tenure &times; MonthlyCharges.</li>
+        <li><b>tenure is second, a fact the official IBM tutorial could not
+            see</b> because its assembler omitted the column.</li>
       </ul>
     </div>
   </div>
@@ -590,7 +592,7 @@
 <!-- 18 · Sensitivity -->
 <section class="slide">
   <div class="kicker">Part III · Results · sensitivity</div>
-  <h1 class="slide-title">Cost assumptions: robust in direction, sensitive in size</h1>
+  <h1 class="slide-title">Cost assumptions: stable direction, sensitive size</h1>
   <div class="cols">
     <div class="col" style="flex: 1.3;">
       <div class="figure-wrap"><img class="figure" src="figures/fig8_sensitivity.png" alt="sensitivity"></div>
@@ -599,11 +601,11 @@
       <ul class="points" style="font-size: 17.5px;">
         <li>13-scenario library over offer cost ($10&ndash;50), churn value
             ($200&ndash;1000), save probability (0.1&ndash;0.5).</li>
-        <li><b>Direction robust</b>: optimal threshold always in
-            [0.008,&nbsp;0.192] &mdash; far below 0.5 in every scenario.</li>
-        <li><b>Magnitude sensitive</b>: profit spans &minus;$3,910 to
+        <li><b>The direction is stable</b>: the optimal threshold is always
+            in [0.008,&nbsp;0.192], far below 0.5 in every scenario.</li>
+        <li><b>The magnitude is not</b>: profit spans &minus;$3,910 to
             +$21,090.</li>
-        <li><b>p&#8347; is load-bearing</b>: program breaks even only if the
+        <li><b>p&#8347; matters</b>: the program breaks even only if the
             offer retains &asymp;15% of targeted churners (p&#8347; = 0.1
             &rarr; &minus;$2,490; 0.5 &rarr; +$16,050). Only a pilot can
             measure it.</li>
@@ -623,7 +625,7 @@
       <div class="partlab">Part IV of IV</div>
       <h2>Discussion &amp; Conclusion</h2>
       <ul>
-        <li>Limitations: where this method stops</li>
+        <li>Limitations</li>
         <li>Takeaways</li>
         <li>References &middot; Q&amp;A</li>
       </ul>
@@ -635,24 +637,24 @@
 <!-- 20 · Limitations -->
 <section class="slide">
   <div class="kicker">Part IV · Discussion &amp; Conclusion</div>
-  <h1 class="slide-title">Limitations: where this method stops</h1>
+  <h1 class="slide-title">Limitations</h1>
   <ul class="points" style="font-size: 19px;">
-    <li><b>Uniform per-customer costs are the ceiling</b> &mdash; real churn
-        loss varies with tenure and monthly charges; with per-customer values
-        the optimum is a <i>customer-specific</i> threshold, i.e. an interval,
-        not a point.</li>
-    <li><b>Calibration is small but real, and not free</b> &mdash; 0.007 AUC
-        paid for threshold validity; uncalibrated scores with a "tuned"
-        threshold silently bake miscalibration into the operating point.</li>
-    <li><b>Save probability is unmeasured</b> &mdash; conclusions are
+    <li>The uniform cost matrix limits the method. Real churn loss varies
+        with tenure and monthly charges. With per-customer values, the optimum
+        is a <i>customer-specific</i> threshold, an interval rather than a
+        point.</li>
+    <li><b>Calibration helps, at a cost</b>: the AUC drops by 0.007 for
+        threshold validity. Uncalibrated scores with a "tuned" threshold mix
+        miscalibration into the operating point.</li>
+    <li><b>The save probability is not measured</b>, so the conclusions are
         conditional: <i>if</i> a $30 offer retains &gtrsim;15% of targeted
         churners, targeted intervention earns ~$24 per customer.</li>
-    <li><b>n = 300 holdout</b> &mdash; differences of a few hundred dollars
-        are within noise; the ~$30,000 gap between default and optimal is
-        not.</li>
-    <li><b>Correlation, not causation</b> &mdash; scoring who <i>looks like</i>
-        past churners; offer effects enter only through the assumed
-        p&#8347;. No uplift claims.</li>
+    <li><b>The holdout has 300 customers</b>. Differences of a few hundred
+        dollars are within noise; the ~$30,000 gap between default and
+        optimal is not.</li>
+    <li><b>The model predicts churn, not uplift</b>. It scores who
+        <i>looks like</i> past churners; offer effects enter only through the
+        assumed p&#8347;.</li>
   </ul>
   <div class="footer"><span>Part IV · Discussion &amp; Conclusion</span><span class="pg"></span></div>
 </section>
@@ -660,7 +662,7 @@
 <!-- 21 · Takeaways -->
 <section class="slide title-slide">
   <div class="kicker">Conclusion</div>
-  <h1 style="font-size: 36px;">The classifier's job is calibrated probability;<br>the threshold belongs to the business</h1>
+  <h1 style="font-size: 36px;">The classifier produces calibrated probabilities;<br>the threshold is a business decision</h1>
   <div class="stat-row" style="margin-top: 26px;">
     <div class="stat" style="background: rgba(255,255,255,.08); border-top-color: #e8b04b;">
       <div class="num" style="color:#fff;">0.862 vs 0.807</div>
@@ -673,11 +675,11 @@
     <div class="stat" style="background: rgba(255,255,255,.08); border-top-color: #e8b04b;">
       <div class="num" style="color:#fff;">0.012 apart</div>
       <div class="lab" style="color:#c4d2e0;">Elkan closed form vs CV-tuned
-        threshold &mdash; the payoff of calibration</div></div>
+        threshold: the payoff of calibration</div></div>
   </div>
   <div class="sub" style="margin-top: 30px;">A model can be 54% accurate and
-  the profit-maximizing deployment &mdash; tune the threshold on training
-  data, never on the evaluation set.</div>
+  still be the profit-maximizing deployment. Tune the threshold on training
+  data, not on the evaluation set.</div>
 </section>
 
 <!-- 22 · References -->
@@ -717,7 +719,7 @@
   <h1 style="font-size: 52px; margin-bottom: 26px;">Questions &amp; Discussion</h1>
   <div class="sub">Paper: <code style="color:#c4d2e0;">report/paper.pdf</code>
   &nbsp;&middot;&nbsp; Pipeline: <code style="color:#c4d2e0;">churn_model.py</code>
-  &nbsp;&middot;&nbsp; Reproducible end-to-end (seed 42, ~3 min)</div>
+  &nbsp;&middot;&nbsp; Reproducible from end to end (seed 42, ~3 min)</div>
 </section>
 
 </div></div>

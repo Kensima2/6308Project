@@ -47,71 +47,66 @@
 
 <header class="titleblock">
   <h1>Cost-Sensitive Churn Prediction and Retention Thresholding<br>for Telecom Customers</h1>
-  <div class="subtitle">Project 9 &mdash; Telecom Customer Churn Prediction and Cost-Sensitive Intervention</div>
+  <div class="subtitle">Project 9: Telecom Customer Churn Prediction and Cost-Sensitive Intervention</div>
   <div class="meta">Kensima2 &nbsp;&middot;&nbsp; September 28, 2026 &nbsp;&middot;&nbsp; revised November 2, 2026</div>
 </header>
 
 <div class="abstract">
-<b>Abstract</b>&mdash;We develop an end-to-end churn-scoring and retention-decision
-pipeline on the IBM Telco Customer Churn dataset (7,043 customers, 26.5% churn
-rate). The pipeline combines the data discipline of the official IBM tutorial
-for this dataset with the decision layer of the scikit-learn cost-sensitive
-learning example: gradient-boosting and random-forest models with explicit
-class weighting, isotonic probability calibration, and a decision threshold
-selected to maximize a business gain matrix by cross-validation on training
-data only. On a fixed 300-customer holdout shared with a zero-shot LLM-judge
-baseline, the calibrated gradient-boosting model reaches ROC-AUC 0.862 versus
-0.807 for the LLM judge. The cost-optimal threshold (0.0505, versus the default
-0.5) extends a retention offer to 216 of 300 customers, catches 79 of 80
-churners, and moves holdout profit from &minus;$23,580 to +$7,140 under a
-$30-offer / $600-churn-value cost matrix, beating both policy baselines
-(intervene-none: &minus;$48,000; intervene-all: +$5,400). The Elkan closed-form
-threshold, applicable because the probabilities are calibrated, lands within
-0.012 of the cross-validated optimum. Permutation importance identifies
-contract type, tenure, and monthly charges as the dominant drivers; fiber-optic
-customers lacking online-security or tech-support add-ons are at markedly
-elevated risk. Because the cost parameters are hypothetical, we treat them as a
-scenario library rather than a point estimate: the optimal threshold remains in
-[0.008,&nbsp;0.192] across 13 scenarios, while profit spans &minus;$3,910 to
-+$21,090.
-<div class="keywords"><b>Keywords</b>&mdash;churn prediction, cost-sensitive
+<b>Abstract.</b> We build a churn-scoring and retention-decision pipeline
+for the IBM Telco Customer Churn dataset (7,043 customers, 26.5% churn
+rate). The pipeline takes its data handling from the dataset's official IBM
+tutorial and its decision layer from the scikit-learn cost-sensitive learning
+example. It fits gradient-boosting and random-forest models with class
+weights, calibrates with isotonic regression, and chooses the decision
+threshold by cross-validation on a business gain matrix, using training data
+only. On the fixed 300-customer holdout, the calibrated gradient-boosting
+model reaches ROC-AUC 0.862 against 0.807 for the zero-shot LLM judge. The
+cost-optimal threshold (0.0505 instead of 0.5) sends a retention offer to 216
+of 300 customers, catches 79 of the 80 churners, and raises holdout profit
+from &minus;$23,580 to +$7,140 under a $30-offer / $600-churn-value cost
+matrix, beating both policy baselines (intervene-none: &minus;$48,000;
+intervene-all: +$5,400). The Elkan closed-form threshold, which requires
+calibrated probabilities, lands within 0.012 of the cross-validated optimum.
+Permutation importance ranks contract type, tenure, and monthly charges as
+the main drivers; fiber-optic customers without online-security or
+tech-support add-ons are at markedly higher risk. Because the cost parameters
+are hypothetical, we report a scenario library rather than a point estimate:
+the optimal threshold stays in [0.008,&nbsp;0.192] across 13 scenarios, while
+profit ranges from &minus;$3,910 to +$21,090.
+<div class="keywords"><b>Keywords.</b> churn prediction, cost-sensitive
 learning, probability calibration, decision threshold, customer retention,
 telecommunications.</div>
 </div>
 
 <h2>1. Introduction</h2>
 
-<p>Customer acquisition in subscription businesses is substantially more
-expensive than retention, so telecom operators increasingly treat churn
-prediction as an input to a <i>decision</i>&mdash;which customers should
-receive a retention offer&mdash;rather than as a classification exercise in
-itself. The decision framing changes what "good" means. A classifier that
-maximizes accuracy on a population with 26.5% churn can be entirely useless
-for intervention: labeling everyone "retained" is 73.5% accurate and saves no
-one, while the asymmetry between the cost of an unnecessary offer and the cost
-of losing a customer pushes the useful operating point far away from the
-conventional probability cutoff of 0.5.</p>
+<p>Customer acquisition costs more than retention in subscription
+businesses, so telecom operators increasingly use churn prediction to decide
+which customers should receive a retention offer, not just to label customers
+as churners. That changes the criterion for a good model. A classifier that
+maximizes accuracy on a population with 26.5% churn can still be useless for
+intervention: labeling everyone "retained" is 73.5% accurate and saves no one.
+The gap between the cost of an unnecessary offer and the cost of losing a
+customer also moves the useful operating point well below the conventional
+cutoff of 0.5.</p>
 
-<p>This paper builds the full chain&mdash;data cleaning, imbalance handling,
-probability calibration, business-driven threshold selection, and feature
-interpretation&mdash;on the IBM Telco Customer Churn dataset [1], a public
-benchmark of 7,043 customers with account, demographic, and
-service-subscription attributes. The methodological design deliberately
-combines two public tutorials. From the dataset's official IBM tutorial [2] we
-take the data discipline (identifier removal, type coercion of
-<code>TotalCharges</code>, principled imputation, a random-forest baseline);
-from the scikit-learn cost-sensitive learning example [3, 4] we take the
-decision layer (a gain-matrix scorer, cross-validated threshold tuning, and
-the Elkan closed-form threshold [5] as an analytical cross-check). Each
-tutorial covers only part of the problem: the IBM notebook never calibrates
-probabilities and never questions the default cutoff, while the scikit-learn
-example works on a credit dataset with a generic cost matrix. Combining them,
-and correcting two defects of the IBM notebook along the way (its imputation
-rule and an accidentally omitted feature), yields a pipeline that satisfies
-all four project requirements: (i) explicit handling of the mild class
-imbalance, (ii) calibrated probabilities before any downstream use,
-(iii) interpretation of how service subscriptions drive churn, and (iv) a
-final threshold chosen from a business cost matrix rather than a default.</p>
+<p>The paper follows the full chain from data cleaning to threshold selection
+on the IBM Telco Customer Churn dataset [1], a public benchmark of 7,043
+customers with account, demographic, and service-subscription attributes. The
+pipeline combines two public tutorials. From IBM's official tutorial [2] it
+takes the data handling: identifier removal, numeric coercion of
+<code>TotalCharges</code>, imputation, and a random-forest baseline. From the
+scikit-learn cost-sensitive learning example [3, 4] it takes the decision
+layer: a gain-matrix scorer, cross-validated threshold tuning, and the Elkan
+closed-form threshold [5] as an analytical check. Neither tutorial covers the
+whole problem. The IBM notebook does not calibrate probabilities or question
+the 0.5 cutoff, and the scikit-learn example uses a credit dataset with a
+generic cost matrix. Combining them, and correcting two defects in the IBM
+notebook (its imputation rule and an omitted feature), gives a pipeline that
+meets the four project requirements: explicit handling of the class imbalance,
+calibrated probabilities before any downstream use, an interpretation of how
+service subscriptions drive churn, and a threshold chosen from a business cost
+matrix instead of the default.</p>
 
 <p><i>Scope.</i> This paper documents the tutorial-based track. The repository
 also contains an extended modelling track (<code>report/final_report.pdf</code>)
@@ -120,31 +115,29 @@ layer. The two tracks share the dataset and the fixed 300-customer holdout, but
 they use different <code>TotalCharges</code> imputation policies and decision
 rules, so their numbers are not directly comparable.</p>
 
-<p>Our contributions are:</p>
+<p>The paper makes four contributions.</p>
 <ul>
-  <li>A reproducible cost-sensitive churn pipeline whose every
-      model-development decision&mdash;hyperparameter-free model choice
-      included&mdash;is made on training data via cross-validation; the fixed
-      holdout is read exactly once, to report final numbers
-      (&sect;5, &sect;6.1).</li>
-  <li>A business evaluation anchored to policy baselines a decision-maker
-      would actually compare against: intervene on nobody, intervene on
-      everybody, and the default 0.5 cutoff (&sect;6.4).</li>
+  <li>A reproducible cost-sensitive churn pipeline in which every
+      model-development decision, including the choice between the two model
+      families, is made on training data by cross-validation. The fixed
+      holdout is read once, for final numbers only (&sect;5, &sect;6.1).</li>
+  <li>A business evaluation against the policy baselines a decision-maker
+      would actually use: no intervention, intervention for everyone, and the
+      default 0.5 cutoff (&sect;6.4).</li>
   <li>An empirical demonstration that calibration is what makes threshold
-      theory usable: the Elkan closed-form threshold (0.0385) agrees with the
+      theory usable. The Elkan closed-form threshold (0.0385) agrees with the
       cross-validated optimum (0.0505) to within 0.012, while a deliberately
-      mis-specified threshold tuned on the evaluation set itself drifts to
-      0.1437 (&sect;6.3, &sect;6.4).</li>
-  <li>A sensitivity analysis over the hypothetical cost parameters, showing
-      that the qualitative conclusion (offer broadly, far below the 0.5
-      cutoff) is robust while the profit magnitude is not (&sect;6.6).</li>
+      mis-specified threshold tuned on the evaluation set drifts to 0.1437
+      (&sect;6.3, &sect;6.4).</li>
+  <li>A sensitivity analysis over the hypothetical cost parameters. The
+      qualitative conclusion (offer broadly, far below 0.5) holds across
+      scenarios, but the profit magnitude does not (&sect;6.6).</li>
 </ul>
 
-<p>The remainder of the paper is organized as follows. &sect;2 reviews related
-work. &sect;3 describes the dataset and exploratory analysis. &sect;4
-formalizes the decision problem and the methods. &sect;5 details the
-experimental protocol. &sect;6 presents results. &sect;7 discusses limitations,
-and &sect;8 concludes.</p>
+<p>Section 2 reviews related work. Section 3 describes the data and
+exploratory analysis, Section 4 the decision problem and methods, and Section
+5 the experimental protocol. Section 6 reports results, Section 7 discusses
+limitations, and Section 8 concludes.</p>
 
 <h2>2. Related Work</h2>
 
@@ -152,13 +145,13 @@ and &sect;8 concludes.</p>
 code pattern [2] is the dataset's official walkthrough: it drops the
 <code>customerID</code> key, coerces <code>TotalCharges</code> to numeric,
 imputes missing values with the column mean, trains a SparkML random forest
-[8], and deploys it via Watson Machine Learning. Two details matter for our
-purposes. First, its <code>VectorAssembler</code> accidentally omits
-<code>tenure</code> from the feature vector even though its own deployment
-payload includes it; tenure turns out to be the second-most-important feature
+[8], and deploys it via Watson Machine Learning. Two details in the IBM
+notebook matter here. First, its <code>VectorAssembler</code> accidentally
+omits <code>tenure</code> from the feature vector even though its own
+deployment payload includes it; tenure is the second-most-important feature
 in our study (&sect;6.5). Second, mean-imputation hands the 11 brand-new
 customers (all with <code>tenure</code>&nbsp;=&nbsp;0) roughly $1,400 of
-fictional billing history; we impute zero instead, the value consistent with
+invented billing history; we impute zero instead, the value consistent with
 the identity <code>TotalCharges</code>&nbsp;&asymp;&nbsp;<code>tenure</code>
 &nbsp;&times;&nbsp; <code>MonthlyCharges</code> (&sect;3.2).</p>
 
@@ -171,18 +164,18 @@ example "Post-tuning the decision threshold for cost-sensitive learning" [3]
 introduces <code>TunedThresholdClassifierCV</code> for exactly this purpose:
 the threshold is chosen by cross-validation on training data, maximizing a
 scorer built from a business gain matrix. The example also demonstrates the
-central pitfall&mdash;tuning the threshold on the evaluation set
-(<code>cv="prefit"</code>)&mdash;which we reproduce on our data as a labelled
+central pitfall, tuning the threshold on the evaluation set
+(<code>cv="prefit"</code>), which we reproduce on our data as a labelled
 negative control (&sect;6.4).</p>
 
 <p><b>Probability calibration.</b> Platt scaling [6] and isotonic regression
 [7] are the standard post-hoc calibrators. Isotonic regression fits a
 monotone step function by pool-adjacent-violators (PAVA) [12] and is preferred
-when enough calibration data exist&mdash;scikit-learn's documentation advises
+when enough calibration data exist; scikit-learn's documentation advises
 on the order of 1,000+ samples [9]. Boosted trees are known to
 produce distorted probability estimates that calibration materially improves
-[11], which is the regime of this study. Calibration is not merely cosmetic
-here: the closed-form threshold of [5] is valid only for calibrated
+[11], which is the regime of this study. Calibration is not cosmetic here:
+the closed-form threshold of [5] is valid only for calibrated
 probabilities, so &sect;4.4 is the prerequisite for &sect;4.5.</p>
 
 <p><b>Models.</b> We compare a histogram gradient-boosting classifier (HGB),
@@ -257,7 +250,7 @@ in months, <code>MonthlyCharges</code>, <code>TotalCharges</code>).</p>
 <p>Figure 2 shows churn rates for the four most informative service features.
 Three patterns dominate and will reappear in the fitted model's feature
 importance (&sect;6.5): (i) contract type is the strongest single splitter
-&mdash; month-to-month customers churn at 42.7% versus 2.8% on two-year
+: month-to-month customers churn at 42.7% versus 2.8% on two-year
 contracts; (ii) fiber-optic Internet customers churn at 41.9%, more than twice
 the DSL rate (19.0%) and far above customers without Internet (7.4%);
 (iii) customers lacking the online-security or tech-support add-ons churn at
@@ -276,8 +269,8 @@ These are descriptive associations on the full data; no modeling decision in
 <p>Figure 3 contrasts the numeric features by outcome: churners concentrate at
 short tenure and high monthly charges. Panel (d) confirms the multiplicative
 redundancy <code>TotalCharges</code>&nbsp;&asymp;&nbsp;<code>tenure</code>
-&nbsp;&times;&nbsp;<code>MonthlyCharges</code> &mdash; the scatter collapses
-onto the diagonal&mdash;which is why <code>TotalCharges</code> carries little
+&nbsp;&times;&nbsp;<code>MonthlyCharges</code>. The scatter collapses
+onto the diagonal, which is why <code>TotalCharges</code> carries little
 importance beyond its two factors in &sect;6.5. The 11 zero-imputed rows sit
 at the origin, exactly on the identity.</p>
 
@@ -347,7 +340,7 @@ Elkan's <i class="m">c</i>/(<i class="m">c</i>+<i class="m">v</i>). Note that
 the offer is individually profitable on a true churner only if
 <i class="m">p<sub>s</sub></i>&nbsp;&gt;&nbsp;<i class="m">c</i>/<i class="m">v</i>
 = 0.05. Crucially, Eq.&nbsp;(2)&ndash;(3) are valid only when
-<i class="m">p&#770;</i> is calibrated&mdash;which is why calibration
+<i class="m">p&#770;</i> is calibrated, which is why calibration
 (&sect;4.4) precedes thresholding (&sect;4.5) in this pipeline.</p>
 
 <h3>4.2 Class weighting</h3>
@@ -371,10 +364,10 @@ threshold rule operates on the calibrated scale.</p>
 <p>Two model families cover both tutorial lineages, each with default
 hyperparameters and fixed seeds (no tuning, so no selection bias):</p>
 <ul>
-  <li><b>HGB</b> &mdash; <code>HistGradientBoostingClassifier</code> with
+  <li><b>HGB</b>: <code>HistGradientBoostingClassifier</code> with
       native categorical handling (pandas category dtype, no one-hot
       encoding) and <code>class_weight="balanced"</code> [9, 10].</li>
-  <li><b>RF</b> &mdash; <code>RandomForestClassifier</code> (200 trees) on a
+  <li><b>RF</b>: <code>RandomForestClassifier</code> (200 trees) on a
       one-hot encoding of the 15 categoricals, with
       <code>class_weight="balanced"</code> [8], mirroring the IBM tutorial's
       model family.</li>
@@ -459,7 +452,7 @@ remaining 6,743 customers (churn rate 26.5% vs 26.7% in the holdout). The LLM
 judge returned scores for 297 of the 300 (free-tier rate limits), so the
 model-vs-LLM tables use the 297 common IDs; our own metrics use all 300.</p>
 
-<p><b>Honest evaluation protocol.</b> Every model-development decision reads
+<p><b>Evaluation protocol.</b> Every model-development decision reads
 training data only: model selection (HGB vs RF) is by 5-fold cross-validated
 ROC-AUC of the calibrated pipelines on the training pool; the business
 threshold is likewise chosen by cross-validation on the training pool
@@ -479,7 +472,7 @@ baseline, and at the cost-optimal threshold for the business analysis.</p>
 (<code>TunedThresholdClassifierCV</code> requires &ge;1.5), pandas 3.0.6,
 numpy 2.5.3, matplotlib 3.11.2; seeds fixed at 42 everywhere. The pipeline
 (<code>churn_model.py</code>) runs end-to-end in about three minutes on a
-laptop and ends with hard acceptance gates&mdash;the run fails loudly if the
+laptop and ends with hard acceptance gates; the run fails loudly if the
 holdout protocol, calibration gain, baseline superiority, or business
 superiority conditions are violated. Figures are regenerated by
 <code>make_report_figures.py</code>.</p>
@@ -510,7 +503,7 @@ in selection.</caption>
 IDs. The trained pipeline leads on every metric except churn recall
 (Table 4): +0.055 ROC-AUC, +3.4 accuracy points, +1.9 balanced-accuracy
 points, +3.2 F1 points, and churn precision 0.750 vs 0.607. The single
-exception is recall (0.413 vs 0.425)&mdash;with 80 churners in the common
+exception is recall (0.413 vs 0.425), with 80 churners in the common
 holdout, one re-ranked customer moves recall by 0.0125, so a 0.012 gap is
 exactly one customer and well within sampling noise. The LLM's probabilities
 are underconfident (its own F1 peaks at threshold 0.25), which is precisely
@@ -544,7 +537,7 @@ common holdout IDs, default 0.5 cutoff.</caption>
 the 0.5 cutoff: balanced weighting raises churn recall from 0.450 to 0.738 and
 balanced accuracy from 0.684 to 0.769, at the price of 1 accuracy point
 (0.793&nbsp;&rarr;&nbsp;0.783) and precision (0.667&nbsp;&rarr;&nbsp;0.573)
-&mdash;the correct trade under a 27% positive rate, and the regime in which
+, the correct trade under a 27% positive rate, and the regime in which
 the downstream threshold analysis operates.</p>
 
 <table>
@@ -558,20 +551,20 @@ the downstream threshold analysis operates.</p>
 </tbody>
 </table>
 
-<h3>6.3 Calibration: small but real, and never free</h3>
+<h3>6.3 Calibration: a small gain with a cost</h3>
 
 <p>Figure 5 shows the reliability diagram and score distributions on the
 holdout. Table 6 quantifies the effect. Isotonic calibration improves the
 Brier score (HGB 0.138&nbsp;&rarr;&nbsp;0.133; RF 0.153&nbsp;&rarr;&nbsp;0.144)
 and the ECE (HGB 0.089&nbsp;&rarr;&nbsp;0.063; RF 0.068&nbsp;&rarr;&nbsp;0.037).
-The gains are modest in absolute terms, and calibration is not free: the
+The gains are modest in absolute terms, and they come at a cost: the
 isotonic step function costs HGB 0.007 ROC-AUC (0.870&nbsp;&rarr;&nbsp;0.863)
 by flattening score resolution (RF, whose raw scores are coarser, gains 0.012).
-The correct reading is "small but real": the payoff is not the Brier delta
-but <i>threshold semantics</i>. Because the scores are calibrated, the Elkan
+The payoff is not the Brier delta but <i>threshold semantics</i>. Because the
+scores are calibrated, the Elkan
 closed form Eq.&nbsp;(3) applies and yields
 <i class="m">t</i>*&nbsp;=&nbsp;0.0385, within 0.012 of the empirically
-cross-validated optimum 0.0505&mdash;theory and data agree, which would be
+cross-validated optimum 0.0505: theory and data agree, which would be
 impossible on the uncalibrated scale.</p>
 
 <table>
@@ -590,7 +583,7 @@ HGB from the isotonic step function.</caption>
 <figure style="max-width: 100%;">
   <img src="figures/fig5_calibration.png" alt="Reliability diagram and score distributions">
   <figcaption><b>Figure 5:</b> Calibration on the holdout. Left: reliability
-  diagram&mdash;the class-weighted raw scores (gray) systematically deviate
+  diagram. The class-weighted raw scores (gray) systematically deviate
   from the diagonal; the isotonic-calibrated scores (red) track it closely.
   Right: score distributions; calibration compresses the class-weighted scores
   back toward the 26.5% base rate.</figcaption>
@@ -604,7 +597,7 @@ worst non-trivial policy: it offers to only 44 of 300 customers, misses 47 of
 the 80 churners, and loses $23,580. The cost-optimal policy operates at the
 opposite end: the cross-validated threshold 0.0505 extends offers to 216
 customers, catches 79 of 80 churners (recall 0.99), and earns $7,140. The
-Elkan closed form 0.0385 earns $6,780&mdash;5% below the empirical optimum,
+Elkan closed form 0.0385 earns $6,780, 5% below the empirical optimum,
 at 228 rather than 216 offers.</p>
 
 <table>
@@ -631,12 +624,12 @@ candidate.</caption>
   in the loss region; the CV-tuned (green) and Elkan (purple) thresholds sit
   on the broad maximum. The dotted gray line is the intervene-all baseline;
   the curve's right-edge limit is intervene-none (&minus;$48,000). The plateau
-  around the optimum means small threshold errors are cheap&mdash;the decisive
+  around the optimum means small threshold errors are cheap. That is the decisive
   fact is operating far below 0.5.</figcaption>
 </figure>
 
 <p>Three observations. First, <b>targeting beats blanket intervention</b>: the
-tuned policy earns $7,140 versus $5,400 for offering to everyone&mdash;83
+tuned policy earns $7,140 versus $5,400 for offering to everyone, 83
 fewer wasted offers (+$2,490) against one missed churner (&minus;$150 of
 forgone save and &minus;$600 of lost customer), a net +$1,740 per holdout, on
 top of avoiding intervene-none's &minus;$48,000. Second, the <b>objective is
@@ -646,12 +639,12 @@ so the practically relevant conclusion is the region, not the third decimal.
 Third, the <b>negative control</b> behaves exactly as the scikit-learn example
 warns: a threshold tuned on the holdout itself (<code>cv="prefit"</code>)
 lands at 0.1437, far from both train-derived values, and posts the highest
-in-sample profit ($7,650)&mdash;by construction, since it exploits the
+in-sample profit ($7,650), by construction, since it exploits the
 holdout's own noise. It has no claim to transfer to the next cohort and is
 reported only to illustrate the pitfall.</p>
 
 <p>At the tuned threshold, raw accuracy is 0.540 and churn precision 0.366
-&mdash; by conventional classification standards a poor operating point. Under
+, by conventional classification standards a poor operating point. Under
 the cost matrix it is the profit-maximizing one; a policy that "looks
 accurate" at 0.5 loses $30,720 more. This is the project's central point:
 the cost matrix, not accuracy, must pick the threshold.</p>
@@ -667,7 +660,7 @@ everything else: holding the customer's other attributes fixed, shuffling
 contract type alone costs the model more loss than any other feature, and the
 protective add-ons (online security, tech support) and the fiber-optic
 service flag carry distinct, measurable signal. <code>TotalCharges</code>
-ranks low (0.009) despite its intuitive appeal&mdash;an immediate consequence
+ranks low (0.009) despite its intuitive appeal, an immediate consequence
 of the redundancy documented in Figure 3d: its information is already carried
 by tenure and monthly charges. Notably, <code>tenure</code>'s high rank is a
 fact the official IBM tutorial could never have observed, because its feature
@@ -690,8 +683,8 @@ library, not a point estimate. Figure 8 sweeps offer cost
 <i class="m">p<sub>s</sub></i>&nbsp;=&nbsp;0.3, plus save probability
 <i class="m">p<sub>s</sub></i>&nbsp;&isin;&nbsp;[0.1,&nbsp;0.5] at the default
 costs. Across all 13 scenarios the Elkan threshold stays in
-[0.008,&nbsp;0.192]&mdash;always far below the 0.5 default&mdash;so the
-qualitative policy ("offer broadly") is robust. Magnitudes are not: holdout
+[0.008,&nbsp;0.192], always far below the 0.5 default, so the
+qualitative policy ("offer broadly") holds. Magnitudes do not: holdout
 profit at the scenario-optimal threshold ranges from &minus;$3,910
 (<i class="m">c</i>&nbsp;=&nbsp;$50, <i class="m">v</i>&nbsp;=&nbsp;$200) to
 +$21,090 (<i class="m">c</i>&nbsp;=&nbsp;$10, <i class="m">v</i>&nbsp;=&nbsp;
@@ -700,7 +693,7 @@ least ~15% of targeted churners (interpolated from the
 <i class="m">p<sub>s</sub></i> sweep; the point estimate at
 <i class="m">p<sub>s</sub></i>&nbsp;=&nbsp;0.1 is &minus;$2,490, at 0.2 it is
 +$2,220). The save probability <i class="m">p<sub>s</sub></i> is the
-load-bearing assumption: no observational churn data can measure it, only a
+central assumption: no observational churn data can measure it, only a
 pilot retention campaign can (&sect;7).</p>
 
 <figure style="max-width: 100%;">
@@ -715,77 +708,73 @@ pilot retention campaign can (&sect;7).</p>
 
 <h2>7. Discussion and Limitations</h2>
 
-<p><b>(a) Uniform per-customer costs are the method's ceiling.</b> The gain
+<p><b>(a) The uniform cost matrix limits the method.</b> The gain
 matrix charges every customer the same <i class="m">c</i> and <i class="m">v</i>.
-In reality expected churn loss varies enormously with tenure and monthly
-charges (a two-year customer at $100/month is worth several times a
-one-month customer at $20). With heterogeneous
-<i class="m">v<sub>i</sub></i>, the optimal rule is no longer a single
-threshold on <i class="m">p&#770;</i> but a comparison of
+In practice, expected churn loss varies with tenure and monthly charges (a
+two-year customer at $100/month is worth several times a one-month customer at
+$20). With heterogeneous <i class="m">v<sub>i</sub></i>, the optimal rule is no
+longer a single threshold on <i class="m">p&#770;</i> but a comparison of
 <i class="m">p&#770;<sub>i</sub></i> against a customer-specific
-<i class="m">t</i>*<sub>i</sub>&nbsp;=&nbsp;<i class="m">c</i>/(<i class="m">v<sub>i</sub></i>(1+<i class="m">p<sub>s</sub></i>))
-&mdash; an optimal <i>interval</i> of thresholds rather than a point. Our
-scenario sweep ([0.008,&nbsp;0.192] across cost settings) is the coarse,
-aggregate shadow of this heterogeneity. Per-customer value modeling is the
-natural next step.</p>
+<i class="m">t</i>*<sub>i</sub>&nbsp;=&nbsp;<i class="m">c</i>/(<i class="m">v<sub>i</sub></i>(1+<i class="m">p<sub>s</sub></i>)),
+which gives an optimal <i>interval</i> of thresholds rather than a point. The
+scenario sweep ([0.008,&nbsp;0.192] across cost settings) captures only an
+aggregate version of this heterogeneity. Modeling customer-specific value is
+the next step.</p>
 
-<p><b>(b) Calibration is small but real, and never free.</b> The Brier gain
-(&minus;0.005 for HGB) looks negligible in isolation, and isotonic's step
-function costs 0.007 ROC-AUC for HGB (while helping RF by 0.012). We report
-this honestly: the value of calibration in this pipeline is not a better Brier
-score but the validity of threshold semantics&mdash;the closed form Eq.&nbsp;(3)
-and the CV-tuned threshold agree to 0.012 only because the scores are
-calibrated. Deploying uncalibrated scores with a "tuned" threshold silently
-bakes the miscalibration into the operating point.</p>
+<p><b>(b) Calibration helps, at a cost.</b> The Brier gain
+(&minus;0.005 for HGB) is small by itself, and isotonic's step function costs
+0.007 ROC-AUC for HGB while helping RF by 0.012. The value of calibration here
+is not a better Brier score but the validity of the threshold interpretation:
+the closed form Eq.&nbsp;(3) and the CV-tuned threshold agree to 0.012 only
+because the scores are calibrated. Deploying uncalibrated scores with a
+"tuned" threshold mixes the miscalibration into the operating point.</p>
 
-<p><b>(c) The save probability is unmeasured.</b> <i class="m">p<sub>s</sub></i>
+<p><b>(c) The save probability is not measured.</b> <i class="m">p<sub>s</sub></i>
 = 0.3 is an assumption, and profit flips sign below ~0.15. No churn dataset
-can identify it; only a randomized pilot can. Until then, the honest statement
-is conditional: <i>if</i> a $30 offer saves at least ~15% of targeted
+can identify it; only a randomized pilot can. Until then, the statement must
+be conditional: <i>if</i> a $30 offer saves at least ~15% of targeted
 churners, targeted intervention earns ~$24 per customer on the holdout.</p>
 
-<p><b>(d) Holdout size limits resolution.</b> With 300 customers (80
-churners), differences of a few hundred dollars in Table 7 are within
-sampling noise, and the CV-tuned vs Elkan gap ($7,140 vs $6,780) should not
-be over-interpreted. The robust findings are the large gaps: ~$30,000 between
-the default cutoff and the cost-optimal region, and ~$50,000 between
-intervene-none and any sensible policy.</p>
+<p><b>(d) The holdout is small.</b> With 300 customers (80 churners),
+differences of a few hundred dollars in Table 7 are within sampling noise, and
+the CV-tuned vs Elkan gap ($7,140 vs $6,780) should not be over-interpreted.
+Only the large gaps are reliable: ~$30,000 between the default cutoff and the
+cost-optimal region, and ~$50,000 between intervene-none and any sensible
+policy.</p>
 
-<p><b>(e) Correlation, not causation; scoring, not uplift.</b> The model
-identifies who <i>looks like</i> past churners. Service-add-on gaps predict
-churn, but we cannot say that adding tech support would prevent it; the
-retention offer's effect is modeled entirely through
-<i class="m">p<sub>s</sub></i>. Uplift modeling on data from an actual
-campaign would be required for causal retention claims.</p>
+<p><b>(e) The model predicts churn, not uplift.</b> It identifies who looks
+like past churners. Service-add-on gaps predict churn, but we cannot say that
+adding tech support would prevent it; the retention offer's effect is modeled
+entirely through <i class="m">p<sub>s</sub></i>. Causal retention claims would
+require uplift modeling on data from an actual campaign.</p>
 
-<p><b>(f) The LLM comparison is a framing device.</b> The zero-shot judge uses
-no training data and a hand-written rubric; the trained pipeline uses 6,743
-labeled rows. Comparing them measures how far domain-free priors go on this
-task (surprisingly far: AUC 0.807), not which "class" of method is better.</p>
+<p><b>(f) The LLM comparison has a narrow purpose.</b> The zero-shot judge
+uses no training data and a hand-written rubric; the trained pipeline uses
+6,743 labeled rows. The comparison shows how far a domain-free prior gets on
+this task (AUC 0.807), not which class of method is better.</p>
 
 <h2>8. Conclusion</h2>
 
-<p>We built a complete, honest, cost-sensitive churn pipeline on the IBM Telco
-dataset by combining the official IBM tutorial's data discipline with the
-scikit-learn cost-sensitive example's decision layer, and evaluated it on a
-frozen holdout shared with a zero-shot LLM baseline. The calibrated
-gradient-boosting model beats the LLM judge on every metric except a
-noise-level recall deficit (ROC-AUC 0.862 vs 0.807); class weighting and
-isotonic calibration address imbalance and probability validity explicitly;
-and the business cost matrix moves the operating threshold from 0.5 to 0.0505,
-converting a $23,580 loss into $7,140 profit on the holdout while beating
-both intervene-none and intervene-all. The Elkan closed form, enabled by
-calibration, lands within 0.012 of the cross-validated optimum. Feature
-importance confirms the service-subscription story: month-to-month contracts,
-fiber-optic service, and missing security/tech-support add-ons drive churn,
-alongside short tenure and high monthly charges.</p>
+<p>We built a cost-sensitive churn pipeline on the IBM Telco dataset by
+combining the official IBM tutorial's data handling with the scikit-learn
+cost-sensitive example's decision layer, and evaluated it on a frozen holdout
+shared with a zero-shot LLM baseline. The calibrated gradient-boosting model
+beats the LLM judge on every metric except a noise-level recall deficit
+(ROC-AUC 0.862 vs 0.807). Class weighting and isotonic calibration address
+imbalance and probability validity. The business cost matrix moves the
+operating threshold from 0.5 to 0.0505, turning a $23,580 loss into $7,140
+profit on the holdout while beating both intervene-none and intervene-all.
+The Elkan closed form, enabled by calibration, lands within 0.012 of the
+cross-validated optimum. Feature importance supports the service-subscription
+story: month-to-month contracts, fiber-optic service, and missing security or
+tech-support add-ons drive churn, along with short tenure and high monthly
+charges.</p>
 
-<p>The broader lesson is the one the project brief intended: under asymmetric
-costs, the classifier's job is to produce well-calibrated probabilities, and
-the threshold belongs to the business. A model can be simultaneously "only
-54% accurate" and the profit-maximizing deployment&mdash;and the only
-defensible way to find that operating point is to tune it on training data,
-never on the evaluation set.</p>
+<p>Under asymmetric costs, the classifier's job is to produce well-calibrated
+probabilities; the threshold is a business decision. A model can have 54%
+accuracy and still be the profit-maximizing choice. The only defensible way
+to find that operating point is to tune it on training data, not on the
+evaluation set.</p>
 
 <h2>References</h2>
 
