@@ -130,12 +130,12 @@ Full-population accuracy ≥ 0.90 is **not attainable honestly** on this dataset
   shipped; the flat matrix is the brief's requirement.
 
 ## Repo state
-- Working branch `unified/single-track`; `main` is the release branch after
-  Phase 6 verification.
+- `main` is the only branch (Phase 6 merged `unified/single-track` on
+  2026-11-04). Tags `legacy/three-track` and `legacy/pre-phase6` preserve the
+  old states.
 - Committed artifacts: `artifacts/`, `bakeoff_artifacts/`,
   `jev_baseline_artifacts/`, `data/`; report and deck binaries.
-- Gitignored: `reference/`, `report/_shots/`, `.venv/`, `__pycache__/`,
-  `.zcode/`.
+- Gitignored: `reference/`, `.venv/`, `__pycache__/`, `.zcode/`.
 - `report/slides.html` is the 15-slide HTML deck, synced to the 0.167 layer;
   `report/presentation.pptx` is the shipped 19-slide deck (15 content + 4
   dividers) and reads every number from `artifacts/`.
