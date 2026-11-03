@@ -4,8 +4,8 @@
 Combines the two reference tutorials kept under reference/:
 
 * IBM "telco-customer-churn-on-icp4d" (the dataset's official tutorial):
-  data cleaning (drop customerID, coerce TotalCharges to numeric, impute the
-  11 blanks), train/test discipline, and a RandomForest baseline. One
+  train/test discipline and a RandomForest baseline; cleaning now comes from
+  the shared `telco_data` layer so every model sees the same rows. One
   deliberate fix: the IBM notebook's VectorAssembler forgot `tenure` --
   it is included here (and turns out to be a top feature).
 * scikit-learn "Post-tuning the decision threshold for cost-sensitive
@@ -54,8 +54,9 @@ from sklearn.model_selection import TunedThresholdClassifierCV, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
+import telco_data as td
+
 ROOT = Path(__file__).parent
-CSV = ROOT / "WA_Fn-UseC_-Telco-Customer-Churn.csv"
 JEV_DIR = ROOT / "jev_baseline_artifacts"
 
 SEED = 42
@@ -148,34 +149,28 @@ def prob_metrics(y_true, p) -> dict:
 # ---------------------------------------------------------------------------
 # Data: IBM tutorial sections 2.1-2.4
 # ---------------------------------------------------------------------------
-def load_and_coerce() -> tuple[pd.DataFrame, dict]:
-    df = pd.read_csv(CSV)
-    info = {"n_rows": int(len(df))}
-    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
-    nan_mask = df["TotalCharges"].isna()
-    info["total_charges_blanks"] = int(nan_mask.sum())
-    info["blanks_all_have_tenure_zero"] = bool((df.loc[nan_mask, "tenure"] == 0).all())
-    df["churn"] = (df["Churn"] == "Yes").astype(int)
-    return df, info
+def load_and_clean(impute: str) -> tuple[pd.DataFrame, dict]:
+    """Load the raw CSV through the shared data layer.
 
-
-def impute_total_charges(df: pd.DataFrame, how: str, allow_drop: bool) -> tuple[pd.DataFrame, int]:
-    """Imputation rule must be stated (project requirement).
-
-    "zero": the 11 blanks all have tenure == 0 (brand-new customers), and
-    TotalCharges ~= tenure * MonthlyCharges, so 0 is the value consistent
-    with both facts. (The IBM tutorial imputed the column mean instead,
-    which hands a new customer ~$1400 of history.)
+    `telco_data.clean()` owns the TotalCharges coercion and imputation, so the
+    tutorial pipeline and the extended models see the same 7,043 rows. The
+    blank mask is counted before filling so the split can report its own
+    imputed rows.
     """
-    n_nan = int(df["TotalCharges"].isna().sum())
-    if how == "drop" and allow_drop and n_nan:
-        return df.loc[~df["TotalCharges"].isna()].copy(), n_nan
-    df = df.copy()
-    if how == "mean":
-        df["TotalCharges"] = df["TotalCharges"].fillna(df["TotalCharges"].mean())
-    else:  # zero
-        df["TotalCharges"] = df["TotalCharges"].fillna(0.0)
-    return df, n_nan
+    raw = td.load_raw()
+    blanks = pd.to_numeric(raw["TotalCharges"], errors="coerce").isna()
+    in_holdout = raw[td.ID].isin(td.holdout_ids())
+    info = {
+        "n_rows": int(len(raw)),
+        "total_charges_blanks": int(blanks.sum()),
+        "blanks_all_have_tenure_zero": bool((raw.loc[blanks, "tenure"] == 0).all()),
+        "n_imputed_train": int((blanks & ~in_holdout).sum()),
+        "n_imputed_holdout": int((blanks & in_holdout).sum()),
+    }
+    df, stats = td.clean(raw, impute=impute)
+    df["churn"] = df[td.TARGET].eq(td.POSITIVE).astype(int)
+    info.update(stats)
+    return df, info
 
 
 def as_category(X: pd.DataFrame) -> pd.DataFrame:
@@ -207,8 +202,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--smoke", action="store_true", help="HGB-only quick sanity run")
-    ap.add_argument("--impute", choices=["zero", "mean", "drop"], default="zero",
-                    help="TotalCharges imputation rule (default: zero, see docstring)")
+    ap.add_argument("--impute", choices=td.IMPUTE_RULES, default="zero",
+                    help="TotalCharges imputation rule (default: zero, see telco_data)")
     ap.add_argument("--offer-cost", type=float, default=OFFER_COST)
     ap.add_argument("--churn-value", type=float, default=CHURN_VALUE)
     ap.add_argument("--p-save", type=float, default=P_SAVE)
@@ -222,32 +217,28 @@ def main() -> None:
     offer, value, p_save = args.offer_cost, args.churn_value, args.p_save
     g = gain_matrix(offer, value, p_save)
 
-    # -- 1) load & clean (IBM tutorial 2.1-2.4) -----------------------------
-    df, clean = load_and_coerce()
+    # -- 1) load & clean through the shared data layer ----------------------
+    df, clean = load_and_clean(args.impute)
     print(f"[1] loaded {clean['n_rows']} rows; "
           f"TotalCharges blanks: {clean['total_charges_blanks']} "
           f"(all tenure==0: {clean['blanks_all_have_tenure_zero']})", flush=True)
 
     # -- 2) fixed holdout (project convention, matches Jev baseline) --------
-    holdout_ids = set(json.loads(
-        (JEV_DIR / "sample.json").read_text(encoding="utf-8"))["customer_ids"])
-    hold_raw = df[df["customerID"].isin(holdout_ids)]
-    train_raw = df[~df["customerID"].isin(holdout_ids)]
-    assert len(hold_raw) == 300, f"holdout has {len(hold_raw)} rows, expected 300"
-    assert not (set(train_raw["customerID"]) & holdout_ids), "train/holdout overlap"
-
-    train, n_imp_train = impute_total_charges(train_raw, args.impute, allow_drop=True)
-    hold, n_imp_hold = impute_total_charges(hold_raw, args.impute, allow_drop=False)
+    holdout_ids = set(td.holdout_ids())
+    hold = df[df[td.ID].isin(holdout_ids)]
+    train = df[~df[td.ID].isin(holdout_ids)]
+    assert len(hold) == 300, f"holdout has {len(hold)} rows, expected 300"
+    assert not (set(train[td.ID]) & holdout_ids), "train/holdout overlap"
     assert not hold[FEATURES].isna().any().any()
     assert not train[FEATURES].isna().any().any()
     clean.update({"impute_rule": args.impute,
-                  "n_imputed_train": n_imp_train, "n_imputed_holdout": n_imp_hold,
                   "n_train": int(len(train)), "n_holdout": int(len(hold)),
                   "positive_rate_train": r4(train["churn"].mean()),
                   "positive_rate_holdout": r4(hold["churn"].mean())})
     print(f"[2] train {len(train)} / holdout {len(hold)} "
           f"(churn rate {clean['positive_rate_train']:.3f} / "
-          f"{clean['positive_rate_holdout']:.3f}); imputed {n_imp_train}+{n_imp_hold} "
+          f"{clean['positive_rate_holdout']:.3f}); imputed "
+          f"{clean['n_imputed_train']}+{clean['n_imputed_holdout']} "
           f"TotalCharges ({args.impute})", flush=True)
 
     y_train = train["churn"].to_numpy()

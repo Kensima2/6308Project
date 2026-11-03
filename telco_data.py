@@ -9,7 +9,10 @@ single, reproducible input.
 Cleaning decisions (all reported in the stats dict):
   * `TotalCharges` is text in the raw file with 11 blanks, every one of them a
     `tenure == 0` customer who has not been billed yet. Coerce to numeric and
-    impute `MonthlyCharges` (the first invoice is exactly one month of charges).
+    impute 0 by default: `TotalCharges ~= tenure * MonthlyCharges`, so a
+    brand-new account has no charges history. `impute="monthly"` (one month of
+    charges) and `impute="mean"` are kept as sensitivity options; the shipped
+    pipeline uses zero.
   * `SeniorCitizen` stays 0/1; it is the only categorical-looking column that is
     already numeric.
   * 18 groups of customers (42 rows) share an identical feature vector but
@@ -44,8 +47,17 @@ def load_raw(path: Path | str = RAW_CSV) -> pd.DataFrame:
     return pd.read_csv(path)
 
 
-def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """Return (cleaned frame, cleaning stats). Input frame is not modified."""
+IMPUTE_RULES = ("zero", "monthly", "mean")
+
+
+def clean(df: pd.DataFrame, impute: str = "zero") -> tuple[pd.DataFrame, dict]:
+    """Return (cleaned frame, cleaning stats). Input frame is not modified.
+
+    `impute` is the TotalCharges rule for the 11 blank rows: "zero" (shipped),
+    "monthly" (first invoice = one month of charges) or "mean".
+    """
+    if impute not in IMPUTE_RULES:
+        raise ValueError(f"impute must be one of {IMPUTE_RULES}, got {impute!r}")
     out = df.copy()
     stats: dict = {"raw_rows": int(len(out)), "raw_cols": int(out.shape[1])}
 
@@ -53,8 +65,14 @@ def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     blanks = out["TotalCharges"].isna()
     stats["totalcharges_blank_rows"] = int(blanks.sum())
     stats["totalcharges_blank_with_tenure_zero"] = int((blanks & (out["tenure"] == 0)).sum())
-    stats["totalcharges_imputed_with_monthlycharges"] = int(blanks.sum())
-    out.loc[blanks, "TotalCharges"] = out.loc[blanks, "MonthlyCharges"]
+    stats["totalcharges_impute_rule"] = impute
+    stats["totalcharges_imputed_rows"] = int(blanks.sum())
+    if impute == "monthly":
+        out.loc[blanks, "TotalCharges"] = out.loc[blanks, "MonthlyCharges"]
+    elif impute == "mean":
+        out.loc[blanks, "TotalCharges"] = out.loc[~blanks, "TotalCharges"].mean()
+    else:  # zero
+        out.loc[blanks, "TotalCharges"] = 0.0
 
     stats["rows_after_clean"] = int(len(out))
     stats["null_cells_after_clean"] = int(out.isna().sum().sum())
@@ -156,10 +174,12 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(CLEAN_CSV), help="cleaned CSV destination")
+    parser.add_argument("--impute", choices=IMPUTE_RULES, default="zero",
+                        help="TotalCharges imputation rule (default: zero)")
     args = parser.parse_args()
 
     raw = load_raw()
-    cleaned, stats = clean(raw)
+    cleaned, stats = clean(raw, impute=args.impute)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     cleaned.to_csv(out, index=False)
