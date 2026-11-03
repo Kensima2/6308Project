@@ -424,13 +424,14 @@ msedge --headless=new --no-pdf-header-footer \
 
 ## Repo state
 
-- GitHub remote: https://github.com/Kensima2/6308Project (private). `main` was pushed
-  2026-09-23 and is intentionally untouched by the consolidation.
-- `feature/unified` (this branch) merges the tutorial-based deliverable and the
-  extended modeling track (2026-11-02) with the traditional scikit-learn notebook
-  (2026-11-03). The legacy branches `feature/tutorial-based`, `feature/acc_090`,
-  `feature/linear_regression` and `feature/traditional-churn-models` are kept as
-  history; new work belongs here.
+- GitHub remote: https://github.com/Kensima2/6308Project (private). `main` is the only
+  branch and holds all three tracks: the tutorial-based deliverable and the extended
+  modeling track were merged into it on 2026-11-02, the traditional scikit-learn
+  notebook on 2026-11-03, and the deck was cut to 15 slides the same day.
+- The working branches (`feature/tutorial-based`, `feature/acc_090`,
+  `feature/linear_regression`, `feature/traditional-churn-models`, `feature/unified`)
+  were deleted on 2026-11-03 once their commits were in `main`; every commit survives
+  in `main`'s history. Branch off `main` for new work and merge back to it.
 - `requirements.txt` is the union of all three tracks: `>=` floors for the scientific
   stack, `torch==2.11.0` (Track B, CUDA index, guarded by `python_version < "3.15"`
   because 2.11.0 ships no cp315 wheel) and `python-pptx==1.0.2` (deck), plus
