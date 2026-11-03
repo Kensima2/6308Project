@@ -48,7 +48,7 @@
   table.tb td.l { text-align: left; }
   table.tb tr.hi td { background: #eef5ee; font-weight: 700; }
   .eqbox { display: flex; align-items: center; justify-content: center;
-           gap: 22px; margin: 10px 0; font-size: 22px; color: #16324f; }
+           gap: 22px; margin: 10px 0; font-size: 21px; color: #16324f; }
   .flow { display: flex; gap: 9px; align-items: stretch; margin: 12px 0; }
   .flow .step { flex: 1; background: #f2f5f8; border-top: 3px solid #16324f;
                 padding: 9px 11px; font-size: 14.5px; line-height: 1.32;
@@ -57,15 +57,18 @@
                   margin-bottom: 2px; }
   .note { background: #fdf6ec; border-left: 4px solid #e8b04b;
           padding: 9px 13px; font-size: 15px; color: #5a4a2f; margin-top: 8px; }
+  .agenda-grid { display: grid; grid-template-columns: repeat(4, 1fr);
+                 gap: 14px; margin-top: 6px; }
+  .agenda-grid .stat { min-height: 150px; }
   .title-slide { background: #16324f; color: #fff; justify-content: center; }
   .title-slide .kicker { color: #e8b04b; }
   .title-slide h1 { font-size: 42px; line-height: 1.2; margin: 0 0 16px;
                     color: #fff; max-width: 1040px; }
   .title-slide .sub { font-size: 20px; color: #c4d2e0; margin-bottom: 30px; }
   .title-slide .meta { font-size: 16px; color: #8fa7bd; }
-  .refs-list { font-size: 14.5px; line-height: 1.55; color: #2a3540;
+  .refs-list { font-size: 14px; line-height: 1.5; color: #2a3540;
                column-count: 2; column-gap: 42px; }
-  .refs-list li { margin-bottom: 12px; break-inside: avoid; }
+  .refs-list li { margin-bottom: 10px; break-inside: avoid; }
   code { font-family: Consolas, "Courier New", monospace; font-size: 9pt;
          background: #f4f4f0; padding: 0 2px; color: #1c2733; }
   .title-slide code { background: rgba(255,255,255,.14); color: #e8eef5; }
@@ -99,41 +102,31 @@
   <div class="meta">Kensima2 &nbsp;&middot;&nbsp; November 2026</div>
 </section>
 
-<!-- 2 · Problem -->
+<!-- 2 · Agenda -->
 <section class="slide">
-  <div class="kicker">Introduction</div>
-  <h1 class="slide-title">Accuracy is the wrong objective</h1>
-  <div class="cols">
-    <div class="col">
-      <ul class="points">
-        <li><b>26.5% of 7,043 customers churn.</b> A majority-class
-            classifier scores 73.5% and saves nobody.</li>
-        <li><b>The two errors cost different amounts:</b> a wasted offer is
-            $30, a lost customer about $600.</li>
-        <li><b>A 0.5 cutoff treats them as equal.</b> The operating point
-            should come from the cost matrix.</li>
-        <li><b>Four requirements:</b> handle the imbalance, calibrate the
-            probabilities, explain the service signal, choose the threshold
-            from a business cost matrix.</li>
-      </ul>
-    </div>
-    <div class="col" style="flex: 0.9;">
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px;">
-        <div class="stat"><div class="num">7,043</div><div class="lab">customers, one row each</div></div>
-        <div class="stat"><div class="num bad">26.5%</div><div class="lab">churn (1,869 / 7,043)</div></div>
-        <div class="stat"><div class="num">$30</div><div class="lab">cost of one retention offer</div></div>
-        <div class="stat"><div class="num">$600</div><div class="lab">value lost with one churner</div></div>
-      </div>
-      <div class="note">The brief asks for one more thing: the save rate is
-        not in the data. It has to be assumed, cited and stress-tested.</div>
-    </div>
+  <div class="kicker">Agenda</div>
+  <h1 class="slide-title">Two models, one join</h1>
+  <p style="font-size:19px; color:#3d4753; margin:0 0 18px;">
+    A calibrated churn probability and a retention cost matrix meet at a single threshold.</p>
+  <div class="agenda-grid">
+    <div class="stat"><div class="num">1</div><div class="lab"><b>Source data</b><br>7,043 customers; fixed 300 holdout; label noise.</div></div>
+    <div class="stat"><div class="num">2</div><div class="lab"><b>Regression model</b><br>Why EN-LR; imbalance; Platt; interpretation.</div></div>
+    <div class="stat"><div class="num">3</div><div class="lab"><b>Retention cost model</b><br>$30 / $600 / 0.30; Elkan; scenarios.</div></div>
+    <div class="stat"><div class="num">4</div><div class="lab"><b>Integration</b><br>Calibrated p → threshold → decision.</div></div>
   </div>
-  <div class="footer"><span>Introduction</span><span class="pg"></span></div>
+  <div class="flow" style="margin-top:24px;">
+    <div class="step"><b>Data</b>7,043 → 6,705 OOF</div>
+    <div class="step"><b>Probability</b>EN-LR + Platt</div>
+    <div class="step"><b>Cost</b>$30 offer / $600 loss</div>
+    <div class="step"><b>Decision</b>threshold 0.038</div>
+  </div>
+  <div class="note">The brief's four requirements: imbalance, calibration, interpretation, and a cost-derived threshold.</div>
+  <div class="footer"><span>Agenda</span><span class="pg"></span></div>
 </section>
 
-<!-- 3 · Protocol -->
+<!-- 3 · Source data + protocol -->
 <section class="slide">
-  <div class="kicker">Data &amp; Method</div>
+  <div class="kicker">1 · Source data</div>
   <h1 class="slide-title">One protocol, one holdout, no leakage</h1>
   <div class="flow">
     <div class="step"><b>7,043 rows</b>Raw IBM Telco CSV; customerID dropped; 21 columns.</div>
@@ -155,17 +148,31 @@
       </ul>
     </div>
     <div class="col" style="flex: 0.85;">
-      <div class="stat"><div class="num">0.90</div><div class="lab">A bare 0.90 accuracy is not attainable honestly; HGB scores below LR on the same folds, which points to label noise, not model capacity.</div></div>
+      <div class="stat"><div class="num">26.5%</div><div class="lab">churn (1,869 / 7,043); 11 imputed charges cells; 300 holdout rows never used for selection.</div></div>
       <div class="note">No number in the report is selected on the holdout.</div>
     </div>
   </div>
-  <div class="footer"><span>Data &amp; Method</span><span class="pg"></span></div>
+  <div class="footer"><span>1 · Source data</span><span class="pg"></span></div>
 </section>
 
-<!-- 4 · Model selection -->
+<!-- 4 · What the raw data says -->
 <section class="slide">
-  <div class="kicker">Data &amp; Method</div>
-  <h1 class="slide-title">Three families, one winner</h1>
+  <div class="kicker">1 · Source data</div>
+  <h1 class="slide-title">The raw data already points at services</h1>
+  <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig1_churn_by_service.png" alt="churn by service" style="max-height:430px;"></div>
+  <div class="stat-row">
+    <div class="stat"><div class="num bad">42.7% vs 2.8%</div><div class="lab">Month-to-month against two-year contracts</div></div>
+    <div class="stat"><div class="num bad">41.9%</div><div class="lab">Fiber optic; DSL 19.0%, no internet 7.4%</div></div>
+    <div class="stat"><div class="num bad">≈ 3×</div><div class="lab">No OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%</div></div>
+  </div>
+  <div class="note">Label-noise ceiling: 18 conflicting groups; HGB scores below LR on the same folds. A bare 0.90 accuracy is not attainable honestly.</div>
+  <div class="footer"><span>1 · Source data</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 · Why LR -->
+<section class="slide">
+  <div class="kicker">2 · Regression model</div>
+  <h1 class="slide-title">Why logistic regression</h1>
   <div class="cols">
     <div class="col" style="flex: 1.15;">
       <table class="tb">
@@ -184,18 +191,49 @@
             accuracy at its own optimum 0.8100.</li>
         <li><b>HGB wins log-loss/ECE</b> but gives up 0.0105 AUC. The
             probability advantage is exactly what calibration will fix.</li>
-        <li><b>64 encoded features:</b> 40 engineered columns, one-hot
-            drop-first, z-scored numerics; C = 0.1, l1-ratio = 0.5,
-            class-weighted.</li>
+        <li><b>RF is behind on every ranking metric.</b></li>
       </ul>
     </div>
   </div>
-  <div class="footer"><span>Data &amp; Method</span><span class="pg"></span></div>
+  <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
-<!-- 5 · Imbalance -->
+<!-- 6 · The regression itself -->
 <section class="slide">
-  <div class="kicker">Data &amp; Method</div>
+  <div class="kicker">2 · Regression model</div>
+  <h1 class="slide-title">The regression itself</h1>
+  <div class="flow">
+    <div class="step"><b>Raw 19</b>15 categoricals + 4 numerics; customerID dropped.</div>
+    <div class="step"><b>Engineered 40</b>Service counts, contract/internet flags, charge gap, tenure interactions.</div>
+    <div class="step"><b>Encoded 64</b>One-hot drop-first + z-scored numerics; fit inside each fold.</div>
+  </div>
+  <div class="eqbox" style="margin:16px 0;">
+    <img src="../artifacts/figures/eq_enet.png" alt="elastic-net objective"
+         style="height:58px; max-width:100%;">
+  </div>
+  <div class="cols" style="margin-top:4px;">
+    <div class="col">
+      <ul class="points">
+        <li><b>C = 0.1, ρ = 0.5:</b> elastic net; the L1 term drops weak
+            service levels, the L2 term stabilises the rest.</li>
+        <li><b>class_weight = balanced;</b> the next slide shows what that
+            actually does.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <ul class="points">
+        <li><b>5-fold OOF</b> on 6,705 rows; the encoder, scaler and model
+            are fitted inside each fold, so no validation row leaks.</li>
+        <li><b>Holdout is untouched</b> until the threshold is frozen.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
+</section>
+
+<!-- 7 · Imbalance -->
+<section class="slide">
+  <div class="kicker">2 · Regression model</div>
   <h1 class="slide-title">Weighting changes the scale, not the ranking</h1>
   <table class="tb">
     <thead><tr><th>Arm</th><th>ROC-AUC</th><th>acc@0.5</th><th>bal@0.5</th><th>log-loss</th><th>Brier</th><th>ECE</th></tr></thead>
@@ -221,12 +259,12 @@
         not a ranking debate. The next slide makes that exact.</div>
     </div>
   </div>
-  <div class="footer"><span>Data &amp; Method</span><span class="pg"></span></div>
+  <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
-<!-- 6 · Calibration -->
+<!-- 8 · Calibration -->
 <section class="slide">
-  <div class="kicker">Data &amp; Method</div>
+  <div class="kicker">2 · Regression model</div>
   <h1 class="slide-title">Platt removes the shift exactly</h1>
   <div class="cols">
     <div class="col" style="flex: 1.2;">
@@ -240,29 +278,16 @@
         <div class="stat"><div class="num good">0.148 → 0.013</div><div class="lab">expected calibration error</div></div>
       </div>
       <div class="note">Full-OOF Platt fit: a = 1.0023, b = −1.0182. A slope
-        of one and a pure intercept shift: weighting only moved the logit
-        offset. Isotonic is rejected: AUC 0.848 → 0.844, log-loss 0.413 → 0.423.</div>
+        of one and a pure intercept shift. Isotonic is rejected: AUC
+        0.848 → 0.844, log-loss 0.413 → 0.423.</div>
     </div>
   </div>
-  <div class="footer"><span>Data &amp; Method</span><span class="pg"></span></div>
+  <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
-<!-- 7 · Service rates -->
+<!-- 9 · Interpretation -->
 <section class="slide">
-  <div class="kicker">Results</div>
-  <h1 class="slide-title">Service subscriptions hold most of the signal</h1>
-  <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig1_churn_by_service.png" alt="churn by service" style="max-height:440px;"></div>
-  <div class="stat-row">
-    <div class="stat"><div class="num bad">42.7% vs 2.8%</div><div class="lab">Month-to-month against two-year contracts</div></div>
-    <div class="stat"><div class="num bad">41.9%</div><div class="lab">Fiber optic; DSL 19.0%, no internet 7.4%</div></div>
-    <div class="stat"><div class="num bad">≈ 3×</div><div class="lab">No OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%</div></div>
-  </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
-</section>
-
-<!-- 8 · Interpretation -->
-<section class="slide">
-  <div class="kicker">Results</div>
+  <div class="kicker">2 · Regression model</div>
   <h1 class="slide-title">Contract, tenure, internet technology</h1>
   <div class="cols">
     <div class="col" style="flex: 1.2;">
@@ -283,12 +308,12 @@
         engineered charge features absorb TotalCharges/MonthlyCharges.</div>
     </div>
   </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
+  <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
-<!-- 9 · Cost matrix -->
+<!-- 10 · Cost model -->
 <section class="slide">
-  <div class="kicker">Results</div>
+  <div class="kicker">3 · Retention cost model</div>
   <h1 class="slide-title">The gain matrix sets the rule</h1>
   <div class="cols">
     <div class="col">
@@ -314,12 +339,12 @@
       <div class="credit">OOF profit vs threshold. The default 0.5 is far off-scale.</div>
     </div>
   </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
+  <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
 </section>
 
-<!-- 10 · Holdout policy -->
+<!-- 11 · Holdout policy -->
 <section class="slide">
-  <div class="kicker">Results</div>
+  <div class="kicker">3 · Retention cost model</div>
   <h1 class="slide-title">What the threshold is worth</h1>
   <div class="cols">
     <div class="col" style="flex: 1.1;">
@@ -340,12 +365,12 @@
       <div class="credit">Same model, same 300 customers; only the decision rule changes.</div>
     </div>
   </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
+  <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
 </section>
 
-<!-- 11 · Scenarios -->
+<!-- 12 · Scenarios -->
 <section class="slide">
-  <div class="kicker">Results</div>
+  <div class="kicker">3 · Retention cost model</div>
   <h1 class="slide-title">The program is not unconditionally profitable</h1>
   <table class="tb" style="font-size:14.5px;">
     <thead><tr><th>Offer</th><th>Churn value</th><th>p<sub>save</sub></th><th>Elkan t</th><th>Offers</th><th>Profit @ Elkan</th></tr></thead>
@@ -372,12 +397,12 @@
         full 15-row grid is in the paper, Appendix C.</div>
     </div>
   </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
+  <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
 </section>
 
-<!-- 12 · Save rate -->
+<!-- 13 · Save rate -->
 <section class="slide">
-  <div class="kicker">Results</div>
+  <div class="kicker">3 · Retention cost model</div>
   <h1 class="slide-title">0.30 is conditional, not the ITT effect</h1>
   <div class="cols">
     <div class="col" style="flex: 0.95;">
@@ -409,39 +434,38 @@
         bound 0.11 (−$1.9k).</div>
     </div>
   </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
+  <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
 </section>
 
-<!-- 13 · Jev -->
+<!-- 14 · Integration -->
 <section class="slide">
-  <div class="kicker">Results</div>
-  <h1 class="slide-title">Against a zero-shot LLM baseline</h1>
-  <div class="cols">
-    <div class="col" style="flex: 1.1;">
-      <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig5_roc_vs_jev.png" alt="ROC vs Jev"></div>
-      <div class="credit">297 common holdout IDs; Jev is a zero-shot decision LLM with no training data.</div>
-    </div>
-    <div class="col">
-      <table class="tb" style="font-size:15px;">
-        <thead><tr><th>@0.5</th><th>Ours</th><th>Jev</th></tr></thead>
-        <tbody>
-          <tr><td>ROC-AUC</td><td><b>0.876</b></td><td>0.807</td></tr>
-          <tr><td>Accuracy</td><td><b>0.828</b></td><td>0.771</td></tr>
-          <tr><td>Balanced</td><td><b>0.721</b></td><td>0.662</td></tr>
-        </tbody>
-      </table>
-      <div class="note">Paired bootstrap ΔAUC +0.068, 95% CI [+0.030, +0.106],
-        99.95% of resamples positive. Jev has no cost threshold; compare AUC
-        and balanced accuracy at 0.5, not our tuned accuracy 0.505.</div>
-    </div>
+  <div class="kicker">4 · Integration</div>
+  <h1 class="slide-title">The join: calibrated probability meets cost</h1>
+  <div class="flow" style="margin-top:6px;">
+    <div class="step"><b>Data</b>7,043 → 6,705 OOF</div>
+    <div class="step"><b>EN-LR</b>64 features; balanced</div>
+    <div class="step"><b>Platt</b>a = 1.0023; b = −1.0182</div>
+    <div class="step"><b>Cost</b>$30 / $600 / 0.30</div>
+    <div class="step"><b>Threshold</b>0.038 (Elkan 0.0385)</div>
+    <div class="step"><b>Decision</b>230 offers; recall 1.00</div>
   </div>
-  <div class="footer"><span>Results</span><span class="pg"></span></div>
+  <div class="stat-row" style="margin-top:18px;">
+    <div class="stat"><div class="num">0.8777</div><div class="lab">holdout ROC-AUC (300 rows)</div></div>
+    <div class="stat"><div class="num good">+$7,500</div><div class="lab">profit at 0.038; −$19,050 at 0.5</div></div>
+    <div class="stat"><div class="num good">+0.0682</div><div class="lab">ΔAUC vs Jev [0.0303, 0.1055]</div></div>
+  </div>
+  <div class="note" style="margin-top:16px;">One caveat owns the conclusion:
+    0.30 is the conditional save rate among offered at-risk customers. The
+    peer-reviewed range is 0.11–0.32; break-even is 0.145. Profitable at
+    0.26–0.30, roughly break-even-to-negative at 0.11. Only a randomised
+    offer experiment can identify the true rate.</div>
+  <div class="footer"><span>4 · Integration</span><span class="pg"></span></div>
 </section>
 
-<!-- 14 · References -->
+<!-- 15 · References & Q&A -->
 <section class="slide">
   <div class="kicker">Discussion</div>
-  <h1 class="slide-title">References</h1>
+  <h1 class="slide-title">References &amp; Questions</h1>
   <ol class="refs-list">
     <li>IBM. <i>Telco Customer Churn</i>. Kaggle dataset.</li>
     <li>scikit-learn. <i>Post-tuning the decision threshold for cost-sensitive learning</i> (example).</li>
@@ -456,16 +480,11 @@
     <li>Platt (1999). Probabilistic Outputs for SVMs.</li>
     <li>Niculescu-Mizil &amp; Caruana (2005). Predicting Good Probabilities. <i>ICML</i>.</li>
   </ol>
+  <div class="note" style="margin-top:14px;">Questions &amp; Discussion
+    &nbsp;&middot;&nbsp; Paper: <code>report/final_report.pdf</code>
+    &nbsp;&middot;&nbsp; Pipeline: <code>experiments_holdout.py</code>
+    &nbsp;&middot;&nbsp; Rebuilds from the raw CSV in about 2 minutes, seed 42.</div>
   <div class="footer"><span>Discussion</span><span class="pg"></span></div>
-</section>
-
-<!-- 15 · Q&A -->
-<section class="slide title-slide" style="justify-content:center; align-items:center; text-align:center;">
-  <div class="kicker" style="letter-spacing:4px;">Thank you</div>
-  <h1 style="font-size:50px; margin-bottom:24px;">Questions &amp; Discussion</h1>
-  <div class="sub">Paper: <code>report/final_report.pdf</code>
-  &nbsp;&middot;&nbsp; Pipeline: <code>experiments_holdout.py</code>
-  &nbsp;&middot;&nbsp; Rebuilds from the raw CSV in about 2 minutes, seed 42</div>
 </section>
 
 </div></div>

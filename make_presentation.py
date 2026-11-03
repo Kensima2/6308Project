@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build report/presentation.pptx, the 15-slide defense deck.
 
-Mirrors report/slides.html: title, problem, protocol, model, imbalance,
-calibration, service rates, interpretation, cost matrix, holdout policy,
-scenarios, save-rate evidence, Jev comparison, references, Q&A.
-Reuses the unified figure PNGs in artifacts/figures/; equations are rendered
-as transparent PNGs with matplotlib mathtext (python-pptx cannot embed SVG).
+Four sections, matching report/slides.html:
+  1 Source data (protocol, EDA, label noise)
+  2 Regression model (why LR, the fit, imbalance, calibration, interpretation)
+  3 Retention cost model (gain matrix, holdout policy, scenarios, save rate)
+  4 Integration (the join, final numbers, caveat) + references/Q&A
 
 Usage: python make_presentation.py   (needs: pip install python-pptx)
 """
@@ -44,7 +44,10 @@ BROWN = RGBColor(0x5A, 0x4A, 0x2F)
 SW, SH = Inches(13.333), Inches(7.5)
 MX = 0.62
 
-PARTS = {1: "Introduction", 2: "Data & Method", 3: "Results", 4: "Discussion"}
+PARTS = {1: "1 · Source data",
+         2: "2 · Regression model",
+         3: "3 · Retention cost model",
+         4: "4 · Integration"}
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = SW, SH
@@ -96,10 +99,14 @@ def header(s, part, topic, title, title_size=28):
          color=NAVY, bold=True)
 
 
-def footer(s, part):
-    text(s, MX, 7.12, 7.5, 0.3, PARTS[part], size=10, color=LIGHT)
+def footer_label(s, label):
+    text(s, MX, 7.12, 7.5, 0.3, label, size=10, color=LIGHT)
     text(s, SW.inches - MX - 1.2, 7.12, 1.2, 0.3, str(PAGE), size=10,
          color=LIGHT, align=PP_ALIGN.RIGHT)
+
+
+def footer(s, part):
+    footer_label(s, PARTS[part])
 
 
 def bullets(s, items, x, y, w, h, size=16, gap=8):
@@ -237,6 +244,8 @@ def eq(s, tex, x, y, max_w, max_h, fs=24):
     return pic
 
 
+EQ_ENET = (r"$\min_{w,b}\;\frac{1}{n}\sum_i \ell(y_i,\sigma(x_i^{T}w+b))"
+           r"+\frac{1}{2C}\left[(1-\rho)||w||_2^2+\rho|w|_1\right]$")
 EQ_ELKAN = r"$t^{*} \;=\; \frac{30}{600\,(1+0.30)} \;=\; 0.0385$"
 
 
@@ -259,38 +268,39 @@ def build():
         text(s, 1.0, 4.55, 11.3, 0.4,
              "Kensima2   ·   November 2026", size=16, color=STEEL)
 
-        # 2 · Problem
+        # 2 · Agenda
         s = new_slide()
-        header(s, 1, "", "Accuracy is the wrong objective")
-        bullets(s, [
-            (0, "26.5% of 7,043 customers churn. ",
-             "A majority-class classifier scores 73.5% and saves nobody."),
-            (0, "The two errors cost different amounts: ",
-             "a wasted offer is $30, a lost customer about $600."),
-            (0, "A 0.5 cutoff treats them as equal. ",
-             "The operating point should come from the cost matrix."),
-            (0, "Four requirements: ",
-             "handle the imbalance, calibrate the probabilities, explain "
-             "the service signal, choose the threshold from a business "
-             "cost matrix."),
-        ], MX, 1.65, 6.3, 4.9, size=16, gap=13)
-        panel(s, 7.25, 1.65, 2.55, 1.35, "7,043", "customers, one row each",
-              num_size=22, lab_size=10.5)
-        panel(s, 10.05, 1.65, 2.55, 1.35, "26.5%", "churn (1,869 / 7,043)",
-              num_size=22, lab_size=10.5, num_color=BRICK, accent=BRICK)
-        panel(s, 7.25, 3.25, 2.55, 1.35, "$30", "cost of one retention offer",
-              num_size=22, lab_size=10.5)
-        panel(s, 10.05, 3.25, 2.55, 1.35, "$600", "value lost with one churner",
-              num_size=22, lab_size=10.5)
-        warn_box(s, 7.25, 4.95, 5.35, 1.55,
-                 "The brief asks for one more thing: the save rate is not in "
-                 "the data. It has to be assumed, cited and stress-tested.",
-                 size=12.5)
-        footer(s, 1)
+        text(s, MX, 0.30, SW.inches - 2 * MX, 0.30, "AGENDA", size=12,
+             color=BRICK, bold=True)
+        text(s, MX, 0.60, SW.inches - 2 * MX, 0.85, "Two models, one join",
+             size=28, color=NAVY, bold=True)
+        text(s, MX, 1.25, 12.1, 0.45,
+             "A calibrated churn probability and a retention cost matrix "
+             "meet at a single threshold.", size=15, color=GRAY)
+        cards = [
+            ("1", "Source data: 7,043 customers; fixed 300 holdout; label noise."),
+            ("2", "Regression model: why EN-LR; imbalance; Platt; interpretation."),
+            ("3", "Retention cost model: $30 / $600 / 0.30; Elkan; scenarios."),
+            ("4", "Integration: calibrated p \u2192 threshold \u2192 decision."),
+        ]
+        for i, (num, lab) in enumerate(cards):
+            panel(s, MX + i * 3.08, 1.85, 2.82, 1.45, num, lab,
+                  num_size=24, lab_size=10.5)
+        steps = [("Data", "7,043 \u2192 6,705 OOF"),
+                 ("Probability", "EN-LR + Platt"),
+                 ("Cost", "$30 offer / $600 loss"),
+                 ("Decision", "threshold 0.038")]
+        for i, (num, lab) in enumerate(steps):
+            panel(s, MX + i * 3.08, 3.65, 2.82, 1.0, num, lab,
+                  num_size=14, lab_size=10.5)
+        warn_box(s, MX, 5.0, 12.1, 0.9,
+                 "The brief's four requirements: imbalance, calibration, "
+                 "interpretation, and a cost-derived threshold.", size=12.5)
+        footer_label(s, "Agenda")
 
-        # 3 · Protocol
+        # 3 · Source data + protocol
         s = new_slide()
-        header(s, 2, "", "One protocol, one holdout, no leakage")
+        header(s, 1, "", "One protocol, one holdout, no leakage")
         steps = [
             ("7,043 rows", "Raw IBM Telco CSV; customerID dropped; 21 columns."),
             ("300 holdout", "Fixed seed-42 IDs; 6,743 rows train; scored once."),
@@ -299,7 +309,7 @@ def build():
             ("6,705 OOF", "5-fold out-of-fold: selection, calibration, threshold."),
         ]
         for i, (num, lab) in enumerate(steps):
-            panel(s, MX + i * 3.08, 1.55, 2.82, 1.35, num, lab,
+            panel(s, MX + i * 3.08, 1.55, 2.82, 1.30, num, lab,
                   num_size=17, lab_size=10.5,
                   num_color=BRICK if i == 2 else NAVY,
                   accent=BRICK if i == 2 else NAVY)
@@ -312,27 +322,45 @@ def build():
              "training rows are dropped."),
             (0, "No leakage channel: ", "row order vs churn 0.010, customerID "
              "prefix \u22120.017; the ID never reaches the encoder."),
-        ], MX, 3.35, 7.6, 3.5, size=14, gap=10)
-        panel(s, 8.55, 3.4, 4.1, 1.55, "0.90",
-              "A bare 0.90 accuracy is not attainable honestly; HGB scores "
-              "below LR on the same folds, which points to label noise, not "
-              "model capacity.", num_size=22, lab_size=10.5)
-        warn_box(s, 8.55, 5.2, 4.1, 1.2,
+        ], MX, 3.2, 7.6, 3.4, size=14, gap=10)
+        panel(s, 8.55, 3.25, 4.1, 1.45, "26.5%",
+              "churn (1,869 / 7,043); 11 imputed charges cells; 300 holdout "
+              "rows never used for selection.", num_size=22, lab_size=10.5)
+        warn_box(s, 8.55, 4.9, 4.1, 0.95,
                  "No number in the report is selected on the holdout.",
                  size=12.5)
-        footer(s, 2)
+        footer(s, 1)
 
-        # 4 · Model selection
+        # 4 · What the raw data says
         s = new_slide()
-        header(s, 2, "", "Three families, one winner")
+        header(s, 1, "", "The raw data already points at services")
+        picture(s, "fig1_churn_by_service.png", 2.45, 1.35, 8.4, 3.45)
+        panel(s, 0.62, 5.0, 3.9, 1.05, "42.7% vs 2.8%",
+              "Month-to-month against two-year contracts",
+              num_size=18, lab_size=10, num_color=BRICK, accent=BRICK)
+        panel(s, 4.72, 5.0, 3.9, 1.05, "41.9%",
+              "Fiber optic; DSL 19.0%, no internet 7.4%",
+              num_size=18, lab_size=10, num_color=BRICK, accent=BRICK)
+        panel(s, 8.82, 5.0, 3.9, 1.05, "\u2248 3\u00d7",
+              "No OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%",
+              num_size=18, lab_size=9.5)
+        warn_box(s, MX, 6.2, 12.1, 0.7,
+                 "Label-noise ceiling: 18 conflicting groups; HGB scores "
+                 "below LR on the same folds. A bare 0.90 accuracy is not "
+                 "attainable honestly.", size=11)
+        footer(s, 1)
+
+        # 5 · Why LR
+        s = new_slide()
+        header(s, 2, "", "Why logistic regression")
         add_table(s, [
             ["Model", "ROC-AUC", "Balanced", "acc@t*", "log-loss", "ECE"],
             ["HGB", "0.8375", "0.7515", "0.8034", "0.4734", "0.1055"],
             ["RF", "0.8276", "0.7351", "0.7916", "0.5013", "0.0815"],
             ["EN-LR", "0.8480", "0.7686", "0.8100", "0.4859", "0.1480"],
-        ], MX, 1.7, 7.3, col_w=[1.1, 1, 1, 1, 1, 0.9], font=13, row_h=0.42,
+        ], MX, 1.65, 7.3, col_w=[1.1, 1, 1, 1, 1, 0.9], font=13, row_h=0.42,
             bold_cells={(3, 0), (3, 1), (3, 2), (3, 3)})
-        text(s, MX, 3.55, 7.3, 0.6,
+        text(s, MX, 3.5, 7.3, 0.6,
              "6,705 OOF rows, identical folds. Balanced accuracy at 0.5; t* "
              "is each model's accuracy-optimal threshold.", size=11,
              color=LIGHT)
@@ -341,13 +369,36 @@ def build():
              "accuracy at its own optimum 0.8100."),
             (0, "HGB wins log-loss/ECE ", "but gives up 0.0105 AUC. The "
              "probability advantage is exactly what calibration will fix."),
-            (0, "64 encoded features: ", "40 engineered columns, one-hot "
-             "drop-first, z-scored numerics; C = 0.1, l1-ratio = 0.5, "
-             "class-weighted."),
-        ], 8.25, 1.7, 4.45, 4.9, size=14, gap=13)
+            (0, "RF is behind on every ranking metric.", ""),
+        ], 8.25, 1.65, 4.45, 4.4, size=14, gap=13)
         footer(s, 2)
 
-        # 5 · Imbalance
+        # 6 · The regression itself
+        s = new_slide()
+        header(s, 2, "", "The regression itself")
+        steps = [
+            ("Raw 19", "15 categoricals + 4 numerics; customerID dropped."),
+            ("Engineered 40", "Service counts, contract/internet flags, charge gap, tenure interactions."),
+            ("Encoded 64", "One-hot drop-first + z-scored numerics; fit inside each fold."),
+        ]
+        for i, (num, lab) in enumerate(steps):
+            panel(s, MX + i * 4.1, 1.55, 3.85, 1.25, num, lab,
+                  num_size=16, lab_size=10.5)
+        eq(s, EQ_ENET, MX, 3.1, 12.1, 0.85, fs=21)
+        bullets(s, [
+            (0, "C = 0.1, \u03c1 = 0.5: ", "elastic net; the L1 term drops "
+             "weak service levels, the L2 term stabilises the rest."),
+            (0, "class_weight = balanced; ", "the next slide shows what that "
+             "actually does."),
+        ], MX, 4.25, 5.9, 2.3, size=13.5, gap=10)
+        bullets(s, [
+            (0, "5-fold OOF on 6,705 rows; ", "the encoder, scaler and model "
+             "are fitted inside each fold, so no validation row leaks."),
+            (0, "The holdout is untouched ", "until the threshold is frozen."),
+        ], 6.85, 4.25, 5.85, 2.3, size=13.5, gap=10)
+        footer(s, 2)
+
+        # 7 · Imbalance
         s = new_slide()
         header(s, 2, "", "Weighting changes the scale, not the ranking")
         add_table(s, [
@@ -371,7 +422,7 @@ def build():
                  size=12.5)
         footer(s, 2)
 
-        # 6 · Calibration
+        # 8 · Calibration
         s = new_slide()
         header(s, 2, "", "Platt removes the shift exactly")
         picture(s, "fig2_calibration.png", 0.55, 1.6, 7.4, 4.3,
@@ -391,24 +442,9 @@ def build():
                  size=11)
         footer(s, 2)
 
-        # 7 · Service rates
+        # 9 · Interpretation
         s = new_slide()
-        header(s, 3, "", "Service subscriptions hold most of the signal")
-        picture(s, "fig1_churn_by_service.png", 2.45, 1.45, 8.4, 3.75)
-        panel(s, 0.62, 5.45, 3.9, 1.25, "42.7% vs 2.8%",
-              "Month-to-month against two-year contracts",
-              num_size=19, lab_size=10.5, num_color=BRICK, accent=BRICK)
-        panel(s, 4.72, 5.45, 3.9, 1.25, "41.9%",
-              "Fiber optic; DSL 19.0%, no internet 7.4%",
-              num_size=19, lab_size=10.5, num_color=BRICK, accent=BRICK)
-        panel(s, 8.82, 5.45, 3.9, 1.25, "\u2248 3\u00d7",
-              "No OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%",
-              num_size=19, lab_size=10)
-        footer(s, 3)
-
-        # 8 · Interpretation
-        s = new_slide()
-        header(s, 3, "", "Contract, tenure, internet technology")
+        header(s, 2, "", "Contract, tenure, internet technology")
         picture(s, "fig4_importance.png", 0.5, 1.55, 7.6, 4.5,
                 caption="Left: permutation importance on 300 holdout rows, "
                         "20 repeats, ROC-AUC drop. Right: standardised "
@@ -426,9 +462,9 @@ def build():
                  "Caveat: 300 rows make the error bars wide; the engineered "
                  "charge features absorb TotalCharges/MonthlyCharges.",
                  size=11)
-        footer(s, 3)
+        footer(s, 2)
 
-        # 9 · Cost matrix
+        # 10 · Cost model
         s = new_slide()
         header(s, 3, "", "The gain matrix sets the rule")
         add_table(s, [
@@ -450,7 +486,7 @@ def build():
         picture(s, "fig3_threshold.png", 6.2, 1.65, 6.5, 4.7)
         footer(s, 3)
 
-        # 10 · Holdout policy
+        # 11 · Holdout policy
         s = new_slide()
         header(s, 3, "", "What the threshold is worth")
         add_table(s, [
@@ -469,7 +505,7 @@ def build():
         picture(s, "fig6_policy_profit.png", 6.75, 1.65, 5.95, 4.7)
         footer(s, 3)
 
-        # 11 · Scenarios
+        # 12 · Scenarios
         s = new_slide()
         header(s, 3, "", "The program is not unconditionally profitable")
         add_table(s, [
@@ -494,7 +530,7 @@ def build():
                  size=12)
         footer(s, 3)
 
-        # 12 · Save rate
+        # 13 · Save rate
         s = new_slide()
         header(s, 3, "", "0.30 is conditional, not the ITT effect")
         add_table(s, [
@@ -524,29 +560,42 @@ def build():
                  "lower bound 0.11 (\u2212$1.9k).", size=12.5)
         footer(s, 3)
 
-        # 13 · Jev
+        # 14 · Integration
         s = new_slide()
-        header(s, 3, "", "Against a zero-shot LLM baseline")
-        picture(s, "fig5_roc_vs_jev.png", 0.55, 1.65, 6.0, 4.5,
-                caption="297 common holdout IDs; Jev is a zero-shot decision "
-                        "LLM with no training data.")
-        add_table(s, [
-            ["@0.5", "Ours", "Jev"],
-            ["ROC-AUC", "0.876", "0.807"],
-            ["Accuracy", "0.828", "0.771"],
-            ["Balanced", "0.721", "0.662"],
-        ], 6.9, 1.65, 5.7, col_w=[1.3, 1, 1], font=14, row_h=0.42,
-            bold_cells={(1, 1), (2, 1), (3, 1)})
-        warn_box(s, 6.9, 3.55, 5.7, 2.4,
-                 "Paired bootstrap \u0394AUC +0.068, 95% CI [+0.030, +0.106], "
-                 "99.95% of resamples positive. Jev has no cost threshold; "
-                 "compare AUC and balanced accuracy at 0.5, not our tuned "
-                 "accuracy 0.505.", size=12)
-        footer(s, 3)
+        header(s, 4, "", "The join: calibrated probability meets cost")
+        steps = [
+            ("Data", "7,043 \u2192 6,705 OOF"),
+            ("EN-LR", "64 features; balanced"),
+            ("Platt", "a = 1.0023; b = \u22121.0182"),
+            ("Cost", "$30 / $600 / 0.30"),
+            ("Threshold", "0.038 (Elkan 0.0385)"),
+            ("Decision", "230 offers; recall 1.00"),
+        ]
+        for i, (num, lab) in enumerate(steps):
+            panel(s, MX + i * 2.04, 1.55, 1.90, 1.05, num, lab,
+                  num_size=13, lab_size=9.5,
+                  num_color=BRICK if i == 4 else NAVY,
+                  accent=BRICK if i == 4 else NAVY)
+        panel(s, 0.62, 3.05, 3.9, 1.25, "0.8777",
+              "holdout ROC-AUC (300 rows)", num_size=22, lab_size=10.5)
+        panel(s, 4.72, 3.05, 3.9, 1.25, "+$7,500",
+              "profit at 0.038; \u2212$19,050 at 0.5", num_size=22,
+              lab_size=10.5, num_color=GREEN, accent=GREEN)
+        panel(s, 8.82, 3.05, 3.9, 1.25, "+0.0682",
+              "\u0394AUC vs Jev [0.0303, 0.1055]", num_size=22,
+              lab_size=10.5, num_color=GREEN, accent=GREEN)
+        warn_box(s, MX, 4.65, 12.1, 1.15,
+                 "One caveat owns the conclusion: 0.30 is the conditional "
+                 "save rate among offered at-risk customers. The peer-reviewed "
+                 "range is 0.11\u20130.32; break-even is 0.145. Profitable at "
+                 "0.26\u20130.30, roughly break-even-to-negative at 0.11. "
+                 "Only a randomised offer experiment can identify the true rate.",
+                 size=12.5)
+        footer(s, 4)
 
-        # 14 · References
+        # 15 · References & Questions
         s = new_slide()
-        header(s, 4, "", "References")
+        header(s, 4, "", "References & Questions")
         refs_left = [
             "[1]  IBM. Telco Customer Churn. Kaggle dataset.",
             "[2]  scikit-learn. Post-tuning the decision threshold for "
@@ -573,31 +622,23 @@ def build():
             "Probabilities. ICML.",
         ]
         for x, refs in ((MX, refs_left), (6.85, refs_right)):
-            box = s.shapes.add_textbox(Inches(x), Inches(1.65), Inches(5.9),
-                                       Inches(5.0))
+            box = s.shapes.add_textbox(Inches(x), Inches(1.6), Inches(5.9),
+                                       Inches(4.5))
             tf = box.text_frame
             tf.word_wrap = True
             for i, rtxt in enumerate(refs):
                 p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-                p.space_after = Pt(11)
+                p.space_after = Pt(10)
                 r = p.add_run()
                 r.text = rtxt
-                r.font.size = Pt(12)
+                r.font.size = Pt(11.5)
                 r.font.name = "Calibri"
                 r.font.color.rgb = INK
-        footer(s, 4)
-
-        # 15 · Q&A
-        s = new_slide(NAVY)
-        text(s, 1.0, 2.3, 11.33, 0.4, "THANK YOU", size=14, color=GOLD,
-             bold=True, align=PP_ALIGN.CENTER)
-        text(s, 1.0, 2.75, 11.33, 1.1, "Questions & Discussion", size=44,
-             color=WHITE, bold=True, align=PP_ALIGN.CENTER)
-        text(s, 1.0, 4.25, 11.33, 0.7,
-             "Paper: report/final_report.pdf   ·   Pipeline: "
-             "experiments_holdout.py   ·   Rebuilds from the raw CSV in "
-             "about 2 minutes, seed 42",
-             size=15, color=SKY, align=PP_ALIGN.CENTER)
+        warn_box(s, MX, 5.9, 12.1, 0.9,
+                 "Questions & Discussion  ·  Paper: report/final_report.pdf  "
+                 "·  Pipeline: experiments_holdout.py  ·  Rebuilds from the "
+                 "raw CSV in about 2 minutes, seed 42.", size=12)
+        footer_label(s, "Discussion")
 
         prs.save(OUT)
     print(f"wrote {OUT} with {PAGE} slides")
