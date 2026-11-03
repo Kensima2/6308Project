@@ -1,0 +1,49 @@
+{
+  "mode": "compare",
+  "family": null,
+  "impute": "mean",
+  "dropped_conflicts": 38,
+  "n_oof": 6705,
+  "folds": 5,
+  "seed": 42,
+  "encoded_width_lr": 64,
+  "results": {
+    "hgb": {
+      "n": 6705,
+      "roc_auc": 0.8375,
+      "accuracy@0.5": 0.762,
+      "balanced@0.5": 0.7515,
+      "log_loss": 0.4734,
+      "brier": 0.1575,
+      "ece": 0.1055,
+      "t*": 0.715,
+      "accuracy@t*": 0.8034,
+      "seconds": 1.2
+    },
+    "rf": {
+      "n": 6705,
+      "roc_auc": 0.8276,
+      "accuracy@0.5": 0.7808,
+      "balanced@0.5": 0.7351,
+      "log_loss": 0.5013,
+      "brier": 0.1519,
+      "ece": 0.0815,
+      "t*": 0.645,
+      "accuracy@t*": 0.7916,
+      "seconds": 1.5
+    },
+    "lr": {
+      "n": 6705,
+      "roc_auc": 0.848,
+      "accuracy@0.5": 0.7575,
+      "balanced@0.5": 0.7686,
+      "log_loss": 0.4859,
+      "brier": 0.1623,
+      "ece": 0.148,
+      "t*": 0.715,
+      "accuracy@t*": 0.81,
+      "seconds": 19.7
+    }
+  },
+  "elapsed_s": 22.9
+}
