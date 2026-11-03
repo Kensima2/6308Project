@@ -1,0 +1,65 @@
+feature,coefficient
+num__is_m2m,0.623
+num__is_two_year,-0.4089
+num__is_fiber,0.3826
+num__no_internet,-0.38
+cat__OnlineSecurity_Yes,-0.3719
+cat__StreamingMovies_Yes,0.3021
+cat__MultipleLines_Yes,0.2948
+cat__PaperlessBilling_Yes,0.2887
+cat__TechSupport_Yes,-0.2832
+num__m2m_x_tenure,-0.2761
+cat__StreamingTV_Yes,0.2679
+num__is_new,0.2539
+cat__PhoneService_Yes,-0.202
+cat__MultipleLines_No phone service,0.202
+num__is_echeck,0.1659
+num__tenure,-0.1558
+num__tenure_years,-0.1558
+num__SeniorCitizen,0.0932
+cat__OnlineBackup_Yes,-0.0893
+num__bundle_support,0.0646
+cat__Dependents_Yes,-0.06
+num__fiber_x_m2m,0.0549
+cat__contract_tenure_band_Month-to-month | 13-24,-0.0431
+cat__PaymentMethod_Mailed check,-0.0422
+num__monthly_x_services,0.027
+num__services_per_year,-0.0198
+num__num_services,-0.0156
+num__long_tenure,-0.0129
+cat__DeviceProtection_Yes,-0.0074
+cat__PaymentMethod_Credit card (automatic),-0.0002
+cat__gender_Male,0.0
+cat__Partner_Yes,0.0
+cat__InternetService_Fiber optic,0.0
+cat__InternetService_No,0.0
+cat__OnlineSecurity_No internet service,0.0
+cat__OnlineBackup_No internet service,0.0
+cat__DeviceProtection_No internet service,0.0
+cat__TechSupport_No internet service,0.0
+cat__StreamingTV_No internet service,0.0
+cat__StreamingMovies_No internet service,0.0
+cat__Contract_One year,0.0
+cat__Contract_Two year,0.0
+cat__PaymentMethod_Electronic check,0.0
+cat__contract_tenure_band_Month-to-month | 25-48,0.0
+cat__contract_tenure_band_Month-to-month | 49+,0.0
+cat__contract_tenure_band_Month-to-month | 7-12,0.0
+cat__contract_tenure_band_One year | 0-6,0.0
+cat__contract_tenure_band_One year | 13-24,0.0
+cat__contract_tenure_band_One year | 25-48,0.0
+cat__contract_tenure_band_One year | 49+,0.0
+cat__contract_tenure_band_One year | 7-12,0.0
+cat__contract_tenure_band_Two year | 0-6,0.0
+cat__contract_tenure_band_Two year | 13-24,0.0
+cat__contract_tenure_band_Two year | 25-48,0.0
+cat__contract_tenure_band_Two year | 49+,0.0
+cat__contract_tenure_band_Two year | 7-12,0.0
+num__MonthlyCharges,0.0
+num__TotalCharges,0.0
+num__autopay,0.0
+num__charge_gap,0.0
+num__avg_charge,0.0
+num__charge_ratio,0.0
+num__two_year_x_tenure,0.0
+num__echeck_x_m2m,0.0
