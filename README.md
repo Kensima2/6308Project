@@ -10,28 +10,31 @@ goal; the project is graded on four things:
 4. Pick the final threshold from a business cost matrix (cost of an unnecessary
    retention offer vs cost of losing a churned customer), not a default 0.5.
 
-The repo contains **two complementary tracks** that answer that brief from different
+The repo contains **three complementary tracks** that answer that brief from different
 angles. They share the raw data, the fixed 300-customer holdout and the Jev baseline,
 but they are separate pipelines: do not mix their numbers without saying which track
 and which evaluation protocol a figure comes from.
 
-| | **Track A — tutorial-based** (course deliverable) | **Track B — extended modeling** |
-| --- | --- | --- |
-| Entry point | `churn_model.py` | `churn_lr_torch.py` → `cost_model.py` → `decision_model.py` |
-| Model | HistGradientBoosting + isotonic calibration | CUDA elastic-net logistic + sigmoid calibration |
-| Imbalance | `class_weight="balanced"` | balanced sample weights inside the objective |
-| Decision layer | one global threshold, CV-tuned on a business gain matrix | per-customer expected-loss rule / band, plus joint `(d*, h*)` |
-| Holdout ROC-AUC | 0.862 (n=297) / 0.863 (n=300) | 0.8751 (n=296) / 0.8772 (n=300) |
-| Holdout accuracy @0.5 | 0.805 (n=297) / 0.807 (n=300) | 0.8243 (n=296) / 0.8267 (n=300) |
-| Decision evidence | +$7,140 vs −$23,580 @0.5 on 300 | $1,953k vs $1,994k realised OOF cost (n=6,705), 99.95% bootstrap |
-| Deliverables | `report/paper.pdf`, `slides.html`, `presentation.pptx` | `report/final_report.pdf`, `decision_model.png` |
-| Runtime / deps | ~3–5 min, CPU, scikit-learn | ~30 s on GPU, needs torch (CPU fallback works, slower) |
+| | **Track A — tutorial-based** (course deliverable) | **Track B — extended modeling** | **Track C — traditional scikit-learn** |
+| --- | --- | --- | --- |
+| Entry point | `churn_model.py` | `churn_lr_torch.py` → `cost_model.py` → `decision_model.py` | `churn_traditional_models.ipynb` |
+| Model | HistGradientBoosting + isotonic calibration | CUDA elastic-net logistic + sigmoid calibration | `LogisticRegression` + sigmoid calibration |
+| Imbalance | `class_weight="balanced"` | balanced sample weights inside the objective | `class_weight="balanced"` (SMOTE arm tested, not kept) |
+| Decision layer | one global threshold, CV-tuned on a business gain matrix | per-customer expected-loss rule / band, plus joint `(d*, h*)` | one global threshold from a $100/$500 cost matrix, frozen at 0.17 |
+| Holdout ROC-AUC | 0.862 (n=297) / 0.863 (n=300) | 0.8751 (n=296) / 0.8772 (n=300) | 0.858 (n=297) / 0.860 (n=300) |
+| Holdout accuracy @0.5 | 0.805 (n=297) / 0.807 (n=300) | 0.8243 (n=296) / 0.8267 (n=300) | 0.790 (n=300) |
+| Decision evidence | +$7,140 vs −$23,580 @0.5 on 300 | $1,953k vs $1,994k realised OOF cost (n=6,705), 99.95% bootstrap | $10,700 @0.17 vs $23,900 @0.5 on 300 |
+| Deliverables | `report/paper.pdf`, `slides.html`, `presentation.pptx` | `report/final_report.pdf`, `decision_model.png` | executed notebook, `traditional_artifacts/` |
+| Runtime / deps | ~3–5 min, CPU, scikit-learn | ~30 s on GPU, needs torch (CPU fallback works, slower) | ~30 s, CPU, scikit-learn + imbalanced-learn + seaborn |
 
 **Track A is the graded narrative**: it is the one built by combining the two
 reference tutorials, and it ships the paper and the defense deck. **Track B is the
 deeper modeling work**: a stronger honest classifier and a per-individual retention
 economics layer, kept because it answers “what does calibration buy?” and “is a
-single threshold enough?” with dollar figures and confidence intervals.
+single threshold enough?” with dollar figures and confidence intervals. **Track C is
+the classical counterpoint**: a single executed notebook that answers the same four
+graded requirements with plain scikit-learn and compares itself, on the identical
+holdout customers, against the Jev zero-shot baseline.
 
 ## Contents
 
@@ -39,12 +42,12 @@ single threshold enough?” with dollar figures and confidence intervals.
 
 | Path | What it is |
 | --- | --- |
-| `WA_Fn-UseC_-Telco-Customer-Churn.csv` | The raw dataset. `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`; `customerID` is a unique key and must be dropped as a feature. |
+| `WA_Fn-UseC_-Telco-Customer-Churn.csv` | The dataset. `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`; `customerID` is a unique key and must be dropped as a feature. |
 | `analysis.ipynb` | Raw-data EDA (Chinese): class balance, churn rates by feature, `TotalCharges ≈ tenure × MonthlyCharges` check. |
 | `jev_baseline.py` | Zero-shot baseline: asks Jev (TypeSafe System One) one rubric'd yes/no churn question per customer. No training data. |
 | `jev_baseline_artifacts/` | Baseline output — `predictions.csv`, `metrics.json`, `sample.json` (the fixed holdout IDs), `failures.json`. |
 | `reference/` (gitignored) | The two tutorials Track A combines: IBM `telco-customer-churn-on-icp4d` and the scikit-learn cost-sensitive learning example. |
-| `requirements.txt` | Pinned Python 3.14 dependencies for both tracks. |
+| `requirements.txt` | Dependencies for all three tracks: floors for the scientific stack, `torch==2.11.0` (Track B, CUDA index), `python-pptx` (deck), and Track C's imbalanced-learn/seaborn/notebook toolchain. |
 
 ### Track A — tutorial-based
 
@@ -76,18 +79,27 @@ single threshold enough?” with dollar figures and confidence intervals.
 | `decision_model.py` | Joins the calibrated LR with the cost model for all 7,043 customers; OOF honesty protocol, dual `s_max` anchors, six hard asserts. Artifacts → `decision_model_artifacts/`. |
 | `report/report.html` → `report/final_report.pdf` | Extended report (~14 pp., 12 equations, 17 numbered tables, 4 figures), built by `report/make_report.py`. |
 
+### Track C — traditional scikit-learn
+
+| Path | What it is |
+| --- | --- |
+| `churn_traditional_models.ipynb` | The classical-track deliverable: cleaning, EDA, imbalance handling, calibration, cost-matrix threshold, feature interpretation, and the same-holdout comparison against the Jev baseline. Executed, with outputs and figures embedded. |
+| `traditional_artifacts/` | Output of the notebook — `metrics.json`, `holdout_predictions.csv` (300 rows with the Jev probability alongside), and `figures/` (10 PNGs). |
+
 ## Dataset and evaluation protocol
 
 - `WA_Fn-UseC_-Telco-Customer-Churn.csv` — 7,043 rows × 21 columns; `Churn` = 1,869 Yes /
   5,174 No (~26.5% positive).
 - `customerID` is a unique identifier — dropped from features. Track B additionally
   fails loudly if it reappears.
-- `TotalCharges` loads as text with 11 blanks, all `tenure = 0`. The two tracks impute
-  them differently **on purpose**: Track A uses **0** (consistent with both
+- `TotalCharges` loads as text with 11 blanks, all `tenure = 0`. The tracks impute
+  them differently **on purpose**: Tracks A and C use **0** (consistent with both
   `tenure = 0` and `TotalCharges ≈ tenure × MonthlyCharges`, and robust in re-runs with
   mean/drop), Track B uses **`MonthlyCharges`** (the first invoice is one month of
   charges). The 11 rows are immaterial to the headline metrics, but the cleaned
-  frames are not row-identical.
+  frames are not row-identical. One of the 11 (`2520-SGTTA`) is inside the fixed
+  holdout, so Track C fills rather than drops — dropping would shrink the Jev
+  comparison from 300 to 299.
 - `TotalCharges ≈ tenure × MonthlyCharges` — nearly redundant. Track B exposes only the
   gap (`charge_gap`), where the new information is.
 - 18 customer groups (42 rows) share byte-identical feature vectors but disagree on
@@ -244,6 +256,84 @@ OOF table. The full-book, model-expected view (all 7,043) is do-nothing $2,266k 
 fixed rule $2,050k → joint $2,032k, a **different basis** from the realised OOF table
 and not comparable to it.
 
+## Track C — the traditional scikit-learn pipeline
+
+`churn_traditional_models.ipynb` is the trained, cost-sensitive counterpart to the LLM baseline.
+It uses the same 300-customer holdout (scored **once**, after the model, calibration and threshold
+were all frozen), so every number is directly comparable.
+
+**Protocol.** 7043 customers → 300 holdout (the `sample.json` IDs, reproduced by
+`train_test_split(..., train_size=300, stratify=..., random_state=42)`) → the remaining 6743 split
+80/20 into 5394 train / 1349 validation. The preprocessor lives inside the `Pipeline`, so no
+scaling or encoding statistic ever crosses a fold; SMOTE, where used, sits inside an
+`imblearn.pipeline.Pipeline` and therefore only resamples the training folds. Model family,
+calibration method and threshold are chosen on train/validation only.
+
+**The four graded requirements.**
+
+1. *Imbalance handled explicitly.* Three arms — no treatment / `class_weight="balanced"` / SMOTE —
+   under one 5-fold stratified CV. Balanced weighting lifts balanced accuracy `0.724 → 0.765` at
+   unchanged ROC-AUC (`0.8425 → 0.8421`); SMOTE(0.5) reaches `0.747`. Resampling bought no extra
+   ranking power, so the cheaper, interpretable weighting was kept. `HistGradientBoosting` was
+   also tried as a challenger and came in ~0.015 ROC-AUC **worse** (`0.828`), so the linear model
+   ships.
+2. *Calibrated.* Weighting inflates the mean predicted probability to `0.419` against a `0.265`
+   base rate (ECE `0.153`). Sigmoid calibration, fitted with
+   `CalibratedClassifierCV(FrozenEstimator(base), cv=5)` on train-only folds, brings ECE to `0.023`
+   and Brier `0.166 → 0.136` **without changing ROC-AUC** — the ranking is untouched, only the
+   probability level is repaired. Isotonic ties it statistically and was rejected as less stable
+   at this sample size.
+3. *Feature importance.* Signed standardised coefficients, `permutation_importance` on raw columns,
+   and a service-bundle roll-up. Contract term is the strongest product lever after tenure
+   (month-to-month churn `0.427` vs two-year `0.028`); `Fiber optic` is the largest positive
+   coefficient (`+0.57`) despite its higher price; security/support add-ons are protective and
+   cluster (decliners churn `0.418` vs `0.146`). `TotalCharges ≈ tenure × MonthlyCharges`
+   (corr `0.9996`) is handled explicitly: its coefficient flips sign, so coefficient
+   interpretation is read off the `TotalCharges`-free variant while the scoring model keeps it.
+4. *Threshold from a cost matrix.* With `c_FP = $100` (wasted offer) and `c_FN = $500` (lost
+   customer), the Bayes cut is `K = 100/600 = 0.1667`. Validation argmin gives `0.170` and
+   `TunedThresholdClassifierCV` gives `0.150` — three routes agreeing far below 0.5.
+   **The frozen threshold is `0.17`.**
+
+**The result.** On the 300-customer holdout the frozen threshold costs **$10,700** against
+**$23,900** at the default 0.5 — same model, same customers, 2.2× the money. What 0.5 buys is
+accuracy (`0.790` vs `0.723`); what it costs is missing 44 of the 80 churners instead of 6.
+
+| Rule | Accuracy | Balanced acc. | Recall (churn) | Precision (churn) | Expected cost |
+| --- | --- | --- | --- | --- | --- |
+| threshold 0.17 (cost matrix) | 0.723 | 0.788 | 0.925 | 0.490 | **$10,700** |
+| threshold 0.50 (default) | 0.790 | 0.682 | 0.450 | 0.655 | $23,900 |
+
+**Against Jev, on the 297 customers both models scored:**
+
+| Rule | Accuracy | Balanced acc. | ROC-AUC | Recall | Precision | Expected cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Trained model @ frozen 0.17 | 0.721 | **0.785** | **0.858** | 0.925 | 0.490 | **$10,700** |
+| Jev zero-shot @ 0.5 | **0.771** | 0.662 | 0.807 | 0.425 | 0.607 | $25,200 |
+| Jev zero-shot @ its own best cut | 0.653 | 0.735 | 0.807 | 0.913 | 0.432 | $13,100 |
+
+ROC-AUC `0.858 > 0.807` and balanced accuracy `0.785 > 0.662` — both comparison targets met, with
+a paired bootstrap ROC-AUC difference of `+0.051 [95% CI +0.013, +0.088]`, so the ranking edge is
+not a 297-row accident. Two caveats are stated rather than hidden: Jev keeps the better raw
+accuracy at 0.5, and Jev's "own cut" row is tuned **in sample** on these same 297 rows, which
+flatters it, whereas our threshold was frozen before the holdout was scored.
+
+**Reproducing.** Install the environment, then run the notebook top to bottom (it is deterministic
+— two consecutive runs produce byte-identical `metrics.json`):
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt      # or: source .venv/bin/activate && pip install -r requirements.txt
+```
+
+Verified byte-for-byte on Python 3.14.7 and 3.15.0 (pandas 3.0.6, scikit-learn 1.9.1): the notebook
+re-executes top to bottom in ~30 s and regenerates `traditional_artifacts/` with identical checksums.
+Call `.venv/Scripts/python.exe -m pip …` when installing extras — a bare `python`/`pip` on this
+machine points at the global interpreter, not the venv.
+
+Everything is offline: the notebook reads only the local CSV and `jev_baseline_artifacts/`.
+Full reasoning, figures and per-step output are in the notebook itself.
+
 ## Strengths and limits, briefly
 
 **Track A** is the cleanest answer to the brief: one pipeline, one narrative, all four
@@ -259,11 +349,20 @@ protocols (300/297/296/OOF — easy to misquote), an assumed rather than learned
 save-rate surface, one anchor variant that peeks at holdout labels (documented and
 used only for the hypothetical Jev head-to-head), and a torch/GPU dependency.
 
+**Track C** is the most portable: one executed, deterministic notebook, plain
+scikit-learn on CPU, every decision (family, calibration, threshold) settled on
+train/validation before the holdout is scored once. Its limits match Track A's — one
+global threshold, a flat per-decision cost matrix instead of customer-level CLV — and
+its dollars are *expected* cost under that matrix, not realised revenue, so they are
+not comparable with Track B's totals.
+
 ## Running
 
-Both tracks need Python 3.14 and `requirements.txt` (`scikit-learn` ≥ 1.5 is required
-for `TunedThresholdClassifierCV`; the repo pins 1.9.1). Torch must come from the CUDA
-wheel index; every torch script falls back to CPU without a GPU.
+All three tracks need `requirements.txt` (`scikit-learn` ≥ 1.5 is required
+for `TunedThresholdClassifierCV`; the repo pins 1.9.1). Tracks A and B were developed
+on Python 3.14.10, Track C on 3.15.2 — the `>=` floors resolve on both. Torch (Track B
+only) must come from the CUDA wheel index; every torch script falls back to CPU
+without a GPU.
 
 ```bash
 python -m venv .venv
@@ -297,6 +396,13 @@ python decision_model.py                      # all 7,043 customers, ~30 s on GP
 python report/make_report.py                  # rebuild final_report.html + .pdf
 ```
 
+Track C (headless, in place; rewrites the notebook outputs and `traditional_artifacts/`,
+~30 s, deterministic):
+
+```bash
+.venv/Scripts/python.exe -c "import nbformat; from nbclient import NotebookClient; nb = nbformat.read('churn_traditional_models.ipynb', 4); NotebookClient(nb, timeout=900, resources={'metadata': {'path': '.'}}).execute(); nbformat.write(nb, 'churn_traditional_models.ipynb')"
+```
+
 Baseline:
 
 ```bash
@@ -320,18 +426,25 @@ msedge --headless=new --no-pdf-header-footer \
 - GitHub remote: https://github.com/Kensima2/6308Project (private). `main` was pushed
   2026-09-23 and is intentionally untouched by the consolidation.
 - `feature/unified` (this branch) merges the tutorial-based deliverable and the
-  extended modeling track. The legacy branches `feature/tutorial-based`,
-  `feature/acc_090` and `feature/linear_regression` are kept as history.
+  extended modeling track (2026-11-02) with the traditional scikit-learn notebook
+  (2026-11-03). The legacy branches `feature/tutorial-based`, `feature/acc_090`,
+  `feature/linear_regression` and `feature/traditional-churn-models` are kept as
+  history; new work belongs here.
+- `requirements.txt` is the union of all three tracks: `>=` floors for the scientific
+  stack, `torch==2.11.0` (Track B, CUDA index) and `python-pptx==1.0.2` (deck), plus
+  imbalanced-learn/seaborn and the ipykernel/nbclient/nbformat notebook toolchain
+  for Track C.
 - `__pycache__/`, `.venv/`, `reference/`, `.zcode/`, `report/_shots/` and the smoke
   artifact directory are gitignored. Dataset, cleaned copy and all artifact
   directories are committed so the repo is self-contained.
 
 ## Limitations
 
-- Both cost matrices are hypothetical; the Telco data has no offer/treatment arm.
+- All three cost matrices are hypothetical; the Telco data has no offer/treatment arm.
 - Track A tunes one global threshold; Track B’s per-customer rule depends on an
   assumed response surface (`s(d, h, p)`), so its `(d*, h*)` numbers are
-  belief-conditional, not measured optima.
+  belief-conditional, not measured optima. Track C also uses one global threshold and
+  reports expected cost rather than realised revenue.
 - Full-population accuracy ≥0.90 is not honestly reachable on this dataset. The
   defensible framings are coverage-based (“0.905 accuracy on the 70% of customers the
   model is most confident about”) or subgroup-based (two-year contracts 0.9895); a bare
