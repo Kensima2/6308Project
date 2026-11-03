@@ -10,9 +10,10 @@ Protocol
 * Calibration: Platt scaling fitted on the OOF scores. The threshold is
   picked on the *cross-fitted* calibrated OOF (second-level 5-fold), so the
   calibrator never sees the row it scores.
-* Decision: flat gain matrix ($30 offer, $600 churn value, p_save 0.3).
-  The shipped threshold is the realised-profit argmax on calibrated OOF;
-  Elkan's closed form is the calibration check.
+* Decision: flat gain matrix ($30 offer, $600 churn value, p_save 0.30 =
+  the conditional save rate among offered at-risk customers, not the ITT
+  campaign effect). The 0.11 (ITT-relative lower bound) and 0.26 (industry
+  conditional) anchors are in the sweep.
 * Holdout: scored exactly once, after the threshold is frozen.
 
     python experiments_holdout.py
@@ -38,6 +39,70 @@ OUT = Path("artifacts")
 SEED = 42
 OFFER, VALUE, P_SAVE = 30.0, 600.0, 0.3
 GRID = np.round(np.arange(0.001, 0.501, 0.001), 3)
+
+ANCHOR_LABELS = {0.11: "ITT-relative lower bound (Godinho de Matos 2018)",
+                 0.26: "Ultra Mobile conditional (Exacaster 2019)"}
+
+SAVE_RATE_SOURCES = [
+    {
+        "source": "Godinho de Matos, Ferreira & Belo (2018), Marketing Science 37(5)",
+        "doi": "10.1287/mksc.2018.1099",
+        "design": "randomized field experiment, major telecom provider",
+        "reported": "likely churners 17.2% -> 15.3% (-1.9 pp, ~11% relative); "
+                    "34% of listed customers received an offer; the paper's "
+                    "break-even is 8.5% of contacted households recovered",
+        "conditional_range": [0.11, 0.32],
+        "note": "0.11 is the ITT-relative lower bound; 0.32 assumes the whole "
+                "effect is concentrated in the 34% offered. 0.30 sits at the "
+                "upper end of this peer-reviewed range.",
+    },
+    {
+        "source": "Ultra Mobile / Exacaster (2019) customer-retention case study",
+        "design": "vendor case study, high-risk prepaid subscribers",
+        "reported": "churn 68% -> 50% (-18 pp, ~26.5% conditional)",
+        "conditional_range": [0.265, 0.265],
+        "note": "Not peer-reviewed; the closest vendor anchor to 0.30.",
+    },
+    {
+        "source": "Verizon Business Group / The Drum (2023)",
+        "design": "vendor case study, inbound save desk",
+        "reported": "33% offer acceptance",
+        "conditional_range": [0.33, 0.33],
+        "note": "Inbound cancellation context; acceptance, not incremental retention.",
+    },
+    {
+        "source": "Arbo.ai regional-telecom churn case study",
+        "design": "vendor case study, proactive predictive retention",
+        "reported": "retention accept 12% -> 38.4%",
+        "conditional_range": [0.384, 0.384],
+        "note": "Acceptance rate, vendor-reported.",
+    },
+    {
+        "source": "Simon-Kucher Global Telecom Study 2026 (35 markets, 18,000 consumers)",
+        "design": "consumer survey, stated preference",
+        "reported": "47% of at-risk customers would stay for a lower price; "
+                    "39% for additional services; 34% for loyalty; 4% base "
+                    "churn-risk reduction",
+        "conditional_range": [0.47, 0.47],
+        "note": "Stated preference, not causal; upper bound.",
+    },
+    {
+        "source": "Ascarza, Iyengar & Schleicher (2015), Journal of Marketing Research",
+        "doi": "10.1509/jmr.13.0483",
+        "design": "randomized field experiment, 65,000 wireless customers",
+        "reported": "plan recommendation increased churn 6.4% -> 10.0%",
+        "conditional_range": None,
+        "note": "Cautionary: a badly targeted retention campaign can backfire.",
+    },
+    {
+        "source": "Ascarza (2018), Journal of Marketing Research, 'Retention Futility'",
+        "doi": "10.1509/jmr.16.0163",
+        "design": "two field experiments",
+        "reported": "high-risk targeting is often ineffective; target response heterogeneity",
+        "conditional_range": None,
+        "note": "0.30 is an average conditional value; per-customer heterogeneity is large.",
+    },
+]
 
 
 def r4(x: float) -> float:
@@ -213,7 +278,7 @@ def main() -> None:
     sweep = []
     combos = [(o, v, P_SAVE) for o in (10.0, 30.0, 50.0)
               for v in (200.0, 600.0, 1000.0)]
-    combos += [(OFFER, VALUE, ps) for ps in (0.1, 0.2, 0.4, 0.5) if ps != P_SAVE]
+    combos += [(OFFER, VALUE, ps) for ps in (0.1, 0.11, 0.2, 0.26, 0.4, 0.5)]
     for (o, v, ps) in combos:
         gg = gain_matrix(o, v, ps)
         t_e = elkan_threshold(gg)
@@ -222,13 +287,23 @@ def main() -> None:
                "n_offers@elkan": int((p_hold >= t_e).sum()),
                "profit@elkan": round(business_gain(y_hold, (p_hold >= t_e).astype(int), o, v, ps)),
                "profit@0.5": round(business_gain(y_hold, preds["0.5"], o, v, ps)),
-               "is_default": (o, v, ps) == (OFFER, VALUE, P_SAVE)}
+               "is_default": (o, v, ps) == (OFFER, VALUE, P_SAVE),
+               "label": ANCHOR_LABELS.get(ps, "") if (o, v) == (OFFER, VALUE) else ""}
         if row["is_default"]:
             row["oof_tuned_threshold"] = r4(t_star)
             row["profit@oof_tuned"] = round(business_gain(y_hold, preds["tuned"], o, v, ps))
         sweep.append(row)
     t_range = [r4(min(r["elkan_threshold"] for r in sweep)),
                r4(max(r["elkan_threshold"] for r in sweep))]
+
+    # literature anchors under the default cost matrix, and the linear break-even
+    sens = {r["p_save"]: r["profit@elkan"] for r in sweep
+            if r["offer_cost"] == OFFER and r["churn_value"] == VALUE}
+    lo, hi = sens[0.1], sens[0.2]
+    break_even = 0.1 + 0.1 * (-lo) / (hi - lo) if lo < 0 < hi else None
+    if break_even is not None:
+        print(f"save-rate anchors: 0.11 -> ${sens[0.11]:,.0f}, 0.26 -> ${sens[0.26]:,.0f}, "
+              f"break-even p_save ~ {break_even:.3f}", flush=True)
 
     # 6) interpretation: coefficients + holdout permutation importance
     coef = final.named_steps["lr"].coef_[0]
@@ -312,6 +387,15 @@ def main() -> None:
                                   "intervene_all": round(baseline_all)}},
         "vs_jev": vs_jev,
         "scenario_sweep": sweep,
+        "save_rate_evidence": {
+            "definition": "p_save is the conditional probability that an offered "
+                          "at-risk (would-churn) customer stays; it is not the ITT "
+                          "campaign effect.",
+            "base": P_SAVE,
+            "break_even_p_save_linear": r4(break_even) if break_even is not None else None,
+            "sensitivity_profit_at_elkan": {f"{k:.3f}": v for k, v in sorted(sens.items())},
+            "sources": SAVE_RATE_SOURCES,
+        },
         "coefficients": coef_rows[:20],
         "permutation_importance": perm_rows,
         "service_bundles": bundle_rows,

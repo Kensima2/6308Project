@@ -235,7 +235,8 @@
       "n_offers@elkan": 229,
       "profit@elkan": 2510,
       "profit@0.5": -6350,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 10.0,
@@ -245,7 +246,8 @@
       "n_offers@elkan": 266,
       "profit@elkan": 11740,
       "profit@0.5": -18070,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 10.0,
@@ -255,7 +257,8 @@
       "n_offers@elkan": 290,
       "profit@elkan": 21100,
       "profit@0.5": -29790,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 30.0,
@@ -265,7 +268,8 @@
       "n_offers@elkan": 170,
       "profit@elkan": -820,
       "profit@0.5": -7330,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 30.0,
@@ -276,6 +280,7 @@
       "profit@elkan": 7530,
       "profit@0.5": -19050,
       "is_default": true,
+      "label": "",
       "oof_tuned_threshold": 0.038,
       "profit@oof_tuned": 7500
     },
@@ -287,7 +292,8 @@
       "n_offers@elkan": 251,
       "profit@elkan": 16470,
       "profit@0.5": -30770,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 50.0,
@@ -297,7 +303,8 @@
       "n_offers@elkan": 141,
       "profit@elkan": -4070,
       "profit@0.5": -8310,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 50.0,
@@ -307,7 +314,8 @@
       "n_offers@elkan": 197,
       "profit@elkan": 3770,
       "profit@0.5": -20030,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 50.0,
@@ -317,7 +325,8 @@
       "n_offers@elkan": 229,
       "profit@elkan": 12550,
       "profit@0.5": -31750,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 30.0,
@@ -327,7 +336,19 @@
       "n_offers@elkan": 217,
       "profit@elkan": -2370,
       "profit@0.5": -23730,
-      "is_default": false
+      "is_default": false,
+      "label": ""
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.11,
+      "elkan_threshold": 0.045,
+      "n_offers@elkan": 217,
+      "profit@elkan": -1896,
+      "profit@0.5": -23496,
+      "is_default": false,
+      "label": "ITT-relative lower bound (Godinho de Matos 2018)"
     },
     {
       "offer_cost": 30.0,
@@ -337,7 +358,19 @@
       "n_offers@elkan": 222,
       "profit@elkan": 2940,
       "profit@0.5": -21390,
-      "is_default": false
+      "is_default": false,
+      "label": ""
+    },
+    {
+      "offer_cost": 30.0,
+      "churn_value": 600.0,
+      "p_save": 0.26,
+      "elkan_threshold": 0.0397,
+      "n_offers@elkan": 227,
+      "profit@elkan": 5670,
+      "profit@0.5": -19986,
+      "is_default": false,
+      "label": "Ultra Mobile conditional (Exacaster 2019)"
     },
     {
       "offer_cost": 30.0,
@@ -347,7 +380,8 @@
       "n_offers@elkan": 232,
       "profit@elkan": 12240,
       "profit@0.5": -16710,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     },
     {
       "offer_cost": 30.0,
@@ -357,9 +391,93 @@
       "n_offers@elkan": 237,
       "profit@elkan": 16890,
       "profit@0.5": -14370,
-      "is_default": false
+      "is_default": false,
+      "label": ""
     }
   ],
+  "save_rate_evidence": {
+    "definition": "p_save is the conditional probability that an offered at-risk (would-churn) customer stays; it is not the ITT campaign effect.",
+    "base": 0.3,
+    "break_even_p_save_linear": 0.1446,
+    "sensitivity_profit_at_elkan": {
+      "0.100": -2370,
+      "0.110": -1896,
+      "0.200": 2940,
+      "0.260": 5670,
+      "0.300": 7530,
+      "0.400": 12240,
+      "0.500": 16890
+    },
+    "sources": [
+      {
+        "source": "Godinho de Matos, Ferreira & Belo (2018), Marketing Science 37(5)",
+        "doi": "10.1287/mksc.2018.1099",
+        "design": "randomized field experiment, major telecom provider",
+        "reported": "likely churners 17.2% -> 15.3% (-1.9 pp, ~11% relative); 34% of listed customers received an offer; the paper's break-even is 8.5% of contacted households recovered",
+        "conditional_range": [
+          0.11,
+          0.32
+        ],
+        "note": "0.11 is the ITT-relative lower bound; 0.32 assumes the whole effect is concentrated in the 34% offered. 0.30 sits at the upper end of this peer-reviewed range."
+      },
+      {
+        "source": "Ultra Mobile / Exacaster (2019) customer-retention case study",
+        "design": "vendor case study, high-risk prepaid subscribers",
+        "reported": "churn 68% -> 50% (-18 pp, ~26.5% conditional)",
+        "conditional_range": [
+          0.265,
+          0.265
+        ],
+        "note": "Not peer-reviewed; the closest vendor anchor to 0.30."
+      },
+      {
+        "source": "Verizon Business Group / The Drum (2023)",
+        "design": "vendor case study, inbound save desk",
+        "reported": "33% offer acceptance",
+        "conditional_range": [
+          0.33,
+          0.33
+        ],
+        "note": "Inbound cancellation context; acceptance, not incremental retention."
+      },
+      {
+        "source": "Arbo.ai regional-telecom churn case study",
+        "design": "vendor case study, proactive predictive retention",
+        "reported": "retention accept 12% -> 38.4%",
+        "conditional_range": [
+          0.384,
+          0.384
+        ],
+        "note": "Acceptance rate, vendor-reported."
+      },
+      {
+        "source": "Simon-Kucher Global Telecom Study 2026 (35 markets, 18,000 consumers)",
+        "design": "consumer survey, stated preference",
+        "reported": "47% of at-risk customers would stay for a lower price; 39% for additional services; 34% for loyalty; 4% base churn-risk reduction",
+        "conditional_range": [
+          0.47,
+          0.47
+        ],
+        "note": "Stated preference, not causal; upper bound."
+      },
+      {
+        "source": "Ascarza, Iyengar & Schleicher (2015), Journal of Marketing Research",
+        "doi": "10.1509/jmr.13.0483",
+        "design": "randomized field experiment, 65,000 wireless customers",
+        "reported": "plan recommendation increased churn 6.4% -> 10.0%",
+        "conditional_range": null,
+        "note": "Cautionary: a badly targeted retention campaign can backfire."
+      },
+      {
+        "source": "Ascarza (2018), Journal of Marketing Research, 'Retention Futility'",
+        "doi": "10.1509/jmr.16.0163",
+        "design": "two field experiments",
+        "reported": "high-risk targeting is often ineffective; target response heterogeneity",
+        "conditional_range": null,
+        "note": "0.30 is an average conditional value; per-customer heterogeneity is large."
+      }
+    ]
+  },
   "coefficients": [
     {
       "feature": "num__is_m2m",
@@ -601,5 +719,5 @@
       "Mailed check": 0.1911
     }
   },
-  "elapsed_s": 34.3
+  "elapsed_s": 34.0
 }

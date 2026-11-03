@@ -38,7 +38,7 @@ Three tracks answer this brief and live side by side; their numbers are not inte
 - Model selection is by 5-fold **train-CV** AUC (HGB 0.837 > RF 0.826); the holdout never selects anything. Seven hard acceptance gates at the end (holdout == sample.json 300 IDs and disjoint from train; no NaNs; calibration improves Brier; beats Jev AUC and balanced accuracy on the common IDs; profit@tuned > profit@0.5; profit@tuned > intervene-all). All PASS on 2026-09-28.
 - Results (fixed 300/297): ROC-AUC 0.863/0.862, accuracy @0.5 0.807/0.805, balanced 0.681 (Jev 0.807/0.771/0.662). Isotonic buys Brier 0.1378→0.1325 and ECE 0.0885→0.0634 at a real cost of 0.007 AUC (0.8696→0.863). CV-tuned threshold **0.0505** (Elkan 0.0385); holdout profit +$7,140 @tuned (216 offers, recall 0.99) vs −$23,580 @0.5, +$5,400 intervene-all, −$48,000 intervene-none; prefit-on-holdout control 0.1437 → $7,650 (overfit by construction).
 - Importance (permutation, neg log loss): `Contract` 0.124 > `tenure` 0.082 > `MonthlyCharges` 0.035 > `InternetService` 0.028 > `OnlineSecurity` 0.016 > `TechSupport` 0.013. Service-subscription story: month-to-month 42.7% churn vs 2.8% two-year; fiber 41.9% vs DSL 19.0% / no internet 7.4%; no OnlineSecurity or TechSupport roughly triples churn.
-- Cost matrix: offer $30, churn $600, p_save 0.3. Scenario sweep (13 scenarios) keeps the optimal threshold in [0.0077, 0.1923] (always ≪0.5), profit −$3.9k…+$21.1k; the program needs p_save ≳0.15 to pay.
+- Cost matrix: offer $30, churn $600, p_save 0.3 (**conditional** save rate among offered at-risk customers, not the ITT effect — evidence in `report/save_rate_evidence.md`). Scenario sweep (13 scenarios) keeps the optimal threshold in [0.0077, 0.1923] (always ≪0.5), profit −$3.9k…+$21.1k; the program needs p_save ≳0.15 to pay.
 - Flags: `--smoke` (HGB-only), `--impute {zero,mean,drop}`, `--offer-cost/--churn-value/--p-save`, `--out-dir`. Artifacts → `churn_model_artifacts/`.
 - `make_report_figures.py` regenerates `report/figures/` (8 PNG + 11 mathtext equation SVGs; `svg.fonttype=path`, so PDF conversion needs no fonts/JS). `report/paper.html` → `report/paper.pdf` (English, 15 pp., 8 figures, 7 tables, 11 equations). `report/slides.html` and `make_presentation.py` → `report/presentation.pptx` are twins and both hold the **10-minute cut, 15 slides** (no part dividers; title, 10 content slides, references, Q&A; needs python-pptx; equations re-rendered as transparent PNGs). Paper PDF via headless Edge `--headless=new --no-pdf-header-footer --print-to-pdf`.
 
@@ -68,6 +68,12 @@ Three tracks answer this brief and live side by side; their numbers are not inte
 - Track A’s cost matrix is per-decision and flat ($30/$600/0.3); Track B’s is customer-level CLV with a decaying save curve. Their dollar totals are not comparable.
 - Track C’s matrix is a different flat pair ($100/$500, K = 0.1667) and its total is **expected** cost, not realised profit — comparable in shape to Track A, never in magnitude.
 - The fixed 300-ID holdout is the only common evaluation set; 297/296 are subsets imposed by Jev and the linear baseline.
+
+## Cost assumptions and save-rate evidence
+- `p_save = 0.30` is the **conditional** save rate among at-risk customers who actually receive an offer, not the ITT campaign effect. Full table and citations: `report/save_rate_evidence.md`.
+- Peer-reviewed anchor: Godinho de Matos, Ferreira & Belo (2018, *Marketing Science* 37(5), DOI 10.1287/mksc.2018.1099) — likely churners 17.2% → 15.3% (−1.9 pp, ~11% relative); 34% of listed customers received an offer; the implied conditional rate is ~0.11 (ITT lower bound) to ~0.32 (effect concentrated in the offered subset). 0.30 is the upper end.
+- Industry anchors: Ultra Mobile/Exacaster (2019) 68% → 50% churn (~0.265 conditional); Verizon 33% offer acceptance; Arbo 38.4% acceptance (vendor-reported; inbound/acceptance context). Simon-Kucher 2026: 47% stated willingness to stay for a lower price (upper bound, not causal).
+- Break-even at $30/$600 is `p_save ≈ 0.145`; unified holdout profit at Elkan: 0.11 → −$1.9k, 0.20 → +$2.9k, 0.26 → +$5.7k, 0.30 → +$7.5k. Quote the 0.11/0.26 sensitivity, never 0.30 alone.
 
 ## Accuracy ceiling — do not re-litigate
 Full-population accuracy ≥0.90 is **not attainable honestly** on this dataset:
