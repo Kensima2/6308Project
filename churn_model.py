@@ -27,7 +27,7 @@ the zero-shot Jev baseline.
 Usage:
   python churn_model.py             # full run (~3-5 min)
   python churn_model.py --smoke     # HGB-only sanity run (~30 s)
-  python churn_model.py --impute mean --offer-cost 50 --churn-value 1000
+  python churn_model.py --impute zero --offer-cost 50 --churn-value 1000
 """
 from __future__ import annotations
 
@@ -202,8 +202,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--smoke", action="store_true", help="HGB-only quick sanity run")
-    ap.add_argument("--impute", choices=td.IMPUTE_RULES, default="zero",
-                    help="TotalCharges imputation rule (default: zero, see telco_data)")
+    ap.add_argument("--impute", choices=td.IMPUTE_RULES, default="mean",
+                    help="TotalCharges imputation rule (default: mean, see telco_data)")
     ap.add_argument("--offer-cost", type=float, default=OFFER_COST)
     ap.add_argument("--churn-value", type=float, default=CHURN_VALUE)
     ap.add_argument("--p-save", type=float, default=P_SAVE)

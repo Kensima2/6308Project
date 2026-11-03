@@ -9,10 +9,9 @@ single, reproducible input.
 Cleaning decisions (all reported in the stats dict):
   * `TotalCharges` is text in the raw file with 11 blanks, every one of them a
     `tenure == 0` customer who has not been billed yet. Coerce to numeric and
-    impute 0 by default: `TotalCharges ~= tenure * MonthlyCharges`, so a
-    brand-new account has no charges history. `impute="monthly"` (one month of
-    charges) and `impute="mean"` are kept as sensitivity options; the shipped
-    pipeline uses zero.
+    impute the mean of the billed training rows by default (the IBM tutorial
+    convention); `impute="zero"` and `impute="monthly"` are kept as
+    sensitivity options.
   * `SeniorCitizen` stays 0/1; it is the only categorical-looking column that is
     already numeric.
   * 18 groups of customers (42 rows) share an identical feature vector but
@@ -47,14 +46,15 @@ def load_raw(path: Path | str = RAW_CSV) -> pd.DataFrame:
     return pd.read_csv(path)
 
 
-IMPUTE_RULES = ("zero", "monthly", "mean")
+IMPUTE_RULES = ("mean", "zero", "monthly")
 
 
-def clean(df: pd.DataFrame, impute: str = "zero") -> tuple[pd.DataFrame, dict]:
+def clean(df: pd.DataFrame, impute: str = "mean") -> tuple[pd.DataFrame, dict]:
     """Return (cleaned frame, cleaning stats). Input frame is not modified.
 
-    `impute` is the TotalCharges rule for the 11 blank rows: "zero" (shipped),
-    "monthly" (first invoice = one month of charges) or "mean".
+    `impute` is the TotalCharges rule for the 11 blank rows: "mean" (shipped;
+    the mean of the billed training rows), "zero", or "monthly" (first invoice
+    = one month of charges).
     """
     if impute not in IMPUTE_RULES:
         raise ValueError(f"impute must be one of {IMPUTE_RULES}, got {impute!r}")
@@ -70,7 +70,9 @@ def clean(df: pd.DataFrame, impute: str = "zero") -> tuple[pd.DataFrame, dict]:
     if impute == "monthly":
         out.loc[blanks, "TotalCharges"] = out.loc[blanks, "MonthlyCharges"]
     elif impute == "mean":
-        out.loc[blanks, "TotalCharges"] = out.loc[~blanks, "TotalCharges"].mean()
+        reference = _impute_mean_reference(out, blanks)
+        out.loc[blanks, "TotalCharges"] = reference
+        stats["totalcharges_impute_reference"] = round(reference, 4)
     else:  # zero
         out.loc[blanks, "TotalCharges"] = 0.0
 
@@ -111,6 +113,23 @@ def conflicting_duplicate_ids(df: pd.DataFrame) -> list[str]:
 def holdout_ids(path: Path | str = SAMPLE_JSON) -> list[str]:
     """The 300 seed-42 IDs the Jev baseline was scored on."""
     return json.loads(Path(path).read_text(encoding="utf-8"))["customer_ids"]
+
+
+def _impute_mean_reference(df: pd.DataFrame, blanks: pd.Series) -> float:
+    """Mean TotalCharges of the billed training rows.
+
+    The 300-row holdout is fixed and known, so the reference excludes it: the
+    shipped imputation never reads an evaluation row. Frames that do not
+    contain the holdout fall back to their own billed rows.
+    """
+    try:
+        in_holdout = df[ID].isin(holdout_ids())
+    except (FileNotFoundError, KeyError):
+        in_holdout = pd.Series(False, index=df.index)
+    train_billed = ~in_holdout & ~blanks
+    if not train_billed.any():
+        train_billed = ~blanks
+    return float(df.loc[train_billed, "TotalCharges"].mean())
 
 
 def holdout_mask(df: pd.DataFrame) -> pd.Series:
@@ -174,8 +193,8 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(CLEAN_CSV), help="cleaned CSV destination")
-    parser.add_argument("--impute", choices=IMPUTE_RULES, default="zero",
-                        help="TotalCharges imputation rule (default: zero)")
+    parser.add_argument("--impute", choices=IMPUTE_RULES, default="mean",
+                        help="TotalCharges imputation rule (default: mean)")
     args = parser.parse_args()
 
     raw = load_raw()
