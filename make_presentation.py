@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build report/presentation.pptx (16:9, defense structure) from the paper.
+"""Build report/presentation.pptx, the 10-minute cut of the defense deck.
 
-Mirrors report/slides.html: 23 slides in four numbered parts: title,
-outline, Part I-IV with section divider slides, content slides, references,
-and a Q&A closer. Reuses the figure PNGs in report/figures/; equations are
-re-rendered as transparent PNGs with matplotlib mathtext (python-pptx cannot
-embed SVG).
+Mirrors report/slides.html: 15 slides, no section dividers. Title, then the
+argument in one pass (problem, approach, data, method, results, limits),
+then references and Q&A. Reuses the figure PNGs in report/figures/;
+equations are re-rendered as transparent PNGs with matplotlib mathtext
+(python-pptx cannot embed SVG).
 
 Usage: python make_presentation.py   (needs: pip install python-pptx)
 """
@@ -45,10 +45,10 @@ BROWN = RGBColor(0x5A, 0x4A, 0x2F)
 SW, SH = Inches(13.333), Inches(7.5)
 MX = 0.62
 
-PARTS = {1: "Part I · Introduction",
-         2: "Part II · Data & Method",
-         3: "Part III · Experiments & Results",
-         4: "Part IV · Discussion & Conclusion"}
+PARTS = {1: "Introduction",
+         2: "Data & Method",
+         3: "Results",
+         4: "Discussion"}
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = SW, SH
@@ -91,8 +91,10 @@ def text(s, x, y, w, h, runs, size=18, color=INK, bold=False,
 
 
 def header(s, part, topic, title, title_size=29):
-    kick = PARTS[part] + (" · " + topic if topic else "")
-    text(s, MX, 0.34, SW.inches - 2 * MX, 0.32, kick.upper(), size=12.5,
+    kick = PARTS[part].upper()
+    if topic:
+        kick += "  ·  " + topic.upper()
+    text(s, MX, 0.34, SW.inches - 2 * MX, 0.32, kick, size=12.5,
          color=BRICK, bold=True)
     text(s, MX, 0.66, SW.inches - 2 * MX, 0.85, title, size=title_size,
          color=NAVY, bold=True)
@@ -213,32 +215,6 @@ def warn_box(s, x, y, w, h, txt, size=13):
          color=BROWN)
 
 
-def divider(numeral, part, title, items):
-    s = new_slide(NAVY)
-    text(s, 0.8, 2.2, 3.4, 2.8, numeral, size=130, color=GOLD, bold=True,
-         align=PP_ALIGN.CENTER)
-    text(s, 4.6, 2.0, 7.9, 0.35, f"PART {numeral} OF IV", size=13,
-         color=STEEL, bold=True)
-    text(s, 4.6, 2.4, 7.9, 0.9, title, size=38, color=WHITE, bold=True)
-    box = s.shapes.add_textbox(Inches(4.6), Inches(3.5), Inches(7.9),
-                               Inches(2.4))
-    tf = box.text_frame
-    tf.word_wrap = True
-    first = True
-    for it in items:
-        p = tf.paragraphs[0] if first else tf.add_paragraph()
-        first = False
-        p.space_after = Pt(8)
-        r = p.add_run()
-        r.text = "\u2014  " + it
-        r.font.size = Pt(17)
-        r.font.name = "Calibri"
-        r.font.color.rgb = SKY
-    text(s, 4.6, 6.3, 7.9, 0.35, PARTS[part].upper(), size=12, color=GOLD,
-         bold=True)
-    return s
-
-
 TMPDIR = None
 
 
@@ -290,315 +266,230 @@ def build():
              "Cost-Sensitive Churn Prediction and Retention Thresholding",
              size=38, color=WHITE, bold=True)
         text(s, 1.0, 3.6, 11.3, 0.5,
-             "Combining the official IBM tutorial with scikit-learn's "
-             "cost-sensitive decision layer", size=19, color=SKY)
+             "What a churn model is worth once retention offers cost money",
+             size=19, color=SKY)
         text(s, 1.0, 4.45, 11.3, 0.4,
-             "Kensima2   ·   September 2026", size=16, color=STEEL)
+             "Kensima2   ·   November 2026", size=16, color=STEEL)
 
-        # 2 · Outline
-        s = new_slide()
-        text(s, MX, 0.34, SW.inches - 2 * MX, 0.32, "OUTLINE", size=12.5,
-             color=BRICK, bold=True)
-        text(s, MX, 0.66, SW.inches - 2 * MX, 0.85,
-             "Structure of this defense", size=29, color=NAVY, bold=True)
-        agenda = [
-            ("I", "Introduction",
-             "Why accuracy is the wrong objective · approach: two public "
-             "tutorials combined · contributions"),
-            ("II", "Data & Method",
-             "IBM Telco data & cleaning · exploratory analysis · pipeline · "
-             "gain matrix & threshold theory · imbalance handling & "
-             "calibration · threshold selection"),
-            ("III", "Experiments & Results",
-             "Discrimination vs the zero-shot LLM baseline · business "
-             "operating points · profit analysis · feature importance · "
-             "sensitivity"),
-            ("IV", "Discussion & Conclusion",
-             "Limitations · takeaways · references · Q&A"),
-        ]
-        y = 1.85
-        line = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(MX), Inches(y),
-                                  Inches(SW.inches - 2 * MX), Inches(0.022))
-        line.fill.solid()
-        line.fill.fore_color.rgb = NAVY
-        line.line.fill.background()
-        line.shadow.inherit = False
-        for numeral, t, d in agenda:
-            text(s, MX + 0.1, y + 0.16, 0.9, 0.7, numeral, size=32,
-                 color=BRICK, bold=True)
-            text(s, MX + 1.15, y + 0.14, 10.9, 0.45, t, size=22, color=NAVY,
-                 bold=True)
-            text(s, MX + 1.15, y + 0.62, 10.9, 0.6, d, size=14, color=GRAY)
-            y += 1.22
-            line = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(MX),
-                                      Inches(y), Inches(SW.inches - 2 * MX),
-                                      Inches(0.022))
-            line.fill.solid()
-            line.fill.fore_color.rgb = NAVY
-            line.line.fill.background()
-            line.shadow.inherit = False
-        footer(s, 1)
-
-        # 3 · Divider I
-        divider("I", 1, "Introduction", [
-            "The problem: accuracy is the wrong objective",
-            "Approach: two public tutorials, one pipeline",
-            "Contributions",
-        ])
-
-        # 4 · Problem
+        # 2 · Problem
         s = new_slide()
         header(s, 1, "", "Accuracy is the wrong objective")
         bullets(s, [
-            (0, "26.5% churn rate: ",
-             "a majority-class classifier is 73.5% accurate and saves nobody."),
-            (0, "Asymmetric economics: ",
-             "a wasted retention offer costs $30; losing a customer costs ~$600."),
-            (0, "The default 0.5 cutoff ignores both costs; ",
-             "the operating point has to come from the cost matrix."),
-            (0, "The project has four requirements: ",
-             "handle imbalance, calibrate probabilities, interpret service "
-             "subscriptions, and choose a business threshold."),
-        ], MX, 1.75, 6.6, 4.9, size=18)
+            (0, "26.5% of the 7,043 customers churn. ",
+             "A majority-class classifier scores 73.5% and saves nobody."),
+            (0, "The two errors cost different amounts: ",
+             "a wasted offer is $30, a lost customer about $600."),
+            (0, "A 0.5 cutoff treats them as equal. ",
+             "The operating point should come from the cost matrix."),
+            (0, "Four requirements: ",
+             "handle the imbalance, calibrate the probabilities, explain "
+             "the service signal, and choose the threshold from a business "
+             "cost matrix."),
+        ], MX, 1.75, 6.6, 4.9, size=18, gap=12)
         picture(s, "fig1_class_balance.png", 7.6, 1.9, 5.1, 4.0,
-                caption="1,869 churners / 7,043 customers")
+                caption="1,869 churners out of 7,043 customers")
         footer(s, 1)
 
-        # 5 · Approach & contributions
+        # 3 · Approach
         s = new_slide()
-        header(s, 1, "", "Approach: two public tutorials, one pipeline")
+        header(s, 1, "", "Two tutorials, one pipeline")
         b1 = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(MX),
-                                Inches(1.75), Inches(5.9), Inches(2.35))
+                                Inches(1.7), Inches(5.9), Inches(2.05))
         b1.fill.solid()
         b1.fill.fore_color.rgb = PANEL
         b1.line.fill.background()
         b1.shadow.inherit = False
-        text(s, MX + 0.22, 1.95, 5.5, 0.6,
+        text(s, MX + 0.22, 1.86, 5.5, 0.6,
              [("IBM telco-customer-churn-on-icp4d: ", {"bold": True}),
               ("data handling", {"color": BRICK, "bold": True})], size=15.5,
              color=NAVY)
-        text(s, MX + 0.22, 2.45, 5.5, 1.6,
-             "Identifier removal, type coercion, imputation, a train/test "
-             "split, and a random-forest baseline. We make two changes: zero "
-             "imputation instead of the column mean, and tenure restored "
-             "(the assembler omitted it).", size=13.5, color=GRAY)
+        text(s, MX + 0.22, 2.32, 5.5, 1.3,
+             "Drop the identifier, coerce TotalCharges, impute the blanks, "
+             "hold out a test set, fit a random forest. We changed two "
+             "things: impute 0 instead of the column mean, and put tenure "
+             "back, which their assembler had dropped.", size=13.5,
+             color=GRAY)
         b2 = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(MX),
-                                Inches(4.35), Inches(5.9), Inches(2.15))
+                                Inches(3.95), Inches(5.9), Inches(1.75))
         b2.fill.solid()
         b2.fill.fore_color.rgb = PANEL
         b2.line.fill.background()
         b2.shadow.inherit = False
-        text(s, MX + 0.22, 4.55, 5.5, 0.6,
+        text(s, MX + 0.22, 4.11, 5.5, 0.6,
              [("scikit-learn cost-sensitive example: ", {"bold": True}),
               ("decision layer", {"color": BRICK, "bold": True})], size=15.5,
              color=NAVY)
-        text(s, MX + 0.22, 5.05, 5.5, 1.4,
-             "A gain-matrix scorer, cross-validated threshold tuning, and the Elkan "
-             "(2001) closed form. We adapt it from German Credit to churn with a "
-             "retention-offer cost matrix.", size=13.5, color=GRAY)
+        text(s, MX + 0.22, 4.57, 5.5, 1.0,
+             "A gain-matrix scorer, cross-validated threshold tuning, and "
+             "Elkan's closed form, moved from German Credit to a retention "
+             "offer.", size=13.5, color=GRAY)
+        b3 = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(MX),
+                                Inches(5.85), Inches(5.9), Inches(1.2))
+        b3.fill.solid()
+        b3.fill.fore_color.rgb = PANEL
+        b3.line.fill.background()
+        b3.shadow.inherit = False
+        strip = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(MX),
+                                   Inches(5.85), Inches(5.9), Inches(0.05))
+        strip.fill.solid()
+        strip.fill.fore_color.rgb = BRICK
+        strip.line.fill.background()
+        strip.shadow.inherit = False
+        text(s, MX + 0.22, 6.0, 5.5, 0.3, "What is ours", size=14,
+             color=NAVY, bold=True)
+        text(s, MX + 0.22, 6.31, 5.5, 0.68,
+             "The tutorials give us the cleaning rules and the threshold "
+             "machinery. The churn cost matrix, the 13-scenario sweep, and "
+             "reading the holdout once are choices this project makes.",
+             size=11.5, color=GRAY)
         bullets(s, [
-            (0, "Evaluation: ",
-             "every model-development decision is made on training CV; the fixed "
-             "holdout is read once."),
-            (0, "Policy baselines: ",
-             "no intervention, intervention for everyone, and the "
-             "default 0.5 cutoff."),
-            (0, "Calibration and theory agree: ",
-             "Elkan closed form lands 0.012 from the CV-tuned threshold."),
-            (0, "Scenario library: ",
-             "13 cost scenarios instead of a single point estimate."),
-        ], 6.95, 1.85, 5.75, 4.8, size=15.5, gap=11)
+            (0, "Model choice is 5-fold training CV: ",
+             "HGB 0.837 against RF 0.826. The holdout chooses nothing."),
+            (0, "Baselines: ",
+             "no offers, offers to everyone, and the default 0.5."),
+            (0, "Elkan lands 0.012 from the CV-tuned threshold. ",
+             "That agreement is the calibration check."),
+            (0, "13 cost scenarios ",
+             "instead of one point estimate."),
+        ], 6.95, 1.8, 5.75, 4.9, size=16, gap=14)
         footer(s, 1)
 
-        # 6 · Divider II
-        divider("II", 2, "Data & Method", [
-            "Data, cleaning rules, and exploratory analysis",
-            "Pipeline and the evaluation protocol",
-            "Gain matrix and the threshold rule",
-            "Class weighting, calibration, threshold selection",
-        ])
-
-        # 7 · Data
+        # 4 · Data
         s = new_slide()
         header(s, 2, "", "IBM Telco: 7,043 customers, 19 features")
         bullets(s, [
-            (0, "Cleaning (IBM tutorial, two fixes)", ""),
-            (1, "customerID dropped; TotalCharges coerced. The 11 blanks "
-                "all have tenure = 0.", ""),
-            (1, "We impute 0 instead of the tutorial's column mean, because 0 is consistent with "
-                "TotalCharges \u2248 tenure \u00d7 MonthlyCharges.", ""),
-            (1, "tenure is kept. The tutorial's assembler omitted "
-                "it; it is our second-most-important feature.", ""),
-            (0, "Fixed holdout: ", "300 IDs (seed 42), shared with the "
-             "zero-shot LLM baseline; 297 are scored in common. Training pool: 6,743."),
-            (0, "The imputation choice barely matters: ", "mean and drop re-runs give holdout "
-             "AUC 0.865 and 0.864, against 0.863."),
-        ], MX, 1.7, 6.2, 5.1, size=16, gap=7)
+            (0, "customerID is dropped. ",
+             "TotalCharges is coerced to numbers; the 11 blanks all sit on "
+             "tenure = 0."),
+            (0, "Filled with 0, not the column mean. ",
+             "A customer on tenure = 0 has not been billed yet, and "
+             "TotalCharges \u2248 tenure \u00d7 MonthlyCharges."),
+            (0, "tenure is kept. ",
+             "The official tutorial's assembler omitted it; it is our "
+             "second-strongest feature."),
+            (0, "Holdout: ",
+             "300 IDs at seed 42, shared with the LLM baseline. 297 are "
+             "scored by both, and 6,743 rows train."),
+            (0, "The fill rule barely matters: ",
+             "mean and drop re-runs give holdout AUC 0.865 and 0.864 "
+             "against 0.863."),
+        ], MX, 1.7, 6.2, 5.1, size=16, gap=8)
         picture(s, "fig3_numeric.png", 7.15, 1.75, 5.55, 4.6,
-                caption="Numeric distributions + TotalCharges redundancy "
-                        "(11 imputed rows at origin)")
+                caption="Numeric distributions, and the TotalCharges "
+                        "redundancy (11 imputed rows at the origin)")
         footer(s, 2)
 
-        # 8 · EDA
+        # 5 · EDA
         s = new_slide()
         header(s, 2, "exploratory analysis",
-               "Service subscriptions carry the churn signal")
-        picture(s, "fig2_churn_by_service.png", 1.35, 1.55, 10.6, 3.5)
+               "Service subscriptions hold most of the signal")
+        picture(s, "fig2_churn_by_service.png", 1.35, 1.5, 10.6, 3.6)
         panel(s, 0.75, 5.35, 3.8, 1.35, "42.7% vs 2.8%",
-              "Month-to-month vs two-year contracts",
+              "Month-to-month against two-year contracts",
               num_color=BRICK, accent=BRICK)
         panel(s, 4.75, 5.35, 3.8, 1.35, "41.9%",
               "Fiber-optic customers; DSL 19.0%, no internet 7.4%",
               num_color=BRICK, accent=BRICK)
-        panel(s, 8.75, 5.35, 3.8, 1.35, "\u2248 3\u00d7",
-              "Customers without OnlineSecurity or TechSupport")
+        panel(s, 8.75, 5.35, 3.8, 1.5, "\u2248 3\u00d7",
+              "Churn without OnlineSecurity is 41.8% against 14.6% with it; "
+              "TechSupport 41.6% against 15.2%", lab_size=10.5)
         footer(s, 2)
 
-        # 9 · Pipeline
-        s = new_slide()
-        header(s, 2, "", "Pipeline and evaluation protocol")
-        steps = [
-            ("Data", "Drop ID, coerce and impute "
-             "TotalCharges, keep tenure (IBM tutorial)"),
-            ("Models", "HGB (sklearn example) and Random Forest (IBM), both "
-             "class_weight='balanced'"),
-            ("Calibration", "isotonic CalibratedClassifierCV, 5-fold"),
-            ("Threshold", "TunedThresholdClassifierCV on business gain, "
-             "training CV only"),
-            ("Evaluation", "fixed 300-ID holdout, read once"),
-        ]
-        bw, gap = 2.28, 0.28
-        x = MX
-        for i, (t, d) in enumerate(steps):
-            b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x),
-                                   Inches(1.75), Inches(bw), Inches(1.5))
-            b.fill.solid()
-            b.fill.fore_color.rgb = PANEL
-            b.line.fill.background()
-            b.shadow.inherit = False
-            strip = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x),
-                                       Inches(1.75), Inches(bw), Inches(0.05))
-            strip.fill.solid()
-            strip.fill.fore_color.rgb = NAVY
-            strip.line.fill.background()
-            strip.shadow.inherit = False
-            text(s, x + 0.1, 1.9, bw - 0.2, 0.35, t, size=14.5, color=NAVY,
-                 bold=True)
-            text(s, x + 0.1, 2.26, bw - 0.2, 0.95, d, size=11, color=GRAY)
-            if i < 4:
-                a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x + bw),
-                                       Inches(2.34), Inches(gap), Inches(0.32))
-                a.fill.solid()
-                a.fill.fore_color.rgb = BRICK
-                a.line.fill.background()
-                a.shadow.inherit = False
-            x += bw + gap
-        bullets(s, [
-            (0, "Model selection by 5-fold CV on the training pool ",
-             "(HGB 0.837 > RF 0.826); the holdout never selects anything."),
-            (0, "Threshold likewise chosen on training data only; ",
-             "the Elkan closed form is kept as an analytical cross-check."),
-            (0, "Every number in Part III ",
-             "comes from the single holdout pass."),
-        ], MX, 3.65, SW.inches - 2 * MX, 3.1, size=17)
-        footer(s, 2)
-
-        # 10 · Gain matrix
+        # 6 · Gain matrix
         s = new_slide()
         header(s, 2, "threshold theory", "The gain matrix sets the rule")
         add_table(s, [
             ["", "no offer", "offer"],
             ["stays", "$0", "\u2212$30"],
             ["churns", "\u2212$600", "+$150"],
-        ], MX, 1.85, 5.6, col_w=[1.3, 1, 1], font=17, row_h=0.52,
+        ], MX, 1.8, 5.6, col_w=[1.3, 1, 1], font=17, row_h=0.52,
             colors={(1, 2): BRICK, (2, 1): BRICK, (2, 2): GREEN},
             first_col_left=True)
-        text(s, MX, 3.55, 5.8, 0.8,
-             "offer cost c = $30 · customer value v = $600 · save "
-             "probability p\u209b = 0.3   (hypothetical; we sweep "
-             "13 scenarios in Part III)", size=12.5, color=GRAY)
-        warn_box(s, MX, 4.35, 5.8, 1.05,
-                 "Offering is individually profitable on a true churner only "
-                 "if p\u209b > c/v = 0.05.", size=13.5)
-        eq(s, EQ_DECISION, 6.8, 1.8, 5.9, 1.0, fs=22)
-        eq(s, EQ_ELKAN, 6.8, 3.05, 5.9, 1.05, fs=30)
+        text(s, MX, 3.5, 5.8, 0.9,
+             "Offer cost c = $30, customer value v = $600, save probability "
+             "p_s = 0.3. These are hypothetical; the results slide sweeps 13 "
+             "scenarios.", size=12.5, color=GRAY)
+        warn_box(s, MX, 4.5, 5.8, 1.1,
+                 "An offer only pays on a true churner when p_s > c/v = 0.05.",
+                 size=13.5)
+        eq(s, EQ_DECISION, 6.8, 1.75, 5.9, 1.0, fs=22)
+        eq(s, EQ_ELKAN, 6.8, 3.0, 5.9, 1.05, fs=30)
         bullets(s, [
-            (0, "Threshold rule on the calibrated probability: ",
-             "intervene when the expected gain from offering is at least the gain from not offering."),
-            (0, "Closed form (Elkan): t* = 0.0385. ",
-             "It is valid only for calibrated probabilities, so calibration "
-             "comes first."),
-        ], 6.8, 4.35, 5.9, 2.4, size=15, gap=8)
+            (0, "With the matrix in place, ",
+             "the decision reduces to a threshold on the churn probability."),
+            (0, "Elkan's closed form gives t* = 0.0385, ",
+             "and it holds only for calibrated probabilities, which is why "
+             "calibration comes first."),
+            (0, "With these numbers the rule offers retention above 3.85% ",
+             "churn risk, not above 50%."),
+        ], 6.8, 4.35, 5.9, 2.4, size=15, gap=10)
         footer(s, 2)
 
-        # 11 · Imbalance + calibration
+        # 7 · Imbalance and calibration
         s = new_slide()
-        header(s, 2, "requirements 1 & 2", "Handle imbalance, then calibrate")
-        eq(s, EQ_WEIGHT, MX, 1.7, 5.6, 0.75, fs=26)
+        header(s, 2, "requirements 1 and 2",
+               "Handle imbalance, then calibrate")
+        eq(s, EQ_WEIGHT, MX, 1.68, 5.6, 0.7, fs=24)
         bullets(s, [
-            (0, "Class weighting ",
-             "(uncalibrated HGB @ 0.5): churn recall 0.45 \u2192 0.74, "
-             "balanced accuracy 0.684 \u2192 0.769, F1 0.537 \u2192 0.645; "
-             "the cost is one accuracy point."),
-        ], MX, 2.6, 5.6, 1.3, size=15, gap=6)
-        eq(s, EQ_ISOTONIC, MX, 4.0, 5.6, 0.8, fs=22)
+            (0, "Class weighting, uncalibrated HGB at 0.5: ",
+             "recall 0.45 \u2192 0.74, balanced accuracy 0.684 \u2192 0.769, "
+             "F1 0.537 \u2192 0.645. Accuracy gives up one point."),
+        ], MX, 2.5, 5.6, 1.5, size=14, gap=6)
+        eq(s, EQ_ISOTONIC, MX, 3.95, 5.6, 0.75, fs=22)
         bullets(s, [
-            (0, "Isotonic calibration ",
-             "(5-fold, out-of-fold): Brier 0.138 \u2192 0.133, ECE 0.089 "
-             "\u2192 0.063."),
-            (0, "The gain is small, and it comes at a cost: ",
-             "the isotonic step function costs 0.007 AUC (0.870 \u2192 "
-             "0.863). The payoff is a valid threshold interpretation, not a better Brier "
-             "score."),
-        ], MX, 4.9, 5.6, 1.9, size=15, gap=6)
+            (0, "Isotonic calibration, 5-fold out of fold: ",
+             "Brier 0.138 \u2192 0.133, ECE 0.089 \u2192 0.063."),
+            (0, "It costs 0.007 AUC (0.870 \u2192 0.863). ",
+             "What it buys is a probability that means what it says, which "
+             "is what the threshold needs."),
+        ], MX, 4.85, 5.6, 2.0, size=14, gap=6)
         picture(s, "fig5_calibration.png", 6.7, 1.8, 6.0, 3.4,
-                caption="Reliability on holdout: raw (class-weighted) vs "
-                        "isotonic-calibrated")
+                caption="Reliability on the holdout, before and after "
+                        "calibration")
         footer(s, 2)
 
-        # 12 · Threshold selection
+        # 8 · Threshold selection
         s = new_slide()
         header(s, 2, "requirement 4",
-               "Tuning the threshold on training data only")
-        eq(s, EQ_TUNED, MX, 1.8, 5.9, 1.05, fs=24)
+               "The threshold comes from training data")
+        text(s, MX, 1.6, 5.9, 0.4,
+             "Two routes to the same cut: solve for it, or cross-validate it.",
+             size=15, color=GRAY)
+        eq(s, EQ_TUNED, MX, 2.05, 5.9, 1.0, fs=24)
         bullets(s, [
             (0, "TunedThresholdClassifierCV: ",
-             "5-fold stratified CV over the training pool, maximizing "
-             "business profit; refit at the best threshold."),
-            (0, "We report it next to the Elkan closed form; ",
-             "a large gap between them suggests miscalibration."),
-        ], MX, 3.1, 5.9, 3.0, size=16, gap=9)
+             "5-fold CV over the training pool, maximising profit, then "
+             "refit at the best cut."),
+            (0, "It sits next to Elkan's closed form; ",
+             "a wide gap would mean the scores are miscalibrated, so their "
+             "agreement is the evidence that calibration worked."),
+            (0, "The cut is fixed before the holdout is touched, ",
+             "so the profit it earns there is an out-of-sample number."),
+        ], MX, 3.25, 5.9, 3.4, size=15, gap=10)
         add_table(s, [
             ["Threshold source", "Value"],
             ["CV-tuned (deployed)", "0.0505"],
             ["Elkan closed form", "0.0385"],
             ["Default", "0.500"],
             ["Prefit on holdout (wrong)", "0.1437"],
-        ], 7.0, 1.85, 5.7, col_w=[2.2, 1], font=15, row_h=0.5,
+        ], 7.0, 1.6, 5.7, col_w=[2.2, 1], font=15, row_h=0.5,
             bold_cells={(1, 0), (1, 1)},
             first_col_left=True)
-        warn_box(s, 7.0, 4.55, 5.7, 1.9,
-                 "Negative control: tuning on the evaluation set lands far "
-                 "from both training-derived values and posts the highest "
-                 "in-sample profit ($7,650) by exploiting holdout noise. "
-                 "It has no claim to transfer. This demonstrates the scikit-learn example's "
-                 "warning.", size=13)
+        warn_box(s, 7.0, 4.3, 5.7, 2.1,
+                 "Negative control: fitting the threshold on the holdout "
+                 "gives 0.1437 and $7,650 in sample, the highest profit in "
+                 "this deck. It comes from holdout noise, not from a better "
+                 "rule, and none of it should transfer.", size=13)
         footer(s, 2)
 
-        # 13 · Divider III
-        divider("III", 3, "Experiments & Results", [
-            "Discrimination vs the zero-shot LLM baseline",
-            "Business operating points and profit analysis",
-            "Feature importance: what drives churn",
-            "Sensitivity to the cost assumptions",
-        ])
-
-        # 14 · Discrimination
+        # 9 · LLM comparison
         s = new_slide()
         header(s, 3, "discrimination",
-               "The trained model beats the zero-shot LLM judge")
-        picture(s, "fig4_roc.png", MX, 1.75, 5.3, 4.4,
-                caption="297 common holdout IDs")
+               "The calibrated model against a zero-shot LLM judge")
+        picture(s, "fig4_roc.png", MX, 1.75, 5.3, 4.3,
+                caption="297 common holdout IDs. Jev is the zero-shot LLM "
+                        "baseline: one rubric'd yes/no question per customer, "
+                        "no training data.")
         add_table(s, [
             ["@ 0.5", "HGB calibrated", "Jev LLM"],
             ["ROC-AUC", "0.862", "0.807"],
@@ -610,23 +501,21 @@ def build():
         ], 6.35, 1.75, 6.3, col_w=[1.6, 1.15, 1], font=14.5, row_h=0.44,
             bold_cells={(1, 1), (2, 1), (3, 1), (4, 1), (6, 1)},
             first_col_left=True)
-        text(s, 6.35, 5.15, 6.3, 1.3,
-             "The recall exception is one customer out of 80 churners (0.0125), which is "
-             "noise. LLM scores are underconfident (its F1 peaks at "
-             "threshold 0.25); calibration is what makes 0.5 mean "
-             "\u201c50% risk\u201d.", size=13, color=GRAY)
+        text(s, 6.35, 5.15, 6.3, 1.4,
+             "The recall gap is one customer out of 80. Jev's scores are "
+             "underconfident, with F1 peaking at 0.25, so 0.5 does not mean "
+             "50% risk for it.", size=13, color=GRAY)
         footer(s, 3)
 
-        # 15 · Operating points
+        # 10 · Operating points
         s = new_slide()
-        header(s, 3, "business",
-               "The cost matrix moves the threshold from 0.5 to 0.0505")
+        header(s, 3, "business", "What the threshold is worth")
         add_table(s, [
             ["Policy", "Threshold", "Offers", "TP", "FP", "FN", "Recall",
              "Profit"],
-            ["intervene-none", "—", "0", "0", "0", "80", "0.00",
+            ["intervene-none", "n/a", "0", "0", "0", "80", "0.00",
              "\u2212$48,000"],
-            ["intervene-all", "—", "300", "80", "220", "0", "1.00",
+            ["intervene-all", "n/a", "300", "80", "220", "0", "1.00",
              "+$5,400"],
             ["default cutoff", "0.500", "44", "33", "11", "47", "0.41",
              "\u2212$23,580"],
@@ -636,112 +525,70 @@ def build():
              "0.99", "+$7,140"],
             ["prefit on holdout (wrong)", "0.1437", "173", "78", "95", "2",
              "0.98", "(+$7,650)"],
-        ], MX, 1.75, SW.inches - 2 * MX,
+        ], MX, 1.7, SW.inches - 2 * MX,
             col_w=[2.0, 1.05, 0.8, 0.6, 0.6, 0.6, 0.85, 1.3], font=14,
-            row_h=0.45,
+            row_h=0.42,
             bold_cells={(5, c) for c in range(8)},
             colors={(1, 7): BRICK, (3, 7): BRICK, (5, 7): GREEN},
             first_col_left=True)
-        panel(s, MX, 5.15, 3.85, 1.45, "+$7,140",
+        panel(s, MX, 4.95, 3.85, 1.35, "+$7,140",
               "CV-tuned: 216 offers, 79 of 80 churners caught",
               num_color=GREEN, accent=GREEN)
-        panel(s, 4.75, 5.15, 3.85, 1.45, "\u2212$23,580",
+        panel(s, 4.75, 4.95, 3.85, 1.35, "\u2212$23,580",
               "the default 0.5 cutoff",
               num_color=BRICK, accent=BRICK)
-        panel(s, 8.9, 5.15, 3.8, 1.45, "+$1,740",
-              "targeting vs blanket offers: 83 fewer wasted offers and one "
-              "missed churner")
+        panel(s, 8.9, 4.95, 3.8, 1.35, "+$1,740",
+              "over blanket offers, with 84 fewer offers and one missed "
+              "churner")
+        text(s, MX, 6.45, SW.inches - 2 * MX, 0.5,
+             "Cuts anywhere from 0.04 to 0.15 earn $6.6k to $7.7k on this "
+             "holdout. Quote the plateau, not the third decimal.",
+             size=13, color=GRAY)
         footer(s, 3)
 
-        # 16 · Profit curve
+        # 11 · Importance
         s = new_slide()
-        header(s, 3, "business", "Profit vs threshold: a broad, low optimum")
-        picture(s, "fig7_profit.png", MX, 1.75, 7.6, 4.9)
-        bullets(s, [
-            (0, "The plateau matters: ",
-             "any threshold in [0.03, 0.15] earns $6,800–$7,650. The "
-             "region transfers, not the third decimal."),
-            (0, "Elkan \u2248 CV-tuned ",
-             "(0.0385 vs 0.0505): the closed form works because the scores "
-             "are calibrated."),
-            (0, "Accuracy at the optimum is 0.54. ",
-             "The cost matrix, not "
-             "accuracy, picks the operating point."),
-        ], 8.6, 1.9, 4.1, 4.8, size=15.5, gap=10)
-        footer(s, 3)
-
-        # 17 · Importance
-        s = new_slide()
-        header(s, 3, "interpretation", "What drives churn, per the model")
+        header(s, 3, "interpretation", "What drives churn")
         picture(s, "fig6_importance.png", MX, 1.75, 6.4, 4.9)
         bullets(s, [
-            (0, "Contract (0.124) > tenure (0.082) > MonthlyCharges (0.035)",
-             " > InternetService (0.028) > OnlineSecurity (0.016) > "
-             "TechSupport (0.013)."),
-            (0, "The EDA service story survives adjustment: ",
-             "contract type, fiber service, and missing security / "
-             "tech-support add-ons carry distinct signal."),
-            (0, "TotalCharges ranks low (0.009), ",
-             "because it is redundant with tenure \u00d7 MonthlyCharges."),
-            (0, "tenure is second, a fact the official IBM tutorial could not "
-             "see", ", because its assembler omitted the column."),
-        ], 7.4, 1.9, 5.25, 4.8, size=15.5, gap=10)
+            (0, "Contract 0.124 > tenure 0.082 > MonthlyCharges 0.035 ",
+             "> InternetService 0.028 > OnlineSecurity 0.016 > "
+             "TechSupport 0.013."),
+            (0, "The EDA story survives adjustment: ",
+             "contract type, fiber, and missing security or support add-ons "
+             "each carry their own signal."),
+            (0, "TotalCharges ranks low at 0.009 ",
+             "because tenure \u00d7 MonthlyCharges already carries it."),
+            (0, "tenure comes second, ",
+             "which the official tutorial could not see: its assembler had "
+             "dropped the column."),
+        ], 7.4, 1.9, 5.25, 4.8, size=15.5, gap=11)
         footer(s, 3)
 
-        # 18 · Sensitivity
+        # 12 · Sensitivity and limits
         s = new_slide()
-        header(s, 3, "sensitivity",
-               "Cost assumptions: stable direction, sensitive size")
-        picture(s, "fig8_sensitivity.png", MX, 1.7, 7.9, 4.95)
+        header(s, 4, "sensitivity and limits",
+               "What the answer depends on")
+        picture(s, "fig8_sensitivity.png", MX, 1.7, 7.3, 4.95)
         bullets(s, [
-            (0, "13-scenario library: ",
-             "offer cost $10–50, churn value $200–1000, save probability "
-             "0.1–0.5."),
-            (0, "The direction is stable: ",
-             "the optimal threshold is always in [0.008, 0.192], far below 0.5 in "
-             "every scenario."),
-            (0, "The magnitude is not: ",
-             "profit spans \u2212$3,910 to +$21,090."),
-            (0, "p\u209b matters: ",
-             "the program breaks even only if the offer retains ~15% of targeted "
-             "churners (0.1 \u2192 \u2212$2,490; 0.5 \u2192 +$16,050). Only "
-             "a pilot can measure it."),
-        ], 8.9, 1.85, 3.85, 4.9, size=14.5, gap=8)
-        footer(s, 3)
-
-        # 19 · Divider IV
-        divider("IV", 4, "Discussion & Conclusion", [
-            "Limitations",
-            "Takeaways",
-            "References · Q&A",
-        ])
-
-        # 20 · Limitations
-        s = new_slide()
-        header(s, 4, "", "Limitations")
-        bullets(s, [
-            (0, "The uniform cost matrix limits the method. ",
-             "Real churn loss varies with tenure and monthly charges. With "
-             "per-customer values the optimum is a customer-specific "
-             "threshold, an interval rather than a point."),
-            (0, "Calibration helps, at a cost: ",
-             "the AUC drops by 0.007 for threshold validity. Uncalibrated scores "
-             "with a \u201ctuned\u201d threshold mix "
-             "miscalibration into the operating point."),
-            (0, "The save probability is not measured, ",
-             "so the conclusions are conditional: if a $30 offer retains "
-             "\u227315% of targeted churners, targeted intervention earns "
-             "~$24 per customer."),
-            (0, "The holdout has 300 customers. ",
-             "Differences of a few hundred dollars are within noise; the "
-             "~$30,000 gap between default and optimal is not."),
-            (0, "The model predicts churn, not uplift. ",
-             "It scores who looks like past churners; offer effects enter "
-             "only through the assumed p\u209b."),
-        ], MX, 1.8, SW.inches - 2 * MX, 5.0, size=17.5, gap=13)
+            (0, "13 scenarios: ",
+             "offer $10 to $50, customer value $200 to $1000, save "
+             "probability 0.1 to 0.5."),
+            (0, "The cut barely moves: ",
+             "Elkan's threshold stays inside [0.008, 0.192] in every "
+             "scenario, far below 0.5."),
+            (0, "The profit does: ",
+             "\u2212$3,910 to +$21,090. At p_s = 0.1 it is \u2212$2,490, at "
+             "p_s = 0.5 it is +$16,050, and break-even sits near 0.15. Only a "
+             "pilot can measure p_s."),
+            (0, "Three limits: ",
+             "a uniform customer value, where real loss tracks tenure and "
+             "charges; 300 holdout rows, where a few hundred dollars is "
+             "noise; and a churn model, not an uplift model."),
+        ], 8.1, 1.8, 4.65, 4.9, size=13.5, gap=9)
         footer(s, 4)
 
-        # 21 · Takeaways
+        # 13 · Takeaways
         s = new_slide(NAVY)
         text(s, MX, 0.75, SW.inches - 2 * MX, 0.35, "CONCLUSION", size=14,
              color=GOLD, bold=True)
@@ -749,43 +596,48 @@ def build():
              "The classifier produces calibrated probabilities; the threshold "
              "is a business decision", size=30, color=WHITE, bold=True)
         panel(s, MX, 2.75, 3.9, 1.75, "0.862 vs 0.807",
-              "ROC-AUC, trained pipeline vs zero-shot LLM (297 common IDs)",
+              "ROC-AUC, trained pipeline against the zero-shot LLM on 297 "
+              "common IDs",
               bg=NAVY2, accent=GOLD, num_color=WHITE, lab_color=SKY,
               num_size=27)
         panel(s, 4.95, 2.75, 3.9, 1.75, "\u2212$23.6k \u2192 +$7.1k",
-              "holdout profit, default 0.5 \u2192 cost-optimal 0.0505; "
-              "beats intervene-all by $1,740",
+              "holdout profit, default 0.5 to the cost-optimal 0.0505; "
+              "$1,740 above blanket offers",
               bg=NAVY2, accent=GOLD, num_color=WHITE, lab_color=SKY,
               num_size=24)
         panel(s, 9.0, 2.75, 3.7, 1.75, "0.012 apart",
-              "Elkan closed form vs CV-tuned threshold: the payoff of "
-              "calibration",
+              "Elkan's closed form and the CV-tuned threshold, which is what "
+              "calibration buys",
               bg=NAVY2, accent=GOLD, num_color=WHITE, lab_color=SKY,
               num_size=27)
-        text(s, MX, 4.95, SW.inches - 2 * MX, 0.9,
-             "A model can be 54% accurate and still be the profit-maximizing "
-             "deployment. Tune the threshold on training data, not on "
-             "the evaluation set.", size=18, color=SKY)
+        text(s, MX, 4.95, SW.inches - 2 * MX, 1.1,
+             "At its operating point the model is 54% accurate. Accuracy is "
+             "not what the threshold is for, and the threshold is tuned on "
+             "training data, never on the evaluation set.", size=18, color=SKY)
 
-        # 22 · References
+        # 14 · References
         s = new_slide()
         header(s, 4, "", "References")
         refs_left = [
             "[1]  blastchar. Telco Customer Churn. Kaggle dataset.",
-            "[2]  IBM. Predict Customer Churn ... on IBM Cloud Pak for Data. "
+            "[2]  IBM. Predict Customer Churn using Watson Machine Learning "
+            "and Jupyter Notebooks on IBM Cloud Pak for Data. "
             "github.com/IBM/telco-customer-churn-on-icp4d",
-            "[3]  scikit-learn. Post-tuning the decision threshold for "
-            "cost-sensitive learning (example); Tuning the decision "
-            "threshold (User Guide §3.3).",
+            "[3]  scikit-learn developers. Post-tuning the decision threshold "
+            "for cost-sensitive learning (example); Tuning the decision "
+            "threshold for class prediction, User Guide \u00a73.3.",
             "[4]  C. Elkan. The Foundations of Cost-Sensitive Learning. "
-            "IJCAI 2001.",
-            "[5]  J. Platt. Probabilistic Outputs for SVMs. 1999.",
-            "[6]  B. Zadrozny, C. Elkan. Transforming Classifier Scores ... "
-            "KDD 2002.",
+            "IJCAI 2001, 973-978.",
+            "[5]  J. Platt. Probabilistic Outputs for Support Vector Machines "
+            "and Comparisons to Regularized Likelihood Methods. In Advances "
+            "in Large Margin Classifiers, MIT Press, 1999.",
+            "[6]  B. Zadrozny, C. Elkan. Transforming Classifier Scores into "
+            "Accurate Multiclass Probability Estimates. KDD 2002.",
         ]
         refs_right = [
             "[7]  L. Breiman. Random Forests. Machine Learning 45(1), 2001.",
-            "[8]  G. Ke et al. LightGBM. NeurIPS 2017.",
+            "[8]  G. Ke et al. LightGBM: A Highly Efficient Gradient Boosting "
+            "Decision Tree. NeurIPS 2017.",
             "[9]  F. Pedregosa et al. Scikit-learn: Machine Learning in "
             "Python. JMLR 12, 2011.",
             "[10]  A. Niculescu-Mizil, R. Caruana. Predicting Good "
@@ -793,33 +645,22 @@ def build():
             "[11]  R. E. Barlow et al. Statistical Inference under Order "
             "Restrictions. Wiley, 1972.",
         ]
-        box = s.shapes.add_textbox(Inches(MX), Inches(1.8), Inches(5.95),
-                                   Inches(4.9))
-        tf = box.text_frame
-        tf.word_wrap = True
-        for i, rtxt in enumerate(refs_left):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            p.space_after = Pt(11)
-            r = p.add_run()
-            r.text = rtxt
-            r.font.size = Pt(13)
-            r.font.name = "Calibri"
-            r.font.color.rgb = INK
-        box = s.shapes.add_textbox(Inches(6.85), Inches(1.8), Inches(5.85),
-                                   Inches(4.9))
-        tf = box.text_frame
-        tf.word_wrap = True
-        for i, rtxt in enumerate(refs_right):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            p.space_after = Pt(11)
-            r = p.add_run()
-            r.text = rtxt
-            r.font.size = Pt(13)
-            r.font.name = "Calibri"
-            r.font.color.rgb = INK
+        for x, refs in ((MX, refs_left), (6.85, refs_right)):
+            box = s.shapes.add_textbox(Inches(x), Inches(1.8), Inches(5.9),
+                                       Inches(4.9))
+            tf = box.text_frame
+            tf.word_wrap = True
+            for i, rtxt in enumerate(refs):
+                p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+                p.space_after = Pt(12)
+                r = p.add_run()
+                r.text = rtxt
+                r.font.size = Pt(13)
+                r.font.name = "Calibri"
+                r.font.color.rgb = INK
         footer(s, 4)
 
-        # 23 · Q&A
+        # 15 · Q&A
         s = new_slide(NAVY)
         text(s, 1.0, 2.3, 11.33, 0.4, "THANK YOU", size=15, color=GOLD,
              bold=True, align=PP_ALIGN.CENTER)
@@ -827,8 +668,8 @@ def build():
              color=WHITE, bold=True, align=PP_ALIGN.CENTER)
         text(s, 1.0, 4.3, 11.33, 0.6,
              "Paper: report/paper.pdf   ·   Pipeline: churn_model.py   ·   "
-             "Reproducible from end to end (seed 42, ~3 min)", size=16,
-             color=SKY, align=PP_ALIGN.CENTER)
+             "Rebuilds from the raw CSV in about 3 minutes, seed 42",
+             size=16, color=SKY, align=PP_ALIGN.CENTER)
 
         prs.save(OUT)
     print(f"wrote {OUT} with {PAGE} slides")

@@ -57,8 +57,8 @@ holdout customers, against the Jev zero-shot baseline.
 | `churn_model_artifacts/` | `metrics.json`, `predictions.csv`, `feature_importance.csv`, and four plots (`calibration.png`, `profit_vs_threshold.png`, `perm_importance.png`, `roc_vs_jev.png`). |
 | `make_report_figures.py` | Regenerates `report/figures/` (8 PNG figures + 11 mathtext equation SVGs) from the artifacts. |
 | `report/paper.html` → `report/paper.pdf` | Academic paper (English, 15 pp., 8 figures, 7 tables, 11 numbered equations). |
-| `report/slides.html` | 23-slide HTML defense deck (16:9, keyboard/click navigation, prints one slide per page). |
-| `make_presentation.py` → `report/presentation.pptx` | PowerPoint mirror of the deck; equations re-rendered as transparent mathtext PNGs. |
+| `report/slides.html` | 15-slide HTML defense deck, the 10-minute cut (16:9, keyboard/click navigation, prints one slide per page). |
+| `make_presentation.py` → `report/presentation.pptx` | PowerPoint twin of the 15-slide deck; equations re-rendered as transparent mathtext PNGs. |
 
 ### Track B — extended modeling
 
