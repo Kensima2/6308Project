@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Cost-Sensitive Churn Prediction and Per-Individual Retention Decisioning on the IBM Telco Dataset</title>
+<title>Cost-Sensitive Churn Prediction and Retention Targeting on the IBM Telco Dataset</title>
 <script>
 window.MathJax = {
   tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] },
@@ -64,904 +64,714 @@ window.MathJax = {
 <body>
 
 <header class="titleblock">
-  <h1>Cost-Sensitive Churn Prediction and Per-Individual Retention Decisioning<br>on the IBM Telco Customer Churn Dataset</h1>
-  <div class="meta">Project 9 &middot; Kensima2 &middot; 25 September 2026 &middot; revised 2 November 2026</div>
+  <h1>Cost-Sensitive Churn Prediction and Retention Targeting<br>on the IBM Telco Dataset</h1>
+  <div class="meta">Project 9 &middot; Kensima2 &middot; 3 November 2026</div>
 </header>
 
 <div class="abstract">
   <span class="label">Abstract.</span>
-  This report studies a churn-management pipeline on the IBM Telco dataset
-  (7,043 customers, 26.5% churn). It combines a probability model, a
-  survival-based retention cost model, and a per-customer decision layer. The
-  classifier is a class-weighted elastic-net logistic regression trained with
-  a CUDA implementation and Platt-calibrated out of fold; it reaches 0.8243
-  accuracy and 0.8751 ROC-AUC on the shared 296-row comparison set (a subset
-  of the fixed 300-customer holdout; the full holdout gives 0.8233 / 0.8772),
-  against a zero-shot LLM baseline at 0.7703 / 0.8071 on the same 296 rows. An
-  accuracy-ceiling analysis shows that quoting 0.90 requires an abstention
-  caveat (0.9048 at 70% coverage), because 18 feature-identical customer
-  groups carry conflicting labels. The cost layer turns calibrated
-  probabilities into intervene/skip decisions using Kaplan&ndash;Meier
-  remaining tenure \(R\), a per-customer rescue value
-  \(c_{\mathrm{save}}=\gamma m R\), an assumed risk-decaying save-rate
-  surface \(s(d,h,p)=S_{\mathrm{ref}}\,g_d(d)\,g_h(h)\,(1-p)^{\kappa}\), and
-  the exact expected-loss inequality
-  \((1-p)c_{\mathrm{offer}}+p[s\,c_{\mathrm{offer}}+(1-s)(c_{\mathrm{save}}+F)]&lt;p\,c_{\mathrm{save}}\).
-  The final model scores all 7,043 customers: out-of-fold probabilities for
-  training rows, never-trained scores for label-conflict rows, and published
-  holdout scores for the rest. It also recommends an offer depth and duration
-  \((d^*,h^*)\) per person. On a 6,705-customer out-of-fold evaluation, the
-  per-customer rule beats an in-sample-tuned single threshold by about \$20.5k
-  on the exact evaluation grid (bootstrap 95% CI \$7.3k&ndash;\$29.4k;
-  positive in 1,999 of 2,000 resamples), even though the rule has no tunable
-  threshold. A \(\kappa{=}0\) ablation attributes roughly half of that edge to
-  per-customer cost structure and half to the assumed response curve.
-  Skipping calibration on the class-weighted model costs about \$250k (11%)
-  through level-sensitive decision rules. At portfolio level, the joint rule
-  cuts expected retention-period losses from \$2.27M (do nothing) to \$2.03M.
-  All response-curve quantities are conditional on stated beliefs and
-  reported as libraries rather than optima: the Telco data has no treatment
-  arm, so saveability cannot be learned from it. Only a randomised offer
-  experiment can identify it.
+  We study a single, reproducible churn-management pipeline on the IBM Telco
+  dataset (7,043 customers, 26.5% churn): a calibrated probability model, a
+  service-subscription interpretation, and one decision threshold derived from
+  a business cost matrix. All model selection, calibration and threshold
+  tuning happen on 6,705 out-of-fold (OOF) rows; the fixed 300-customer
+  holdout is scored exactly once. Three model families are compared on the
+  same folds. A class-weighted elastic-net logistic regression on 64 encoded
+  engineered features wins (OOF ROC-AUC 0.8480, balanced accuracy 0.7686,
+  accuracy at the accuracy-optimal threshold 0.8100), ahead of gradient
+  boosting (0.8375) and a random forest (0.8276). An imbalance ablation shows
+  that class weighting and SMOTE leave ranking unchanged (AUC 0.8485, 0.8480,
+  0.8482) and only shift the probability scale; Platt scaling removes the
+  shift exactly (log-loss 0.4859&nbsp;&rarr;&nbsp;0.4126, Brier
+  0.1623&nbsp;&rarr;&nbsp;0.1337, ECE 0.1480&nbsp;&rarr;&nbsp;0.0128). With a
+  \$30 offer, \$600 churn value and a conditional save rate of 0.30, the
+  cost-derived threshold is 0.038, versus Elkan&rsquo;s 0.0385. On the 300-row
+  holdout the policy earns \$7,500 (230 offers, recall 1.00), against
+  &minus;\$19,050 at the default 0.5, \$5,400 for intervening on everyone and
+  &minus;\$48,000 for doing nothing. Against the zero-shot Jev baseline on the
+  297 common IDs, ROC-AUC is 0.8762 versus 0.8071 (paired-bootstrap
+  &Delta;AUC +0.0682, 95% CI +0.0303 to +0.1055). The main caveat is the save
+  rate: 0.30 is a conditional rate among customers who actually receive an
+  offer, not an ITT campaign effect. The closest peer-reviewed telecom field
+  experiment implies roughly 0.11&ndash;0.32 under its 34% offer rate, and
+  industry case studies sit at 0.26&ndash;0.38. The break-even is 0.145, so the
+  program is profitable at 0.26&ndash;0.30 but roughly break-even-to-negative
+  at the ITT lower bound of 0.11. We report both anchors rather than the 0.30
+  point alone.
 </div>
 <div class="kw"><span class="lab">Keywords.</span> churn prediction; class imbalance;
-probability calibration; cost-sensitive learning; survival analysis; uplift modelling;
-decision theory; reproducibility.</div>
+probability calibration; cost-sensitive learning; retention targeting;
+reproducible research.</div>
 
 <h2>1&nbsp;&nbsp;Introduction</h2>
 
-<p><b>1.1&nbsp;&nbsp;Problem and requirements.</b>
-The business problem is to decide, for each customer, whether a retention
-intervention is worth its cost, not to predict churn for its own sake. The
-project has four requirements: handle the ~1:3.8 class imbalance explicitly;
-calibrate predicted probabilities before any downstream use; interpret how
-service subscriptions drive churn; and choose the operating threshold from a
-business cost matrix (the cost of an unnecessary retention offer against the
-cost of losing a churner), never from a default 0.5. The final model goes
-further than a threshold: it makes a per-customer expected-loss comparison.</p>
+<h3>1.1&nbsp;&nbsp;Problem and requirements</h3>
+<p>The business problem is not to predict churn for its own sake, but to
+decide, for each customer, whether a retention intervention is worth its cost.
+The project brief imposes four requirements: handle the mild class imbalance
+(26.5% positive) explicitly; calibrate predicted probabilities before using
+them downstream; interpret how service subscriptions drive churn; and choose
+the operating threshold from a business cost matrix&mdash;the cost of an
+unnecessary retention offer against the cost of losing a churner&mdash;never
+from a default 0.5.</p>
 
-<p><b>Scope.</b> This report covers the extended modelling track. The
-repository's companion course deliverable is the tutorial-based pipeline
-documented in <code>report/paper.pdf</code>. The two tracks share the dataset
-and the fixed 300-customer holdout, but they use different
-<code>TotalCharges</code> imputation policies and decision rules, so their
-numbers are not directly comparable.</p>
+<p>A fifth issue is specific to this dataset: it contains no treatment arm.
+The probability that an offer actually saves a would-be churner cannot be
+estimated from observed data, because no customer was randomised to an offer.
+That parameter, \(p_{\mathrm{save}}\), is therefore an assumption. We make it
+explicit, anchor it to external evidence, and report the sensitivity rather
+than hiding it inside a single point estimate.</p>
 
-<p><b>1.2&nbsp;&nbsp;Contributions.</b></p>
-<ol>
-  <li><b>A calibrated model.</b> A class-weighted elastic-net
-  logistic regression (64 encoded features, CUDA-batched training, Platt
-  calibration fitted out-of-fold) scoring <b>0.8243</b> accuracy / <b>0.8751</b>
-  ROC-AUC on the 296-row comparison protocol, beating a zero-shot LLM
-  baseline (0.7703 / 0.8071) and a pinned scikit-learn reference (0.7939 / 0.8596)
-  on every metric (Table&nbsp;3).</li>
-  <li><b>An accuracy-ceiling analysis.</b> Full-population accuracy of 0.90 or
-  more is not attainable on this dataset (label noise; a boosted tree scores
-  <i>below</i> logistic regression on identical folds). We give an
-  abstention-based protocol for quoting 0.90 (Section&nbsp;3.4).</li>
-  <li><b>A survival-based per-customer cost layer.</b> Kaplan&ndash;Meier
-  remaining tenure stratified by contract yields a rescue value
-  \(c_{\mathrm{save}}\) per customer. The decision rule is the exact
-  expected-loss inequality, which under a risk-decaying save rate becomes an
-  <i>interval</i> of profitable intervention, not a threshold
-  (Section&nbsp;4).</li>
-  <li><b>A depth-and-duration response surface.</b> We diagnose and fix two
-  optimiser degeneracies by making every lever enter the response surface.
-  The joint optimum has a verified split \(\lambda d^*=\mu h^*\) and a
-  personal dose \(d^*h^*\) (Section&nbsp;5).</li>
-  <li><b>A per-customer decision model for the full book.</b> All 7,043
-  customers receive a probability (out-of-fold where training labels exist),
-  a save rate, expected losses, an intervene decision, and a belief-conditional
-  \((d^*,h^*)\) recommendation. The model is evaluated at a scale (n = 6,705)
-  the cost layer never had, with bootstrap confidence intervals and a belief
-  ablation (Section&nbsp;6).</li>
-  <li><b>Checks on assumptions and implementation.</b> Every join between
-  pipeline stages is checked by a bit-exact assertion. Every assumed quantity
-  is listed against every measured one, and response-surface conclusions are
-  stated as libraries over beliefs rather than as optima (Section&nbsp;7).</li>
-</ol>
+<h3>1.2&nbsp;&nbsp;What this report delivers</h3>
+<p>One pipeline, one evaluation protocol, one holdout evaluation:</p>
+<ul>
+  <li><b>Model.</b> Three families on identical OOF folds; the elastic-net
+  logistic regression wins on ranking and balanced accuracy.</li>
+  <li><b>Imbalance.</b> A three-arm ablation (untreated, class-weighted,
+  SMOTE) showing that the treatment is a reparameterisation of the probability
+  scale, not a ranking improvement.</li>
+  <li><b>Calibration.</b> Cross-fitted Platt scaling, compared with isotonic;
+  the shipped model is class-weighted and Platt-calibrated.</li>
+  <li><b>Decision.</b> A flat \$30/\$600 cost matrix, an OOF cost curve, a
+  frozen threshold of 0.038, and a one-shot holdout evaluation.</li>
+  <li><b>Honesty.</b> The save-rate evidence, the break-even, and the
+  label-noise ceiling are stated as limitations, not buried.</li>
+</ul>
 
-<p><b>1.3&nbsp;&nbsp;Evaluation protocols and reproducibility.</b>
-A fixed holdout of 300 customers (seed 42) is reserved before any training and
-scored exactly once by every trained model. Because one baseline (a zero-shot
-LLM) failed on 3 calls and another (the pinned linear reference) drops the 11
-rows with blank <code>TotalCharges</code>, three overlapping protocols appear
-in results and every number in this report names its basis (Table&nbsp;1).
-All artefacts (predictions, metrics, per-customer tables, figures) are
-committed. The pipeline re-runs with one command per stage
-(Appendix&nbsp;A), and every cross-stage equality is checked by a hard
-assertion (Appendix&nbsp;B).</p>
+<h3>1.3&nbsp;&nbsp;Provenance</h3>
+<p>The pipeline reuses three earlier lines of work: an IBM-tutorial-based
+cleaning and cost-sensitive pipeline, an extended modeling track with the
+engineered feature set and the OOF protocol, and a traditional scikit-learn
+track with the three-arm imbalance ablation and the calibration comparison.
+Those are inputs to this report, not parallel deliverables. Every number in
+the tables below is generated by the unified scripts and stored in
+<code>artifacts/</code>.</p>
+
+<h2>2&nbsp;&nbsp;Data and evaluation protocol</h2>
+
+<h3>2.1&nbsp;&nbsp;Dataset</h3>
+<p>The IBM Telco Customer Churn dataset has 7,043 rows and 21 columns, one row
+per customer. The target is <code>Churn</code> (1,869 Yes, 5,174 No,
+26.5% positive). <code>customerID</code> is a unique identifier and is never a
+feature. Fifteen columns are strings, four are numeric, and
+<code>SeniorCitizen</code> is already 0/1. <code>TotalCharges</code> arrives as
+text with 11 blanks, all of them customers with <code>tenure = 0</code>.</p>
 
 <table class="tbl">
-<caption><span class="lab">Table 1:</span> The three evaluation protocols. Every
-reported number in this report states which protocol it is on.</caption>
-<tr><th>Protocol</th><th class="n">n</th><th>Definition</th><th>Used by</th></tr>
-<tr><td>Full holdout</td><td class="n">300</td><td>Fixed sample, seed 42 (<code>sample.json</code>)</td><td>Tuned model, decision model</td></tr>
-<tr><td>Jev-scored subset</td><td class="n">297</td><td>300 minus 3 LLM API failures</td><td>LLM baseline, cost layer head-to-head</td></tr>
-<tr><td>Shared comparison set</td><td class="n">296</td><td>297 minus <code>2520-SGTTA</code> (blank <code>TotalCharges</code>)</td><td>Model-comparison table</td></tr>
-<tr><td>Out-of-fold (OOF)</td><td class="n">6,705</td><td>5-fold CV on training rows (38 label-conflict rows excluded from folds)</td><td>Tuning, calibration choice, decision-layer E1</td></tr>
+<caption><span class="lab">Table 1.</span> Dataset and evaluation protocol.</caption>
+<tr><th>Item</th><th class="n">Value</th></tr>
+<tr><td>Rows &times; columns</td><td class="n">7,043 &times; 21</td></tr>
+<tr><td>Churn (Yes / No)</td><td class="n">1,869 / 5,174 (26.5%)</td></tr>
+<tr><td>Fixed holdout (seed 42)</td><td class="n">300</td></tr>
+<tr><td>Training pool</td><td class="n">6,743</td></tr>
+<tr><td>Training-side label-conflict rows dropped</td><td class="n">38</td></tr>
+<tr><td>OOF evaluation rows</td><td class="n">6,705</td></tr>
+<tr><td>TotalCharges blanks (all tenure = 0)</td><td class="n">11</td></tr>
+<tr><td>Imputation reference (billed training rows)</td><td class="n">\$2,283.0888</td></tr>
+<tr><td>Jev / linear-baseline common subsets</td><td class="n">297 / 296</td></tr>
 </table>
 
-<h2>2&nbsp;&nbsp;Data</h2>
+<h3>2.2&nbsp;&nbsp;Cleaning decisions</h3>
+<p><b>TotalCharges.</b> We impute the mean of the 6,732 billed training rows,
+\$2,283.0888; the fixed holdout is excluded from the reference so the
+imputation never reads an evaluation row. This follows the IBM tutorial&rsquo;s
+mean rule. It deliberately breaks the identity
+\(\mathrm{TotalCharges} \approx \mathrm{tenure}\times\mathrm{MonthlyCharges}\)
+for the 11 new accounts: a customer with zero tenure receives a mid-size
+charges history. All 11 are non-churners, and the one inside the holdout
+(<code>2520-SGTTA</code>) still scores far below every threshold, so the risk
+is at most a wasted \$30 offer. A zero-imputation sensitivity changes the
+tutorial pipeline&rsquo;s holdout AUC from 0.8648 to 0.8630 and its tuned profit
+from \$7,560 to \$7,140; the conclusions do not move.</p>
 
-<p><b>2.1&nbsp;&nbsp;Dataset.</b> The IBM Telco Customer Churn dataset is
-7,043 rows &times; 21 columns, one row per customer, target <code>Churn</code>
-(1,869 Yes / 5,174 No, 26.5% positive). Features fall into three groups:
-demographics (<code>gender</code>, <code>SeniorCitizen</code>, <code>Partner</code>,
-<code>Dependents</code>), account state (<code>tenure</code> in months,
-<code>Contract</code> month-to-month / one-year / two-year,
-<code>PaperlessBilling</code>, <code>PaymentMethod</code>,
-<code>MonthlyCharges</code>, <code>TotalCharges</code>), and nine service
-subscriptions (<code>PhoneService</code>, <code>MultipleLines</code>,
-<code>InternetService</code>, <code>OnlineSecurity</code>,
-<code>OnlineBackup</code>, <code>DeviceProtection</code>,
-<code>TechSupport</code>, <code>StreamingTV</code>,
-<code>StreamingMovies</code>).</p>
+<p><b>Conflicting duplicates.</b> Eighteen groups of customers (42 rows) share
+byte-identical feature vectors but disagree on the label. They are direct
+label-noise evidence. The 38 rows inside the training pool are dropped from
+training only; the four in the holdout stay in the evaluation set, which is
+never filtered. Dropping them from evaluation would silently change the
+protocol.</p>
 
-<p><b>2.2&nbsp;&nbsp;Cleaning.</b> <code>TotalCharges</code> loads as text with
-11 blanks, and all 11 rows have <code>tenure</code> = 0: brand-new customers
-with no invoice yet. The imputation is not a median but an identity: the first
-invoice is exactly one month of service, so blanks are filled with
-<code>MonthlyCharges</code>. All 7,043 rows survive cleaning; the cleaned copy
-is committed so every script reads identical bytes.</p>
+<p><b>Leakage.</b> No leakage channel was found: row order versus churn
+correlates 0.010, the numeric <code>customerID</code> prefix &minus;0.017, and
+the target is never a feature. The model-selection script asserts that the ID
+and target never reach the encoder.</p>
 
-<p><b>2.3&nbsp;&nbsp;Integrity audit.</b> Three properties of the data shape the
-whole project (Table&nbsp;2). First, <i>near-redundancy</i>:
-<code>TotalCharges</code> &asymp; <code>tenure</code> &times;
-<code>MonthlyCharges</code> (a collinear triple), so feature engineering
-exposes only the <i>residual</i>, the <code>charge_gap</code>,
-which is where price-change information actually lives. Second, <i>label
-noise</i>: 18 customer groups (42 rows) share byte-identical feature vectors
-but disagree on <code>Churn</code>; they are dropped from training folds only
-(38 of the 42 are on the training side), never from any evaluation set, and in
-the final decision model they are scored by a model that never trained on them.
-Third, <i>no leakage channel</i>: row order correlates 0.010 with churn, the
-numeric prefix of <code>customerID</code> &minus;0.017, and a hard guard in the
-training script fails loudly if the ID column ever re-enters the feature frame.</p>
+<h3>2.3&nbsp;&nbsp;Evaluation protocol</h3>
+<p>Model selection, the imbalance ablation, calibration and threshold tuning
+all use 5-fold stratified OOF predictions on the 6,705 training rows. The
+fixed 300-row holdout is scored once, after the threshold is frozen. The
+297-row subset is the set the Jev baseline actually scored; 296 removes one
+row with a blank <code>TotalCharges</code> for the linear baseline. No number
+in this report is selected on the holdout.</p>
+
+<h3>2.4&nbsp;&nbsp;Label-noise ceiling</h3>
+<p>The 18 conflicting groups are not a preprocessing nuisance; they bound what
+any model can learn from these features. On the same folds, HGB with native
+categoricals scores 0.8375 OOF AUC, below the 0.8480 of the linear model, which
+points to label noise rather than model capacity. A bare accuracy of 0.90 is
+therefore not attainable honestly on this dataset; any 0.90+ claim needs a
+coverage or subgroup caveat. This report consequently optimises cost, not a
+headline accuracy number.</p>
+
+<h2>3&nbsp;&nbsp;Model selection, imbalance and calibration</h2>
+
+<h3>3.1&nbsp;&nbsp;Three families on one protocol</h3>
+<p>All three candidates see the same rows and the same five folds. Histogram
+gradient boosting (HGB) uses native categorical dtypes; the random forest (RF)
+one-hot encodes the 15 categoricals and passes the numerics through; the
+elastic-net logistic regression (EN-LR) uses the 40-column engineered frame
+(64 columns after one-hot encoding and scaling). Every model uses
+<code>class_weight="balanced"</code>. The EN-LR configuration is
+\(C=0.1\), \(\rho=0.5\), <code>solver="saga"</code>, \(n_{\max}=4000\),
+tolerance \(10^{-12}\).</p>
+
+<p>The elastic-net objective is</p>
+<div class="eqrow"><div class="eq">$$\min_{w,b}\ \frac{1}{n}\sum_{i=1}^{n}
+\ell\!\left(y_i,\sigma(x_i^{\top}w+b)\right)
++\frac{1}{2C}\left[(1-\rho)\lVert w\rVert_2^2+\rho\lVert w\rVert_1\right],$$</div>
+<div class="eqno">(1)</div></div>
+<p>with \(\ell\) the logistic loss and \(\sigma\) the sigmoid. The engineered
+frame adds service counts, contract/internet indicators, charge-gap and
+average-charge features, tenure interactions, and a contract&nbsp;&times;&nbsp;tenure
+band. The label is never read by the feature builder.</p>
 
 <table class="tbl">
-<caption><span class="lab">Table 2:</span> Data-integrity audit and the design
-decision each finding forces.</caption>
-<tr><th>Finding</th><th>Evidence</th><th>Design consequence</th></tr>
-<tr><td><code>TotalCharges</code> text + 11 blanks</td><td>all blanks at <code>tenure</code>&nbsp;=&nbsp;0</td><td>impute with <code>MonthlyCharges</code> (first-invoice identity); keep all rows</td></tr>
-<tr><td><code>TotalCharges</code> &asymp; <code>tenure</code>&times;<code>MonthlyCharges</code></td><td>near-collinear triple</td><td>expose only <code>charge_gap</code>, <code>avg_charge</code>, <code>charge_ratio</code></td></tr>
-<tr><td>18 groups / 42 rows feature-identical, labels conflict</td><td><code>conflicting_duplicate_ids()</code></td><td>drop from training folds only; score by never-trained model in the decision layer</td></tr>
-<tr><td>No leakage channel</td><td>row-order corr 0.010; ID prefix &minus;0.017</td><td>hard leakage guard raising <code>SystemExit</code> on ID/target in features</td></tr>
-<tr><td>Class imbalance 26.5%</td><td>1,869 / 7,043</td><td><code>class_weight="balanced"</code> inside the objective (Eq.&nbsp;1)</td></tr>
+<caption><span class="lab">Table 2.</span> Three-family bake-off on the same 6,705 OOF rows.
+<code>t*</code> is the accuracy-optimal threshold; <code>acc@t*</code> is accuracy there.</caption>
+<tr><th>Model</th><th class="n">ROC-AUC</th><th class="n">acc@0.5</th>
+<th class="n">bal@0.5</th><th class="n">log-loss</th><th class="n">Brier</th>
+<th class="n">ECE</th><th class="n">acc@t*</th></tr>
+<tr><td>HGB</td><td class="n">0.8375</td><td class="n">0.7620</td><td class="n">0.7515</td>
+<td class="n">0.4734</td><td class="n">0.1575</td><td class="n">0.1055</td><td class="n">0.8034</td></tr>
+<tr><td>RF</td><td class="n">0.8276</td><td class="n">0.7808</td><td class="n">0.7351</td>
+<td class="n">0.5013</td><td class="n">0.1519</td><td class="n">0.0815</td><td class="n">0.7916</td></tr>
+<tr><td><b>EN-LR</b></td><td class="n"><b>0.8480</b></td><td class="n">0.7575</td>
+<td class="n"><b>0.7686</b></td><td class="n">0.4859</td><td class="n">0.1623</td>
+<td class="n">0.1480</td><td class="n"><b>0.8100</b></td></tr>
 </table>
 
-<h2>3&nbsp;&nbsp;Churn model</h2>
+<p>EN-LR wins on ROC-AUC, balanced accuracy and accuracy at its own optimal
+threshold. HGB has the best log-loss and ECE, but a 0.0105 lower AUC: its
+ranking is weaker, and the probability advantage is exactly what calibration
+will fix. RF is behind on every ranking metric. The EN-LR result also
+reproduces the earlier extended-track number (0.8104 at its own
+accuracy-optimal threshold); the 0.0004 difference is attributable to the
+mean versus monthly-charges imputation.</p>
 
-<p><b>3.1&nbsp;&nbsp;Baselines.</b> Two baselines bracket the problem. The
-<i>zero-shot LLM baseline</i> ("Jev", a System&nbsp;One decision model,
-<code>jev-1.13-free</code>) answers one rubric'd churn question per customer
-with no access to training data; on its 297 scored customers it reaches
-accuracy 0.771 (majority 0.7306), balanced accuracy 0.6618, ROC-AUC 0.8071,
-F1 0.50. Its probabilities are <i>not</i> calibrated: over-predicting in the
-lowest band (mean predicted 0.118 vs. observed 0.066 in [0, 0.2)), slightly
-under in [0.2, 0.4), over again in [0.4, 0.6), squashed toward the
-middle rather than uniformly biased. The <i>pinned linear reference</i> is
-deliberately the simplest trained model: z-scored numerics, one-hot dummies
-(30 features), a single default scikit-learn <code>LogisticRegression()</code>
-with zero tuning, trained on the 6,733 non-holdout rows of its era.</p>
-
-<p><b>3.2&nbsp;&nbsp;Tuned model.</b> The champion is a logistic regression
-with elastic-net penalty and balanced class weights, fitted by a CUDA
-implementation in which \(K\) configurations (or bootstrap replicates) are
-optimised <i>in one fused tensor program</i>, the property that makes a
-323-configuration sweep a ~4-minute job and tuning affordable. The
-training objective, identical to scikit-learn's up to solver tolerance
-(verified: L2 max&nbsp;|&Delta;coef| 2.4&times;10<sup>&minus;5</sup>; elastic-net
-relative objective gap 6&times;10<sup>&minus;8</sup>), is</p>
-
-<div class="eqrow"><span class="eq">
-$$\min_{w,b}\;\tfrac{1}{2}\,(1-\rho)\,\lVert w\rVert_2^2\;+\;\rho\,\lVert w\rVert_1\;+\;C\sum_{i=1}^{n} s_i\;\operatorname{softplus}\!\big(-\tilde y_i\,(x_i^{\!\top} w+b)\big)$$
-</span><span class="eqno">(1)</span></div>
-
-<p>with \(\tilde y_i\in\{-1,+1\}\), \(s_i=n/(2\,n_{c(y_i)})\) for balanced
-weighting (requirement&nbsp;(i)), and the tuned configuration
-\(C=0.1,\ \rho=0.5\). The design matrix carries all raw columns plus 21
-engineered features, service-count dose (<code>num_services</code>),
-exposure flags (<code>is_m2m</code>, <code>is_two_year</code>,
-<code>is_fiber</code>, <code>is_echeck</code>, <code>autopay</code>,
-<code>no_internet</code>, <code>bundle_support</code>), the charge residual
-(<code>charge_gap</code>, <code>avg_charge</code>, <code>charge_ratio</code>),
-tenure bands and flags, and five interactions (<code>m2m_x_tenure</code>,
-<code>two_year_x_tenure</code>, <code>fiber_x_m2m</code>,
-<code>echeck_x_m2m</code>, <code>monthly_x_services</code>,
-<code>services_per_year</code>, <code>contract_tenure_band</code>), one-hot encoded drop-first and z-scored on training statistics, 64 features
-in total. Fitting is float64 LBFGS (smooth part) / FISTA proximal steps
-(L1 part) on an RTX 4070 Ti SUPER.</p>
-
-<p><b>Calibration (requirement&nbsp;(ii)).</b> Probabilities are calibrated by
-Platt scaling on the logit,</p>
-
-<div class="eqrow"><span class="eq">
-$$z_i=\log\frac{p_i}{1-p_i},\qquad \hat q_i=\sigma\!\big(a\,z_i+b\big),$$
-</span><span class="eqno">(2)</span></div>
-
-<p>with \((a,b)\) fitted by Newton steps on the logistic loss. Two protocol
-details matter. First, the calibration mode is <i>selected</i> out-of-fold:
-raw, sigmoid and isotonic variants are compared by 5-fold <i>cross-fitted</i>
-calibration on the OOF probabilities (each fold's numbers produced by a
-calibrator that never saw that fold), and a mode within 0.002 OOF accuracy of
-the best is treated as tied, with ties going to the lowest log-loss. Otherwise, raw scores win on a flimsy margin and leave an arbitrary threshold
-like 0.715 in production. Second, the <i>production</i> calibrator for the
-holdout is fitted once on all OOF probabilities, then applied to unseen rows.
-Table&nbsp;3 shows the OOF comparison: sigmoid calibration leaves ranking
-(AUC) essentially unchanged but repairs the level (log-loss 0.486 &rarr;
-0.413, Brier 0.162 &rarr; 0.134) and moves the accuracy-optimal threshold
-from 0.715 back to 0.475, the level/rank distinction reappears
-quantitatively in Section&nbsp;6.4.</p>
+<h3>3.2&nbsp;&nbsp;Imbalance ablation</h3>
+<p>On the winning family we compare three arms under the same folds: untreated,
+<code>class_weight="balanced"</code>, and SMOTE at a 0.5 sampling ratio applied
+inside each training fold. The test fold is never resampled. Table 3 is the
+central diagnostic of the report.</p>
 
 <table class="tbl">
-<caption><span class="lab">Table 3:</span> Calibration-mode comparison on
-out-of-fold probabilities (n = 6,705). Accuracy is equal by construction of
-the tie rule; the calibrated level is what downstream rules consume.</caption>
-<tr><th>Variant</th><th class="n">Acc-optimal t</th><th class="n">OOF accuracy</th><th class="n">ROC-AUC</th><th class="n">Log-loss</th><th class="n">Brier</th></tr>
-<tr><td>Raw</td><td class="n">0.715</td><td class="n">0.8104</td><td class="n">0.8480</td><td class="n">0.4860</td><td class="n">0.1623</td></tr>
-<tr><td>Platt (sigmoid), shipped</td><td class="n">0.475</td><td class="n">0.8104</td><td class="n">0.8478</td><td class="n">0.4126</td><td class="n">0.1337</td></tr>
-<tr><td>Isotonic</td><td class="n">0.500</td><td class="n">0.8104</td><td class="n">0.8446</td><td class="n">0.4174</td><td class="n">0.1341</td></tr>
+<caption><span class="lab">Table 3.</span> Class-imbalance ablation on EN-LR. Ranking is
+unchanged; the treatment only moves the probability scale.</caption>
+<tr><th>Arm</th><th class="n">ROC-AUC</th><th class="n">acc@0.5</th>
+<th class="n">bal@0.5</th><th class="n">log-loss</th><th class="n">Brier</th>
+<th class="n">ECE</th><th class="n">acc@t*</th></tr>
+<tr><td>Untreated</td><td class="n">0.8485</td><td class="n"><b>0.8091</b></td>
+<td class="n">0.7194</td><td class="n"><b>0.4119</b></td><td class="n"><b>0.1335</b></td>
+<td class="n"><b>0.0100</b></td><td class="n"><b>0.8104</b></td></tr>
+<tr><td>Balanced</td><td class="n">0.8480</td><td class="n">0.7575</td>
+<td class="n"><b>0.7686</b></td><td class="n">0.4859</td><td class="n">0.1623</td>
+<td class="n">0.1480</td><td class="n">0.8100</td></tr>
+<tr><td>SMOTE (0.5)</td><td class="n">0.8482</td><td class="n">0.8012</td>
+<td class="n">0.7479</td><td class="n">0.4194</td><td class="n">0.1365</td>
+<td class="n">0.0453</td><td class="n">0.8081</td></tr>
 </table>
 
-<p><b>Threshold (requirement&nbsp;(iv), accuracy-side).</b> The classification
-threshold is chosen to maximise OOF accuracy with ties resolved toward 0.5:</p>
+<p>The three AUCs are 0.8485, 0.8480 and 0.8482: the treatment does not change
+the ranking. Balanced weighting pushes probabilities up, so at the default 0.5
+balanced accuracy rises from 0.7194 to 0.7686 while ordinary accuracy falls to
+0.7575 and ECE rises from 0.0100 to 0.1480. SMOTE sits between the two. The
+untreated model is already well calibrated because the logistic intercept
+absorbs the base rate. The practical consequence is that the class-weighting
+debate is a calibration debate, not a ranking debate.</p>
 
-<div class="eqrow"><span class="eq">
-$$t^{*}=\arg\max_{t\in\mathcal{G}}\;\operatorname{Acc}_{\mathrm{OOF}}\big(\hat q>t\big),\qquad \mathcal{G}=\{0.05,0.055,\dots,0.95\},$$
-</span><span class="eqno">(3)</span></div>
-
-<p>giving \(t^{*}=0.475\). No cost model enters the accuracy pipeline on
-purpose; costs live in the decision layer of Sections&nbsp;4&ndash;6, which is
-where requirement&nbsp;(iv) is fully discharged.</p>
-
-<p><b>3.3&nbsp;&nbsp;Results.</b> Table&nbsp;4 compares all three models on the
-shared 296-row protocol; the tuned model wins every metric. On the full
-300-row holdout it scores 0.8233 at t&nbsp;=&nbsp;0.475 (0.8267 at 0.5),
-balanced accuracy 0.7165, ROC-AUC 0.8772, precision 0.765 / recall 0.488 on
-the churn class (confusion 208&nbsp;/&nbsp;12&nbsp;/&nbsp;41&nbsp;/&nbsp;39).
-A 323-configuration sweep (features &times; C &times; penalty mix &times; class
-weights &times; kNN feature &times; bagging) plus a feature-extension pass with
-8 candidate features in 5 groups closed the tuning space: best
-alternatives were 0.8106 (neighbour feature) and 0.8094 (bagged) against the
-shipped 0.8104 OOF, and a gradient-boosted tree with native categoricals
-scored <i>below</i> logistic regression on the same folds, evidence
-that the residual error is label noise, not model capacity.</p>
+<h3>3.3&nbsp;&nbsp;Calibration</h3>
+<p>We compare raw scores, Platt scaling and isotonic regression. Calibration
+is cross-fitted a second time: the OOF rows are split into five folds, the
+calibrator is fitted on four and predicts the held-out one. The calibrator
+therefore never sees the row it scores. The Platt map is</p>
+<div class="eqrow"><div class="eq">$$q=\sigma\!\left(a\,\operatorname{logit}(p)+b\right),$$</div>
+<div class="eqno">(2)</div></div>
+<p>with \(a\) and \(b\) fitted by Newton steps on the OOF scores.</p>
 
 <table class="tbl">
-<caption><span class="lab">Table 4:</span> Model comparison on the shared
-296-row protocol (@ threshold 0.5 for all rows of the table; the tuned model's
-own threshold is 0.475). Majority baseline 0.7297.</caption>
-<tr><th>Model</th><th class="n">Accuracy</th><th class="n">Balanced acc</th><th class="n">ROC-AUC</th><th class="n">F1 (churn)</th></tr>
-<tr><td>Zero-shot LLM (Jev, 297-row numbers recomputed on 296)</td><td class="n">0.7703</td><td class="n">0.6616</td><td class="n">0.8071</td><td class="n">0.5000</td></tr>
-<tr><td>Pinned linear reference (default <code>LogisticRegression</code>)</td><td class="n">0.7939</td><td class="n">0.6856</td><td class="n">0.8596</td><td class="n">0.5414</td></tr>
-<tr><td><b>Tuned elastic-net LR, Platt-calibrated</b></td><td class="n"><b>0.8243</b></td><td class="n"><b>0.7144</b></td><td class="n"><b>0.8751</b></td><td class="n"><b>0.5938</b></td></tr>
+<caption><span class="lab">Table 4.</span> Cross-fitted calibration on the 6,705 OOF rows.
+The shipped row is balanced + Platt.</caption>
+<tr><th>Arm / map</th><th class="n">ROC-AUC</th><th class="n">bal@0.5</th>
+<th class="n">log-loss</th><th class="n">Brier</th><th class="n">ECE</th>
+<th class="n">mean p</th><th class="n">t*</th></tr>
+<tr><td>Untreated / raw</td><td class="n">0.8485</td><td class="n">0.7194</td>
+<td class="n">0.4119</td><td class="n">0.1335</td><td class="n">0.0100</td>
+<td class="n">0.2639</td><td class="n">0.490</td></tr>
+<tr><td>Untreated / sigmoid</td><td class="n">0.8483</td><td class="n">0.7200</td>
+<td class="n">0.4121</td><td class="n">0.1335</td><td class="n">0.0128</td>
+<td class="n">0.2640</td><td class="n">0.490</td></tr>
+<tr><td>Balanced / raw</td><td class="n">0.8480</td><td class="n">0.7686</td>
+<td class="n">0.4859</td><td class="n">0.1623</td><td class="n">0.1480</td>
+<td class="n">0.4120</td><td class="n">0.715</td></tr>
+<tr><td><b>Balanced / sigmoid</b></td><td class="n">0.8478</td><td class="n">0.7190</td>
+<td class="n">0.4126</td><td class="n">0.1337</td><td class="n">0.0128</td>
+<td class="n">0.2640</td><td class="n">0.475</td></tr>
+<tr><td>Balanced / isotonic</td><td class="n">0.8443</td><td class="n">0.7264</td>
+<td class="n">0.4233</td><td class="n">0.1342</td><td class="n">0.0101</td>
+<td class="n">0.2634</td><td class="n">0.475</td></tr>
 </table>
 
-<p><b>3.4&nbsp;&nbsp;The accuracy ceiling.</b>
-Full-population accuracy of 0.90 or more is not attainable on this data: the
-conflicting-duplicate groups are direct label-noise evidence, and a
-higher-capacity boosted tree does not help. A 0.90 figure therefore carries an
-abstention caveat: ranking customers by model confidence, accuracy among the
-most confident 70% is 0.9048 (0.9533 at 50% coverage, 0.9889 at 30%;
-Table&nbsp;5), and within subgroups two-year contracts reach 0.9895
-(n&nbsp;=&nbsp;95) and non-month-to-month 0.9433 (n&nbsp;=&nbsp;141). A bare
-0.90+ across all rows can only come from training on the evaluation rows. A
-transductive variant that did exactly that (0.9696 in-sample) was built,
-disclosed, and removed; the project treats that path as closed.</p>
+<p>Platt scaling recovers the balanced arm completely: log-loss falls from
+0.4859 to 0.4126, Brier from 0.1623 to 0.1337, ECE from 0.1480 to 0.0128, and
+the mean prediction returns to the base rate (0.4120&nbsp;&rarr;&nbsp;0.2640).
+The full-OOF fit is \(a=1.0023\), \(b=-1.0182\): a slope of one and a pure
+intercept shift. Class weighting therefore changed only the logit offset, not
+the ordering. After calibration, balanced/sigmoid is within 0.001 of
+untreated/raw on every metric (AUC 0.8478 versus 0.8485, Brier 0.1337 versus
+0.1335). Isotonic is rejected: cross-fitting ties push AUC from 0.8480 to
+0.8443 and log-loss from 0.4126 to 0.4233, with no Brier or ECE gain.</p>
 
-<table class="tbl">
-<caption><span class="lab">Table 5:</span> Coverage curve on the 300-row
-holdout: accuracy among the most confident fraction of customers (abstention
-view). Full coverage reproduces the headline 0.8233.</caption>
-<tr><th>Coverage</th><th class="n">0.30</th><th class="n">0.50</th><th class="n">0.70</th><th class="n">0.85</th><th class="n">1.00</th></tr>
-<tr><td>Accuracy among scored</td><td class="n">0.9889</td><td class="n">0.9533</td><td class="n">0.9048</td><td class="n">0.8471</td><td class="n">0.8233</td></tr>
-<tr><td>n scored / abstained</td><td class="n">90 / 210</td><td class="n">150 / 150</td><td class="n">210 / 90</td><td class="n">255 / 45</td><td class="n">300 / 0</td></tr>
-</table>
-
-<p><b>3.5&nbsp;&nbsp;Feature interpretation (requirement&nbsp;(iii)).</b>
-Table&nbsp;6 lists the largest standardised coefficients of the tuned model.
-The story is contractual before it is anything else: month-to-month status is
-the single strongest positive driver, and its interaction with tenure
-(<code>m2m_x_tenure</code>, negative) encodes that a month-to-month
-customer's risk falls faster with tenure than a contracted customer's; a slope an additive model cannot fit and the reason the interaction is in the
-design. On services: fibre is the strongest positive subscription signal
-(a price/expectations story consistent with its near-coefficient
-<code>is_echeck</code>), streaming products add risk, while
-<code>OnlineSecurity</code> and <code>TechSupport</code>, the
-"engagement" services, protect. Customers with no internet at all are
-low-risk. The pattern supports a concrete reading: churn concentrates in
-high-price, low-commitment, low-engagement fibre bundles, not in the service
-count itself.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 6:</span> Tuned-model coefficients (largest
-|standardised effect| first, top 14 of 64; positive = churn-increasing).</caption>
-<tr><th>Feature</th><th class="n">Coef</th><th>Feature</th><th class="n">Coef</th></tr>
-<tr><td><code>is_m2m</code> (month-to-month)</td><td class="n">+0.623</td><td><code>StreamingTV=Yes</code></td><td class="n">+0.277</td></tr>
-<tr><td><code>is_two_year</code></td><td class="n">&minus;0.408</td><td><code>m2m_x_tenure</code></td><td class="n">&minus;0.277</td></tr>
-<tr><td><code>is_fiber</code></td><td class="n">+0.383</td><td><code>TechSupport=Yes</code></td><td class="n">&minus;0.274</td></tr>
-<tr><td><code>no_internet</code></td><td class="n">&minus;0.380</td><td><code>is_new</code> (tenure&nbsp;&le;&nbsp;6)</td><td class="n">+0.254</td></tr>
-<tr><td><code>OnlineSecurity=Yes</code></td><td class="n">&minus;0.361</td><td><code>MultipleLines=No&nbsp;phone&nbsp;service</code></td><td class="n">+0.233</td></tr>
-<tr><td><code>StreamingMovies=Yes</code></td><td class="n">+0.311</td><td><code>is_echeck</code></td><td class="n">+0.168</td></tr>
-<tr><td><code>MultipleLines=Yes</code></td><td class="n">+0.303</td><td><code>tenure</code> (z-scored)</td><td class="n">&minus;0.157</td></tr>
-<tr><td><code>PaperlessBilling=Yes</code></td><td class="n">+0.289</td><td></td><td class="n"></td></tr>
-</table>
-
-<h2>4&nbsp;&nbsp;Retention economics: the cost layer</h2>
-
-<p><b>4.1&nbsp;&nbsp;Remaining tenure by Kaplan&ndash;Meier.</b> The value at
-stake in a churn event is the customer's remaining contribution, which is a
-survival quantity. With the churner's tenure as the event time and the
-non-churner's tenure as right-censoring, the Kaplan&ndash;Meier estimator on
-the integer month grid is</p>
-
-<div class="eqrow"><span class="eq">
-$$\hat S(u)=\prod_{s=0}^{\lfloor u\rfloor}\Big(1-\frac{d_s}{n_s}\Big),\qquad
-n_s=\#\{i:\text{tenure}_i\ge s\},\;\; d_s=\#\{i:\text{tenure}_i=s,\ \text{churn}_i\},$$
-</span><span class="eqno">(4)</span></div>
-
-<p>fitted separately per contract type on the 6,743 non-holdout rows (never on
-holdout rows). Expected remaining tenure in months, truncated at the 72-month
-dataset cap, is</p>
-
-<div class="eqrow"><span class="eq">
-$$R(t)=\frac{1}{\hat S(t+1)}\sum_{k=t+1}^{72}\hat S(k),$$
-</span><span class="eqno">(5)</span></div>
-
-<p>and every customer carries \(R=R(\text{tenure})\) from their contract's
-curve (Table&nbsp;7). The stratification matters: at tenure 0 a month-to-month
-customer has 36.6 expected months left, a two-year customer 72.4, the
-rescue value of the same predicted probability differs by a factor of two
-across contracts.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 7:</span> Kaplan&ndash;Meier fit per contract
-(non-holdout rows) and expected remaining tenure at tenure&nbsp;= 0.</caption>
-<tr><th>Contract</th><th class="n">n (KM fit)</th><th class="n">E[remaining months] at tenure 0</th></tr>
-<tr><td>Month-to-month</td><td class="n">3,716</td><td class="n">36.6</td></tr>
-<tr><td>One year</td><td class="n">1,427</td><td class="n">67.0</td></tr>
-<tr><td>Two year</td><td class="n">1,600</td><td class="n">72.4</td></tr>
-</table>
-
-<p><b>4.2&nbsp;&nbsp;Cost primitives.</b> With monthly charge \(m\),
-discount fraction \(d\), discounted months \(h\), fixed outreach cost \(F\)
-and contribution margin \(\gamma\) (defaults \(d{=}0.2,\ h{=}6,\
-\gamma{=}0.5,\ F{=}\$10\)):</p>
-
-<div class="eqrow"><span class="eq">
-$$c_{\mathrm{offer}}=d\,h\,m+F,\qquad c_{\mathrm{save}}=\gamma\,m\,R .$$
-</span><span class="eqno">(6)</span></div>
-
-<p>The asymmetry is deliberate and was tested: a discount given to a customer
-who <i>stays anyway</i> forgoes revenue but saves no cost, so the offer cost
-carries the <i>full</i> \(d h m\) with no margin factor; a churner who leaves
-<em>avoids</em> serving costs, so the saved value keeps the margin. A
-controlled experiment over the two conventions (legacy
-\(\gamma d h m + F\) vs. shipped \(d h m + F\)) shows the margin factor
-halves mean \(c_{\mathrm{offer}}\) (\$85.43 &rarr; \$47.72), widens the
-profitable band from [0.155, 0.77] to [0.075, 0.834], and moves decisions
-(180 &rarr; 209 offers), an accounting choice, not a free parameter,
-and every result in this report uses the shipped convention.</p>
-
-<p><b>4.3&nbsp;&nbsp;Branch losses and the exact decision rule.</b> Under the
-intervention semantics of Table&nbsp;8, the rule compares the expected loss of
-offering at the customer's own probability with the expected loss of doing
-nothing:</p>
-
-<div class="eqrow"><span class="eq">
-$$\underbrace{(1-p)\,c_{\mathrm{offer}}+p\,\big[s\,c_{\mathrm{offer}}+(1-s)\,(c_{\mathrm{save}}+F)\big]}_{\text{expected loss of offering}}\;&lt;\;\underbrace{p\,c_{\mathrm{save}}}_{\text{expected loss of skipping}}$$
-</span><span class="eqno">(7)</span></div>
-
-<p>The familiar closed form "intervene iff \(p&gt;c_{\mathrm{offer}}/(s\,c_{\mathrm{save}})\)"
-is the one-sided approximation that drops the false-positive correction and
-the unsaved-outreach term; it survives only as a per-customer diagnostic
-(its distribution is reported in the artefacts). Because \(s\) decays with
-\(p\) (below), Eq.&nbsp;(7) defines an <i>interval</i> of profitable
-intervention: too low a \(p\) and the offer is wasted on stayers, too high
-and the churner is a lost cause the discount cannot save.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 8:</span> Branch losses of the intervention
-semantics (contribution dollars).</caption>
-<tr><th>Branch</th><th>Loss</th></tr>
-<tr><td>No offer, customer stays</td><td>0</td></tr>
-<tr><td>No offer, customer churns</td><td>\(c_{\mathrm{save}}\)</td></tr>
-<tr><td>Offer, stayer (false positive)</td><td>\(c_{\mathrm{offer}}\)</td></tr>
-<tr><td>Offer, churner, saved</td><td>\(c_{\mathrm{offer}}\)</td></tr>
-<tr><td>Offer, churner, not saved</td><td>\(c_{\mathrm{save}}+F\) (discount assumed unused)</td></tr>
-</table>
-
-<p><b>4.4&nbsp;&nbsp;The save-rate curve: assumed, and declared as
-such.</b> The save rate is not a constant: marginal churners respond to a
-discount, determined ones rarely do. The working surface is</p>
-
-<div class="eqrow"><span class="eq">
-$$s_i=s_{\max}\,(1-p_i)^{\kappa},\qquad
-s_{\max}=\min\!\Big(\bar s\,\big/\,\mathbb{E}\big[(1-p)^{\kappa}\,\big|\,\text{churner}\big],\;1\Big),$$
-</span><span class="eqno">(8)</span></div>
-
-<p>with decay exponent \(\kappa=2\) and target mean save rate among churners
-\(\bar s=0.30\) (\(\kappa=0\) restores the constant model). In the original
-cost model the anchor set is the holdout churners (a declared peek at holdout
-labels, acceptable only because the curve is hypothetical anyway); the
-decision model of Section&nbsp;6 re-anchors on training-side churners. At the
-LLM-baseline probabilities the fitted \(s_{\max}=0.897\) gives
-\(s(0.2)=0.574,\ s(0.5)=0.224,\ s(0.8)=0.036\). The curve is an <b>assumed
-belief</b>: the Telco data has no offer/treatment arm, so saveability cannot
-be learned from it, this per-customer interface is exactly where a
-randomised-uplift model would plug in, and Section&nbsp;7.3 states the
-experiment that would identify it.</p>
-
-<h2>5&nbsp;&nbsp;Depth and duration: the response surface</h2>
-
-<p><b>5.1&nbsp;&nbsp;Two degeneracies, diagnosed before fixed.</b> Handing a
-new lever to the optimiser before the lever enters the response surface
-produces collapse, and both collapses were measured rather than assumed.
-With \(s\) independent of depth, any discount buys the same save at cost
-\(d h m\), so the per-customer optimum runs to \(d\to 0\), outreach
-with no discount. With \(s\) depending on depth but not duration
-(the first response surface), a 1-month and a 24-month discount save at the
-same rate while costing \(d h m\), so every offer collapses to \(h=1\):
-on the 297-row holdout that degenerate optimiser produced 234 offers, 100% at
-\(h=1\), and a fictitious \$16.1k expected saving, kept in the
-artefacts as a labelled reference, not a world. The design principle is
-stated once and applied everywhere: <i>a lever must enter the response
-surface before it can be optimised.</i></p>
-
-<p><b>5.2&nbsp;&nbsp;The joint surface.</b> Depth and duration each get a
-saturating factor with its own elasticity, anchored at the shipped offer
-shape \((d_{\mathrm{ref}},h_{\mathrm{ref}})=(0.2,6)\) so that
-\(g_d(0.2)=g_h(6)=1\) and the new surface reproduces the cost model's curve
-<i>bit-exactly</i> at the anchor (asserted, including the total \$78,731.88 /
-180 offers on the LLM-baseline world):</p>
-
-<div class="eqrow"><span class="eq">
-$$s(d,h,p)\;=\;\min\Big(S_{\mathrm{ref}}\;
-\underbrace{\frac{1-e^{-\lambda d}}{1-e^{-\lambda d_{\mathrm{ref}}}}}_{g_d(d)}\;
-\underbrace{\frac{1-e^{-\mu h}}{1-e^{-\mu h_{\mathrm{ref}}}}}_{g_h(h)}\;(1-p)^{\kappa},\;1\Big),$$
-</span><span class="eqno">(9)</span></div>
-
-<p>with offer cost \(c(d,h)=d\,h\,m+F\) and the per-customer problem</p>
-
-<div class="eqrow"><span class="eq">
-$$L_{\mathrm{offer}}(d,h)=(1-p)\,c(d,h)+p\big[s(d,h,p)\,c(d,h)+(1-s(d,h,p))(c_{\mathrm{save}}+F)\big],\quad
-(d^{*},h^{*})=\arg\min_{d,h} L_{\mathrm{offer}},$$
-</span><span class="eqno">(10)</span></div>
-
-<p>solved on a grid \(d\in[0,0.5]\) step 0.01 &times; \(h\in\{1,\dots,24\}\)
-months, offering iff \(L_{\mathrm{offer}}(d^{*},h^{*})&lt;p\,c_{\mathrm{save}}\).</p>
-
-<p><b>5.3&nbsp;&nbsp;Verified structure.</b> The interior first-order
-conditions close to an equi-marginal split,
-\(d^{*}\,\partial\log g_d/\partial d=h^{*}\,\partial\log g_h/\partial h\),
-which for the exponential family reduces to</p>
-
-<div class="eqrow"><span class="eq">
-$$\lambda\,d^{*}=\mu\,h^{*}$$
-</span><span class="eqno">(11)</span></div>
-
-<p>verified numerically (median deviation 0.4&ndash;0.5 months, within one
-h-grid step, for 77% of interior offers). The split \(h^{*}/d^{*}=\lambda/\mu\)
-is <i>customer-independent</i>, a property of the belief, while
-the dose \(x=d^{*}h^{*}\) is the personal part, driven by \((p,R)\)
-(corr(dose, R) = 0.76 among interior offers on the holdout world); the bill
-\(m\) and the fixed cost \(F\) cancel from the FOCs (verified by perturbing
-\(m\times1.2/\times0.8\) and \(F:10\to50\), which leave every interior
-\(d^{*}\) unchanged). Value enters through remaining tenure, not the monthly
-bill.</p>
-
-<p><b>5.4&nbsp;&nbsp;Beliefs as libraries, never optima.</b> Four parameters
-are now beliefs rather than measurements: the target \(\bar s\), the decay
-\(\kappa\), and the elasticities \(\lambda,\mu\) (each degeneracy fix added
-one). The deliverable is therefore the \(\lambda\times\mu\) library
-(Table&nbsp;9), not an "optimal configuration". At the featured belief
-\((\lambda,\mu)=(5,1/6)\), symmetric saturation
-\(\lambda d_{\mathrm{ref}}=\mu h_{\mathrm{ref}}=1\), which makes the shipped
-\((0.2,6)\) split-optimal by construction, a property the artefacts flag;
-the joint optimum on the LLM-baseline world is
-\((d^{*},h^{*})\approx(0.24,7\,\text{mo})\) at expected cost \$75,348;
-freeing \(h\) beyond \(d^{*}|_{h=6}\) is worth only \$238. Across the 12
-beliefs the achievable optimum spans \$60.9k&ndash;\$75.3k, and
-\$14.5k is a <i>lower bound</i> on the belief spread: the cheapest cell
-\((\lambda,\mu)=(2,1)\) is corner-bound, its optimum pinned at the depth cap
-\(d_{\max}=0.5\) (only 10 of its offers interior; the split law of
-Eq.&nbsp;(11) back-solves \(d\approx0.71\), which the grid truncates), so the
-unconstrained spread is larger still. Even so, the belief
-spread is 17&times; the policy freedom. A fine uniform-depth sweep under the
-committed \(\lambda=5\) belief puts the expected-cost optimum at
-\(d=0.25\) (only \$226 below the shipped 0.20, plateau [0.20, 0.29] within
-\$250), and \(d=0.24\) is the only depth inside every
-\(\lambda\in[4,7]\) plateau: the depth knob is worth &lt;\$300 on this
-population, the <i>belief</i> moves thousands.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 9:</span> The \(\lambda\times\mu\) belief
-library on the LLM-baseline world (n = 297): expected cost of the joint
-\((d^{*},h^{*})\) optimum and median offered duration. Featured belief in
-bold. The spread across beliefs dwarfs any within-world policy gain; the
-cheapest cell \((2,1)\) is boundary-bound at the depth cap, so the \$14.5k
-spread is a lower bound.</caption>
-<tr><th>\(\lambda\backslash\mu\)</th><th class="n">0.050</th><th class="n">1/6</th><th class="n">0.500</th><th class="n">1.000</th></tr>
-<tr><td>2</td><td class="n">\$70,213 (h&nbsp;12)</td><td class="n">\$72,255 (5)</td><td class="n">\$67,262 (3)</td><td class="n">\$60,868 (2)</td></tr>
-<tr><td>5</td><td class="n">\$70,554 (17)</td><td class="n"><b>\$75,348 (7)</b></td><td class="n">\$73,191 (3)</td><td class="n">\$68,660 (2)</td></tr>
-<tr><td>10</td><td class="n">\$67,071 (22)</td><td class="n">\$74,766 (9)</td><td class="n">\$74,421 (4)</td><td class="n">\$71,576 (3)</td></tr>
-</table>
-
-<h2>6&nbsp;&nbsp;The per-individual decision model</h2>
-
-<p><b>6.1&nbsp;&nbsp;Architecture and evaluation protocol.</b> The final model
-(<code>decision_model.py</code>) joins Sections&nbsp;3&ndash;5 into one
-program and judges <i>every</i> customer: probability, save rate, expected
-losses, the intervene decision of Eq.&nbsp;(7), and the
-belief-conditional \((d^{*},h^{*})\) of Eq.&nbsp;(10). Its design rule is
-that no number is produced by a model that has seen the row
-(Table&nbsp;10). Training rows carry out-of-fold probabilities with
-<i>cross-fitted</i> calibration: each row's calibrated value comes from a
-model <i>and</i> a calibrator that never saw it, the same principle as the
-holdout's calibrator. The 38 label-conflict rows are scored by the final
-model, which never trained on them. The 300 holdout rows carry the published
-probabilities, and the reproduction is asserted to 5&times;10<sup>&minus;7</sup>.
-The cost engine is the same <code>run_model</code> for every world compared,
-and six hard assertions check every join (Appendix&nbsp;B).</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 10:</span> Probability sources in the
-decision model. "Offers" are counts under the fixed-shape rule at shipped
-parameters (\(d{=}0.2,h{=}6,\gamma{=}0.5,F{=}\$10,\kappa{=}2,\bar s{=}0.30\),
-train-OOF anchor).</caption>
-<tr><th>Source tag</th><th class="n">n</th><th>Provenance of the probability</th><th class="n">Offers (fixed rule)</th></tr>
-<tr><td><code>oof</code></td><td class="n">6,705</td><td>out-of-fold prediction, cross-fitted Platt calibration</td><td class="n">3,470</td></tr>
-<tr><td><code>final_conflict</code></td><td class="n">38</td><td>final model + OOF calibrator (never trained on these rows)</td><td class="n">38</td></tr>
-<tr><td><code>holdout</code></td><td class="n">300</td><td>published holdout predictions (parity asserted, max&nbsp;|&Delta;p| = 5&times;10<sup>&minus;7</sup>)</td><td class="n">151</td></tr>
-</table>
-
-<p><b>6.2&nbsp;&nbsp;Dual anchoring.</b> The save-rate anchor of Eq.&nbsp;(8)
-is computed two ways and both are reported. The <i>shipped</i> model anchors
-\(s_{\max}\) on the 6,705 training rows' out-of-fold churners
-(n&nbsp;=&nbsp;1,770; no holdout peeking): \(s_{\max}=0.9686\), exactly one
-notch below the cap. The <i>head-to-head</i> variant anchors on holdout
-churners, matching the published LLM-baseline protocol so that the only
-difference between the two worlds is the probability source
-(\(s_{\max}\): LR 0.9084 vs. LLM 0.8972). A useful interaction surfaced
-here: with calibrated probabilities the churners carry higher \(p\), so
-\((1-p)^{\kappa}\) is smaller and the \(s_{\max}\le1\) cap binds one notch
-sooner, at \(\kappa=2\) the 0.30 target is still achievable, at
-\(\kappa=3\) it is not (achievable mean 0.214). Calibration and the
-response-curve belief are not independent dials.</p>
-
-<p><b>6.3&nbsp;&nbsp;E1: the decision layer at scale (n = 6,705).</b>
-Table&nbsp;11 is the primary evidence of the report: the same strategy
-family the cost model could only ever test on 297 rows, now evaluated on
-6,705 out-of-fold customers. Three results stand out. First, the per-customer
-rule beats the <i>in-sample-tuned</i> best single threshold, a
-comparison deliberately stacked against the rule, since the threshold is
-retuned on the same realised outcomes it is scored on while the rule has no
-threshold at all. Second, the ranking is monotone in personalisation: the
-joint \((d^{*},h^{*})\) rule edges the fixed-shape per-customer rule, which
-edges the flat-save rule, and all three personalized rules beat every
-threshold- or band-type policy; the in-sample-tuned single threshold,
-the theory band, the naive cost-matrix threshold, and the default 0.5 in
-last place of that class. Third, everything beats doing nothing by
-\$27k&ndash;\$216k on this population, from \$27k for the crude
-intervene-everyone floor up to \$216k for the joint rule.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 11:</span> E1: realised cost of
-intervention strategies on out-of-fold probabilities (n = 6,705; 1,770
-churners; train-OOF anchor). "In-sample" marks strategies tuned on the same
-rows they are scored on.</caption>
-<tr><th>Strategy</th><th class="n">Total cost</th><th class="n">Cost / customer</th><th class="n">Offers</th><th class="n">Expected saves</th></tr>
-<tr><td>Joint \((d^{*},h^{*})\) per customer</td><td class="n"><b>\$1,952,967</b></td><td class="n">\$291.3</td><td class="n">3,711</td><td class="n">431.7</td></tr>
-<tr><td>Per-customer rule (fixed \(d{=}0.2,h{=}6\))</td><td class="n">\$1,973,333</td><td class="n">\$294.3</td><td class="n">3,470</td><td class="n">359.8</td></tr>
-<tr><td>Flat-save rule (believes \(s=0.30\) for all)</td><td class="n">\$1,988,570</td><td class="n">\$296.6</td><td class="n">2,617</td><td class="n">267.3</td></tr>
-<tr><td>Best single threshold, in-sample (t = 0.139)</td><td class="n">\$1,993,789</td><td class="n">\$297.4</td><td class="n">3,761</td><td class="n">409.1</td></tr>
-<tr><td>Theory band [0.141, 0.785]</td><td class="n">\$2,000,419</td><td class="n">\$298.4</td><td class="n">3,536</td><td class="n">400.6</td></tr>
-<tr><td>Naive cost-matrix threshold (t = 0.0945)</td><td class="n">\$2,007,638</td><td class="n">\$299.4</td><td class="n">4,206</td><td class="n">447.2</td></tr>
-<tr><td>Default threshold 0.5</td><td class="n">\$2,088,213</td><td class="n">\$311.4</td><td class="n">1,388</td><td class="n">103.5</td></tr>
-<tr><td>Intervene on everyone</td><td class="n">\$2,141,940</td><td class="n">\$319.4</td><td class="n">6,705</td><td class="n">531.0</td></tr>
-<tr><td>Do nothing</td><td class="n">\$2,169,156</td><td class="n">\$323.5</td><td class="n">0</td><td class="n">0.0</td></tr>
-</table>
-
-<p><b>Statistical status of the headline ranking.</b> The edge of the
-per-customer rule over the best single threshold is quantified by a bootstrap
-over customers: with weights \(w_b\sim\mathrm{Multinomial}(n,1/n)\) and the
-threshold <i>re-tuned inside every resample</i> (so the tuning advantage
-travels with the procedure),</p>
-
-<div class="eqrow"><span class="eq">
-$$\delta_b=\min_{t\in\mathcal{T}}\sum_i w_{bi}\,\ell_i(t)\;-\;\sum_i w_{bi}\,\ell_i^{\mathrm{pc}},\qquad
-\mathrm{CI}_{95}=\big[Q_{2.5\%}(\delta),\,Q_{97.5\%}(\delta)\big],$$
-</span><span class="eqno">(12)</span></div>
-
-<p>with B = 2,000 resamples and \(\mathcal{T}\) a 501-point quantile grid.
-The \(\kappa=2\) edge is \$21.0k [95% CI \$7.3k, \$29.4k] on the bootstrap's
-coarser grid, positive in <b>1,999 of 2,000 resamples (99.95%)</b>; on the
-engine's exact unique-probability grid the point estimate is \$20.5k
-(Table&nbsp;12). The two point estimates differ because the coarse grid mildly
-<i>penalises the re-tuned threshold</i> (~\$300&ndash;600 of headroom it
-cannot reach); the CI itself is unaffected, since the grid is held fixed
-across resamples. The ranking is statistically significant, and it survives an ablation of its own belief
-content: at \(\kappa=0\) (flat save belief, where the rule degenerates to a
-per-customer-cost-adjusted threshold) the structure-only edge is
-<b>\$11,263 on the exact grid</b> (\$11,569 on the bootstrap grid; 95% CI
-\$2.9k, \$15.7k), positive in 1,991 of 2,000 resamples (99.55%)
-(Table&nbsp;12). Roughly 55% of the headline edge is cost structure
-(\(m, R\) heterogeneity), 45% is the assumed risk-decay curve.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 12:</span> Belief ablation on the LR anchor
-(n = 6,705): the per-customer rule vs. the in-sample-tuned best single
-threshold at each \(\kappa\). "Cap" = the \(s_{\max}\le1\) cap binds and the
-0.30 target becomes unachievable. Edge is on the exact unique-probability
-grid; the bootstrap CI in the text uses a coarser 501-point quantile grid,
-which mildly penalises the re-tuned threshold.</caption>
-<tr><th class="c">\(\kappa\)</th><th class="n">\(s_{\max}\)</th><th class="n">Mean \(s\)|churners</th><th class="c">Cap</th><th class="n">Theory band</th><th class="n">Rule cost</th><th class="n">Single-threshold cost</th><th class="n">Edge (exact grid)</th></tr>
-<tr><td class="c">0.0</td><td class="n">0.300</td><td class="n">0.300</td><td class="c">no</td><td class="n">[0.287, 1.000]</td><td class="n">\$1,763,930</td><td class="n">\$1,775,194</td><td class="n">+\$11,263</td></tr>
-<tr><td class="c">0.5</td><td class="n">0.434</td><td class="n">0.300</td><td class="c">no</td><td class="n">[0.240, 0.999]</td><td class="n">\$1,831,442</td><td class="n">\$1,839,223</td><td class="n">+\$7,781</td></tr>
-<tr><td class="c">1.0</td><td class="n">0.592</td><td class="n">0.300</td><td class="c">no</td><td class="n">[0.200, 0.972]</td><td class="n">\$1,888,283</td><td class="n">\$1,898,106</td><td class="n">+\$9,823</td></tr>
-<tr><td class="c">1.5</td><td class="n">0.772</td><td class="n">0.300</td><td class="c">no</td><td class="n">[0.167, 0.893]</td><td class="n">\$1,932,785</td><td class="n">\$1,951,029</td><td class="n">+\$18,244</td></tr>
-<tr><td class="c">2.0 (shipped)</td><td class="n">0.969</td><td class="n">0.300</td><td class="c">no</td><td class="n">[0.141, 0.785]</td><td class="n">\$1,973,333</td><td class="n">\$1,993,789</td><td class="n">+\$20,457</td></tr>
-<tr><td class="c">3.0</td><td class="n">1.000</td><td class="n">0.214</td><td class="c">yes</td><td class="n">[0.172, 0.489]</td><td class="n">\$2,117,577</td><td class="n">\$2,149,062</td><td class="n">+\$31,485</td></tr>
-</table>
-
-<p><b>6.4&nbsp;&nbsp;The value of calibration, stated narrowly.</b> Pushing
-the <i>raw</i> (uncalibrated, class-weighted) OOF probabilities through the
-same decision layer costs \$2,222,792 when the save-rate curve is re-anchored
-on the raw scores, and \$2,224,102 when the calibrated world's anchor is kept,
-against \$1,973,333 calibrated (joint version: \$2,247,113 vs.
-\$1,952,967). The mechanism deserves precision, because "calibration is
-worth 11%" would overclaim: Platt scaling is monotone, so it preserves the
-<i>ranking</i> of probabilities, and a pure
-single-threshold policy is immune to it at its re-tuned optimum (threshold
-0.715 &rarr; 0.475, same customers flagged). The tiny AUC movement in the
-OOF comparison (0.8480 &rarr; 0.8478) is an artefact of <i>cross-fitted</i>
-calibration: each fold carries its own calibrator, so the global map
-is not one single monotone transformation, not a ranking change.
-The entire ~\$250k gap is a
-<i>level</i> effect, and it exists because the decision rules here are
-level-sensitive: the theory band, the break-even diagnostics and the save
-rate \(s(p)=s_{\max}(1-p)^\kappa\) all consume the value of \(p\), and the
-raw variant is the balanced-class-weight output, deliberately upshifted from
-the 26.5% base rate. The correct reading is requirement&nbsp;(ii)'s dollar
-figure: <i>use a balanced class-weight model without calibrating it, and
-level-sensitive decision rules cost ~\$250k (11%) on a book of this size.</i></p>
-
-<table class="tbl">
-<caption><span class="lab">Table 13:</span> Value of calibration on the
-decision layer (n = 6,705, realised cost, fixed-shape rule unless noted).</caption>
-<tr><th>Probability variant</th><th class="n">Cost</th><th class="n">Offers</th><th>Note</th></tr>
-<tr><td>Calibrated OOF (shipped)</td><td class="n">\$1,973,333</td><td class="n">3,470</td><td>reference</td></tr>
-<tr><td>Raw OOF, save curve re-anchored on raw scores</td><td class="n">\$2,222,792</td><td class="n">3,662</td><td>belief-consistent raw world</td></tr>
-<tr><td>Raw OOF, calibrated world's anchor kept</td><td class="n">\$2,224,102</td><td class="n">3,602</td><td>isolates the level of \(p\)</td></tr>
-<tr><td>Raw OOF, joint \((d^{*},h^{*})\) rule</td><td class="n">\$2,247,113</td><td class="n">3,884</td><td>vs. \$1,952,967 calibrated joint</td></tr>
-</table>
-
-<p><b>6.5&nbsp;&nbsp;E2: the holdout head-to-head, a negative result.</b>
-On the 297-row holdout the swap from LLM probabilities to calibrated LR
-probabilities does <i>not</i> improve realised cost
-(Table&nbsp;14): \$80.2k / 148 offers vs. \$78.7k / 180, with the
-train-anchored variant at \$79.4k / 151 and 99.0% decision agreement between
-anchors. The point is simple: 297 rows is tuning-noise territory (a single
-threshold tuned in-sample "wins" both worlds there too), and the LLM's
-squashed probabilities happened to align with this particular draw. The
-calibrated layer's advantage is established at OOF scale
-(Table&nbsp;11); the holdout confirms the mechanism, not the ranking. Both
-tables should be quoted together.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 14:</span> E2: holdout head-to-head on
-the 297 LLM-scored customers (realised cost; matched holdout-churner anchors
-in the first two worlds, train-OOF anchor in the third). The train-anchored
-variant is computed for the per-customer rule only, no train-anchored
-single-threshold or band strategies exist in the artefact, hence the
-dashes; do-nothing is anchor-independent, so it carries a cost in all
-three worlds.</caption>
-<tr><th>Strategy</th><th class="n">LLM p</th><th class="n">LR p (matched)</th><th class="n">LR p (train anchor)</th></tr>
-<tr><td>Best single threshold, in-sample</td><td class="n">\$77,322 (202)</td><td class="n">\$79,407 (165)</td><td class="n">&mdash;</td></tr>
-<tr><td>Theory band</td><td class="n">\$77,906 (185)</td><td class="n">\$80,110 (141)</td><td class="n">&mdash;</td></tr>
-<tr><td>Per-customer rule</td><td class="n">\$78,732 (180)</td><td class="n">\$80,198 (148)</td><td class="n">\$79,382 (151)</td></tr>
-<tr><td>Joint \((d^{*},h^{*})\)</td><td class="n">\$78,820 (190)</td><td class="n">\$81,091 (158)</td><td class="n">&mdash;</td></tr>
-<tr><td>Default threshold 0.5</td><td class="n">\$88,124 (56)</td><td class="n">\$86,068 (48)</td><td class="n">&mdash;</td></tr>
-<tr><td>Do nothing</td><td class="n">\$89,800 (0)</td><td class="n">\$89,800 (0)</td><td class="n">\$89,800 (0)</td></tr>
-</table>
-
-<p><b>6.6&nbsp;&nbsp;Portfolio view and the shape of the recommendation.</b>
-Over the full book of 7,043 (model-expected costs, a different basis from the
-realised OOF totals of Table&nbsp;11 and not comparable to them), the joint
-rule cuts expected retention-period losses from \$2,266k (do nothing) to
-\$2,032k; the fixed-shape rule lands at \$2,050k. The recommendation
-concentrates exactly where the coefficient table said the risk lives
-(Table&nbsp;15): 87% of month-to-month customers receive an offer at median
-\((d^{*},h^{*})=(0.24, 7\,\text{mo})\), while only 2.4% of two-year customers
-do, at a shallower \((0.14, 4\,\text{mo})\). By risk band
-(Table&nbsp;16), the offer cutoff at the top runs through the offer decision
-(p&nbsp;&ge;&nbsp;0.9: no offers, lost causes), not through depth;
-median dose peaks at 2.0 discount-months for
-\(p\in[0.4,0.7]\), because long remaining tenure keeps even
-high-probability churners worth deep offers.</p>
-
-<table class="tbl">
-<caption><span class="lab">Table 15:</span> Portfolio by contract (all 7,043
-customers; expected costs under the train-OOF anchor, featured belief
-\(\lambda{=}5,\mu{=}1/6\)). The \(d^{*},h^{*}\) medians are taken among
-<i>offered</i> customers only, the raw \(d^{*}\) column also carries
-values for non-offered rows (2,120 at \(d^{*}{=}0\); 1,014 with \(d^{*}{>}0\)
-but \(L_{\mathrm{offer}}\!\ge\!L_{\mathrm{skip}}\)), which must be filtered
-out or they read as ghost discounts.</caption>
-<tr><th>Contract</th><th class="n">n</th><th class="n">Churners</th><th class="n">Offers (fixed)</th><th class="n">Offers (joint)</th><th class="n">median \(d^{*}\)</th><th class="n">median \(h^{*}\)</th><th class="n">median dose</th><th class="n">Expected cost (joint)</th></tr>
-<tr><td>Month-to-month</td><td class="n">3,875</td><td class="n">1,655</td><td class="n">3,261</td><td class="n">3,366</td><td class="n">0.24</td><td class="n">7 mo</td><td class="n">1.68</td><td class="n">\$1,880,981</td></tr>
-<tr><td>One year</td><td class="n">1,473</td><td class="n">166</td><td class="n">378</td><td class="n">502</td><td class="n">0.18</td><td class="n">5 mo</td><td class="n">0.90</td><td class="n">\$127,996</td></tr>
-<tr><td>Two year</td><td class="n">1,695</td><td class="n">48</td><td class="n">20</td><td class="n">41</td><td class="n">0.14</td><td class="n">4 mo</td><td class="n">0.56</td><td class="n">\$22,898</td></tr>
-</table>
-
-<table class="tbl">
-<caption><span class="lab">Table 16:</span> The joint recommendation by
-predicted-risk band (all 7,043; medians among offered).</caption>
-<tr><th>\(p\) band</th><th class="n">n</th><th class="n">Offered</th><th class="n">median \(d^{*}\)</th><th class="n">median \(h^{*}\)</th><th class="n">median dose</th></tr>
-<tr><td>[0.0, 0.1)</td><td class="n">2,691</td><td class="n">143</td><td class="n">0.15</td><td class="n">5</td><td class="n">0.70</td></tr>
-<tr><td>[0.1, 0.2)</td><td class="n">1,010</td><td class="n">633</td><td class="n">0.19</td><td class="n">6</td><td class="n">1.08</td></tr>
-<tr><td>[0.2, 0.3)</td><td class="n">793</td><td class="n">649</td><td class="n">0.22</td><td class="n">7</td><td class="n">1.54</td></tr>
-<tr><td>[0.3, 0.4)</td><td class="n">575</td><td class="n">528</td><td class="n">0.24</td><td class="n">7</td><td class="n">1.75</td></tr>
-<tr><td>[0.4, 0.5)</td><td class="n">531</td><td class="n">528</td><td class="n">0.25</td><td class="n">8</td><td class="n">2.00</td></tr>
-<tr><td>[0.5, 0.6)</td><td class="n">472</td><td class="n">472</td><td class="n">0.25</td><td class="n">8</td><td class="n">2.00</td></tr>
-<tr><td>[0.6, 0.7)</td><td class="n">414</td><td class="n">414</td><td class="n">0.25</td><td class="n">8</td><td class="n">2.00</td></tr>
-<tr><td>[0.7, 0.8)</td><td class="n">400</td><td class="n">400</td><td class="n">0.24</td><td class="n">7</td><td class="n">1.68</td></tr>
-<tr><td>[0.8, 0.9)</td><td class="n">155</td><td class="n">142</td><td class="n">0.21</td><td class="n">6</td><td class="n">1.32</td></tr>
-<tr><td>[0.9, 1.0]</td><td class="n">2</td><td class="n">0</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td></tr>
-</table>
+<p>We ship balanced + Platt, not untreated, for one reason: the brief requires
+explicit imbalance handling, and the Platt map makes that handling visible and
+reversible. The calibration is substantive (\(b=-1.02\)), not a no-op. The
+report is equally clear that the untreated model is already calibrated and
+that the two are statistically indistinguishable after calibration.</p>
 
 <figure>
-  <img src="../decision_model_artifacts/decision_model.png" alt="Decision model four-panel figure">
-  <figcaption><span class="lab">Figure 1:</span> The per-individual decision
-  model. (a) OOF threshold&ndash;cost curve with the theory band
-  (n = 6,705); (b) the save-rate curve under both anchors with every customer
-  coloured by probability source; (c) the recommended \((d^{*},h^{*})\) plane
-  for all 3,909 offered customers against the universal split ray
-  \(h=(\lambda/\mu)d\), a property of the belief, not the customer
-  (Eq.&nbsp;11); (d) realised cost per customer by strategy across the four
-  probability worlds.</figcaption>
+<img src="../artifacts/figures/fig2_calibration.png" alt="Calibration reliability">
+<figcaption><span class="lab">Figure 1.</span> Reliability on OOF (left) and
+holdout (right). The balanced raw scores sit below the diagonal; Platt restores
+them. The 300-row holdout curve is visibly noisier than the 6,705-row OOF curve;
+that is sampling noise, not a different model.</figcaption>
+</figure>
+
+<h2>4&nbsp;&nbsp;What drives churn</h2>
+
+<p>Two complementary views are reported: raw churn rates by service
+configuration (Figure 2) and model-based importance (Figure 3). The
+service-subscription story is consistent across both.</p>
+
+<figure>
+<img src="../artifacts/figures/fig1_churn_by_service.png" alt="Churn by service">
+<figcaption><span class="lab">Figure 2.</span> Churn rate by contract, internet
+technology, online security and tech support (all 7,043 customers). Month-to-month
+contracts churn at 42.7% versus 2.8% for two-year; fiber at 41.9% versus 19.0%
+for DSL and 7.4% for no internet; lacking security or support roughly triples
+churn.</figcaption>
 </figure>
 
 <figure>
-  <img src="../cost_model_artifacts/threshold_vs_cost.png" alt="Cost model on LLM holdout">
-  <figcaption><span class="lab">Figure 2:</span> The cost layer on the
-  LLM-baseline world (n = 297): threshold&ndash;cost curve with theory band,
-  the fitted save-rate curve \(s(p)\), and predicted-vs-break-even
-  probability distributions.</figcaption>
+<img src="../artifacts/figures/fig4_importance.png" alt="Importance">
+<figcaption><span class="lab">Figure 3.</span> Left: permutation importance on
+the 300-row holdout (20 repeats, ROC-AUC drop). Right: standardized elastic-net
+coefficients. Contract, tenure and internet technology dominate; the service
+add-ons are protective but incremental once those three are in the model.</figcaption>
 </figure>
-
-<figure>
-  <img src="../cost_model_artifacts/discount_curve.png" alt="Discount curve experiment">
-  <figcaption><span class="lab">Figure 3:</span> Depth experiment: per-customer
-  \(d^{*}(p)\) under the assumed saturating response, the \(\lambda\) family
-  of beliefs, and the uniform-depth sweep whose optimum (d = 0.25) sits on a
-  \$250 decision-equivalent plateau [0.20, 0.29].</figcaption>
-</figure>
-
-<figure>
-  <img src="../cost_model_artifacts/duration_curve.png" alt="Duration curve experiment">
-  <figcaption><span class="lab">Figure 4:</span> Duration experiment: the joint
-  \((d^{*},h^{*})\) plane hugging the split ray, the assumed duration-response
-  family \(g_h\), and the \(\lambda\times\mu\) belief library of
-  Table&nbsp;9, with the labelled h-degeneracy reference the surface
-  fix removes.</figcaption>
-</figure>
-
-<h2>7&nbsp;&nbsp;Discussion</h2>
-
-<p><b>7.1&nbsp;&nbsp;What is measured, what is assumed.</b> Table&nbsp;17
-separates what is measured from what is assumed. The probability side is
-measured and validated out of fold. The response side is a stated belief, and
-no result depends on mixing the two. The most consequential assumption is also
-the least visible: the branch semantics, in which a "save" credits the full
-remaining tenure \(R\) regardless of offer shape (a 1-month save is worth the
-same as a 24-month save), and contract re-commitment is not modelled. That
-structure, rather than the response surface, is what would make offer duration
-an economic question. We leave it as future work instead of adding another
-unmeasurable parameter.</p>
 
 <table class="tbl">
-<caption><span class="lab">Table 17:</span> Measured and assumed
-quantities.</caption>
-<tr><th>Quantity</th><th>Status</th><th>Source / validation</th></tr>
-<tr><td>Churn probability \(p\)</td><td>measured</td><td>tuned LR, OOF-validated, Platt-calibrated (log-loss 0.413)</td></tr>
-<tr><td>Remaining tenure \(R\)</td><td>measured (non-parametric)</td><td>Kaplan&ndash;Meier per contract, non-holdout rows</td></tr>
-<tr><td>Per-customer costs \(m\), \(c_{\mathrm{offer}}\), \(c_{\mathrm{save}}\)</td><td>measured / accounting</td><td>bills + Eq.&nbsp;(6); margin convention tested (Section&nbsp;4.2)</td></tr>
-<tr><td>Save-rate level \(\bar s=0.30\), decay \(\kappa=2\)</td><td><b>assumed</b></td><td>no treatment arm; \(\kappa\)-sweeps and cap analysis reported</td></tr>
-<tr><td>Elasticities \(\lambda=5,\ \mu=1/6\)</td><td><b>assumed</b></td><td>12-belief library; split \(h^{*}/d^{*}=\lambda/\mu\) is belief, dose is personal</td></tr>
-<tr><td>Multiplicative separability of \(g_d\cdot g_h\)</td><td><b>assumed</b>, critical</td><td>zero-interaction assumption; the universal split <i>is</i> this assumption</td></tr>
-<tr><td>Branch semantics (save value&nbsp;indep.&nbsp;of&nbsp;\(h\))</td><td><b>assumed</b>, structural</td><td>open item; re-commitment unmodelled</td></tr>
-<tr><td>Cost parameters \(\gamma, F, d, h\)</td><td>hypothetical</td><td>CLI flags; sensitivity grids in artefacts</td></tr>
+<caption><span class="lab">Table 5.</span> Top standardized coefficients
+(one-hot levels relative to the dropped reference level).</caption>
+<tr><th>Feature</th><th class="n">Coefficient</th></tr>
+<tr><td>Month-to-month contract</td><td class="n">+0.623</td></tr>
+<tr><td>Two-year contract</td><td class="n">&minus;0.409</td></tr>
+<tr><td>Fiber optic internet</td><td class="n">+0.383</td></tr>
+<tr><td>No internet service</td><td class="n">&minus;0.380</td></tr>
+<tr><td>Online security = Yes</td><td class="n">&minus;0.372</td></tr>
+<tr><td>Streaming movies = Yes</td><td class="n">+0.302</td></tr>
+<tr><td>Multiple lines = Yes</td><td class="n">+0.295</td></tr>
+<tr><td>Paperless billing = Yes</td><td class="n">+0.289</td></tr>
+<tr><td>Tech support = Yes</td><td class="n">&minus;0.283</td></tr>
+<tr><td>Month-to-month &times; tenure</td><td class="n">&minus;0.276</td></tr>
+<tr><td>New customer (tenure &le; 6)</td><td class="n">+0.254</td></tr>
 </table>
 
-<p><b>7.2&nbsp;&nbsp;Limitations.</b> (i) The response surface cannot be
-identified from observational data. Only a randomised offer can measure
-saveability, so every depth and duration number is conditional on the stated
-beliefs. (ii) Multiplicative separability of depth and duration is untested,
-and real offers probably interact: a small discount over many months may do
-nothing, and depth may need duration to work. (iii) The 72-month cap
-truncates \(R\) for long-tenure contract-locked customers, so their CLV is a
-lower bound. (iv) The 297-row holdout cannot rank decision policies; its own
-in-sample-tuned threshold wins there, and the OOF table is the primary
-evidence. (v) Sleeping-dog effects, where outreach itself triggers churn, are
-ruled out by \(s\ge0\).</p>
+<p>The dominant signals are contractual and technological, not demographic.
+Month-to-month customers have no exit cost; two-year customers are locked in;
+fiber customers pay more and churn more; customers with no internet at all are
+the safest. Conditional on those, the add-ons matter: online security and tech
+support are protective, while streaming and multiple lines carry positive
+coefficients because they are bundled with fiber and entertainment-heavy
+profiles. Electronic check is the riskiest payment method (+0.166), and new
+customers are riskier than long-tenure ones.</p>
 
-<p><b>7.3&nbsp;&nbsp;What would settle the open beliefs.</b> One experiment
-would identify the two elasticities: a depth-by-duration factorial retention
-offer with a dose-matched arm, for example (0.10, 12), (0.20, 6), and
-(0.40, 3) with equal dose \(d\,h\,m\). The dose-matched arm separates the
-product form from the dose model, and the factorial separates \(\lambda\)
-from \(\mu\). The same randomisation would supply the uplift data needed to
-replace the assumed \(s(p)\) with a measured one. Until then, the deliverable
-is the belief library.</p>
+<p>The permutation view agrees on the order&mdash;<code>Contract</code> 0.0737,
+<code>tenure</code> 0.0715, <code>InternetService</code> 0.0648&mdash;and then
+drops sharply to <code>PaperlessBilling</code> 0.0084,
+<code>StreamingTV</code> 0.0071, <code>PaymentMethod</code> 0.0064 and
+<code>TechSupport</code> 0.0063. Two caveats. First, the permutation
+importance is measured on 300 rows with 20 repeats, so the error bars are
+wide (e.g., 0.0177 for <code>Contract</code>). Second,
+<code>TotalCharges</code> and <code>MonthlyCharges</code> show near-zero
+importance because the engineered charge-gap and average-charge features
+absorb them; that is a feature-design choice, not evidence that charges do not
+matter.</p>
 
-<h2>8&nbsp;&nbsp;Conclusion</h2>
+<h2>5&nbsp;&nbsp;From probabilities to money</h2>
 
-<p>The pipeline addresses the four project requirements. Class imbalance is
-handled inside the objective (Eq.&nbsp;1). Probabilities are Platt-calibrated
-out of fold, and the dollar value of that step is about \$250k through
-level-sensitive rules on this book. Service-subscription effects come from
-the coefficients: contract and engagement dominate, and fibre with streaming
-is the risk profile. The operating point is a per-customer expected-loss
-comparison rather than a threshold, evaluated at 6,705-customer scale with
-bootstrap confidence intervals and a belief ablation. The final artefact is a
-7,043-row decision table. Each customer has a probability, a save rate, both
-expected losses, an intervene decision, and a recommended \((d^{*},h^{*})\).
-Every stage is joined by a bit-exact assertion. Saveability, elasticities,
-and re-commitment economics are stated as beliefs with libraries, and the
-experiment that would measure them is specified.</p>
+<h3>5.1&nbsp;&nbsp;Cost matrix and threshold</h3>
+<p>The business matrix is flat and per-decision: an offer costs
+\(C_o=\$30\), losing a churner costs \(V=\$600\), and an offer saves a
+would-be churner with probability \(p_{\mathrm{save}}=0.30\). The gain matrix
+(rows true stay/churn, columns predict stay/churn) is</p>
+<div class="eqrow"><div class="eq">$$G=\begin{pmatrix}
+0 & -C_o\\ -V & p_{\mathrm{save}}V-C_o
+\end{pmatrix}.$$</div><div class="eqno">(3)</div></div>
+<p>For a calibrated probability \(p\), offering is better than skipping when</p>
+<div class="eqrow"><div class="eq">$$p\,(p_{\mathrm{save}}V-C_o)+(1-p)(-C_o)\;\ge\;-pV,$$</div>
+<div class="eqno">(4)</div></div>
+<p>which rearranges to Elkan&rsquo;s closed form</p>
+<div class="eqrow"><div class="eq">$$t^\star=\frac{C_o}{V\,(1+p_{\mathrm{save}})}=\frac{30}{600\times1.30}=0.03846.$$</div>
+<div class="eqno">(5)</div></div>
+<p>We tune the threshold on the cross-fitted calibrated OOF scores, not on the
+holdout. The model-expected profit curve peaks at 0.038; the realized OOF
+curve is flat between 0.030 and 0.040 and its argmax is 0.034 (a \$750
+difference on \$143k, 0.5%). We freeze <b>0.038</b> as the shipped threshold
+and report 0.0385 as the Elkan check. The fact that the expected-profit
+optimum and the closed form agree is the calibration validation: if the
+probabilities were miscalibrated, the two would diverge.</p>
+
+<figure>
+<img src="../artifacts/figures/fig3_threshold.png" alt="Threshold curve">
+<figcaption><span class="lab">Figure 4.</span> OOF profit versus the decision
+threshold. The expected and realized curves both peak near 0.04; the default
+0.5 is far off-scale and would leave most of the money on the table.</figcaption>
+</figure>
+
+<h3>5.2&nbsp;&nbsp;Holdout policy</h3>
+<p>The threshold is frozen before the 300-row holdout is scored. Table 6 and
+Figure 5 compare the policies.</p>
+
+<table class="tbl">
+<caption><span class="lab">Table 6.</span> One-shot holdout evaluation (300 customers,
+80 churners). Profit uses the flat \$30/\$600/0.30 matrix.</caption>
+<tr><th>Policy</th><th class="n">Threshold</th><th class="n">Offers</th>
+<th class="n">Accuracy</th><th class="n">Balanced</th><th class="n">Recall</th>
+<th class="n">Precision</th><th class="n">Profit</th></tr>
+<tr><td>Intervene none</td><td class="n">&mdash;</td><td class="n">0</td>
+<td class="n">0.733</td><td class="n">0.500</td><td class="n">0.000</td>
+<td class="n">0.000</td><td class="n">&minus;\$48,000</td></tr>
+<tr><td>Default</td><td class="n">0.500</td><td class="n">49</td>
+<td class="n">0.830</td><td class="n">0.721</td><td class="n">0.488</td>
+<td class="n">0.796</td><td class="n">&minus;\$19,050</td></tr>
+<tr><td><b>Shipped</b></td><td class="n"><b>0.038</b></td><td class="n">230</td>
+<td class="n">0.500</td><td class="n">0.659</td><td class="n"><b>1.000</b></td>
+<td class="n">0.348</td><td class="n"><b>\$7,500</b></td></tr>
+<tr><td>Elkan check</td><td class="n">0.0385</td><td class="n">229</td>
+<td class="n">0.503</td><td class="n">0.661</td><td class="n">1.000</td>
+<td class="n">0.349</td><td class="n">\$7,530</td></tr>
+<tr><td>Intervene all</td><td class="n">&mdash;</td><td class="n">300</td>
+<td class="n">0.267</td><td class="n">0.500</td><td class="n">1.000</td>
+<td class="n">0.267</td><td class="n">\$5,400</td></tr>
+</table>
+
+<figure>
+<img src="../artifacts/figures/fig6_policy_profit.png" alt="Policy profit">
+<figcaption><span class="lab">Figure 5.</span> Same model, same 300 customers,
+same cost matrix; only the decision rule changes. The cost-derived threshold
+turns a &minus;\$19k policy into a +\$7.5k policy and beats intervening on
+everyone by \$2.1k.</figcaption>
+</figure>
+
+<p>The shipped policy offers to 230 of 300 customers and catches every churner
+(recall 1.00). Accuracy falls to 0.500 because 150 stayers receive a wasted
+\$30 offer. That is the correct trade at these prices: a saved churner is
+worth \(0.30\times600-30=\$150\), so the matrix is willing to pay for a large
+number of false positives. Accuracy is the wrong metric here; profit is the
+objective. The gap between 0.038 and 0.0385 is \$30 on the holdout, well inside
+the noise of a 300-row sample.</p>
+
+<h3>5.3&nbsp;&nbsp;Cost-scenario sweep</h3>
+<p>The cost numbers are hypothetical, so the decision is reported as a
+library, not a point. Table 7 selects eight of the fifteen scenarios; the full
+grid is in <code>artifacts/scenario_sweep.csv</code>. The Elkan threshold
+ranges from 0.0077 to 0.1923 across the grid, always far below 0.5. Profit at
+the Elkan threshold ranges from &minus;\$4,070 to +\$21,100: the program is not
+unconditionally profitable. It pays only when the churn value is high relative
+to the offer cost and the save rate.</p>
+
+<table class="tbl">
+<caption><span class="lab">Table 7.</span> Selected cost scenarios (full grid: 15 rows).
+The default row is bold. <code>0.11</code> and <code>0.26</code> are the
+save-rate anchors of &sect;5.4.</caption>
+<tr><th>Offer</th><th class="n">Churn value</th><th class="n">p<sub>save</sub></th>
+<th class="n">Elkan t</th><th class="n">Offers</th><th class="n">Profit @ Elkan</th>
+<th class="n">Profit @ 0.5</th></tr>
+<tr><td>\$10</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.0077</td>
+<td class="n">290</td><td class="n">+\$21,100</td><td class="n">&minus;\$29,790</td></tr>
+<tr><td>\$10</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.0128</td>
+<td class="n">266</td><td class="n">+\$11,740</td><td class="n">&minus;\$18,070</td></tr>
+<tr><td>\$30</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.0231</td>
+<td class="n">251</td><td class="n">+\$16,470</td><td class="n">&minus;\$30,770</td></tr>
+<tr><td><b>\$30</b></td><td class="n"><b>\$600</b></td><td class="n"><b>0.30</b></td>
+<td class="n"><b>0.0385</b></td><td class="n">229</td><td class="n"><b>+\$7,530</b></td>
+<td class="n">&minus;\$19,050</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.26</td><td class="n">0.0397</td>
+<td class="n">227</td><td class="n">+\$5,670</td><td class="n">&minus;\$19,986</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.11</td><td class="n">0.0450</td>
+<td class="n">217</td><td class="n">&minus;\$1,896</td><td class="n">&minus;\$23,496</td></tr>
+<tr><td>\$50</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.0641</td>
+<td class="n">197</td><td class="n">+\$3,770</td><td class="n">&minus;\$20,030</td></tr>
+<tr><td>\$50</td><td class="n">\$200</td><td class="n">0.30</td><td class="n">0.1923</td>
+<td class="n">141</td><td class="n">&minus;\$4,070</td><td class="n">&minus;\$8,310</td></tr>
+</table>
+
+<h3>5.4&nbsp;&nbsp;The save-rate parameter</h3>
+<p>\(p_{\mathrm{save}}=0.30\) is the <b>conditional</b> probability that an
+at-risk customer who would churn stays after receiving an offer. It is not the
+ITT campaign effect (which includes customers never reached or never offered)
+and not the raw acceptance rate (which includes customers who would have
+stayed anyway). The distinction is the difference between a 30% story and an
+11% story.</p>
+
+<p>The closest peer-reviewed anchor is a randomised field experiment at a
+major telecom provider: listing likely churners for a call reduced churn from
+17.2% to 15.3%, a 1.9 percentage-point ITT effect (&asymp;11% relative), and
+34% of listed customers actually received an offer (Godinho de Matos, Ferreira
+&amp; Belo, 2018). If the whole effect is concentrated in the offered 34%, the
+implied conditional rate is about \(0.11/0.34\approx0.32\); if the offered
+subset has a higher baseline churn, it is lower. The paper&rsquo;s own
+break-even is 8.5% of contacted households recovered. Industry case studies
+put the conditional rate at 0.26 (Ultra Mobile/Exacaster, 2019: churn 68%
+&rarr; 50%) and acceptance at 0.33&ndash;0.38 (Verizon 2023; Arbo). A 2026
+Simon-Kucher survey reports 47% stated willingness to stay for a lower price,
+which is an upper bound, not a causal rate. Two cautionary papers show that
+retention campaigns can backfire or that high-risk targeting can be
+ineffective (Ascarza, Iyengar &amp; Schleicher, 2015; Ascarza, 2018).</p>
+
+<table class="tbl">
+<caption><span class="lab">Table 8.</span> Save-rate sensitivity under the
+default \$30/\$600 matrix. The break-even is \(p_{\mathrm{save}}\approx0.145\).</caption>
+<tr><th class="n">p<sub>save</sub></th><th class="n">Profit @ Elkan</th><th>Reading</th></tr>
+<tr><td class="n">0.10</td><td class="n">&minus;\$2,370</td><td>ITT neighbourhood; loses money</td></tr>
+<tr><td class="n"><b>0.11</b></td><td class="n"><b>&minus;\$1,896</b></td><td>Peer-reviewed ITT lower bound</td></tr>
+<tr><td class="n">0.20</td><td class="n">+\$2,940</td><td>Conservative midpoint</td></tr>
+<tr><td class="n"><b>0.26</b></td><td class="n"><b>+\$5,670</b></td><td>Ultra Mobile conditional anchor</td></tr>
+<tr><td class="n"><b>0.30</b></td><td class="n"><b>+\$7,530</b></td><td>Shipped base case</td></tr>
+<tr><td class="n">0.40</td><td class="n">+\$12,240</td><td>Optimistic</td></tr>
+<tr><td class="n">0.50</td><td class="n">+\$16,890</td><td>Upper end of the grid</td></tr>
+</table>
+
+<p>The honest conclusion is conditional. On this holdout, the program is
+profitable at the industry-conditional range 0.26&ndash;0.30 (+\$5.7k to
++\$7.5k) and roughly break-even-to-negative at the peer-reviewed ITT lower
+bound 0.11 (&minus;\$1.9k). The 0.30 base is the optimistic end of the
+peer-reviewed range and the middle of the industry cluster; it is defensible,
+but it is not a literature point estimate. Only a randomised offer experiment
+on this customer base can identify the true conditional rate.</p>
+
+<h3>5.5&nbsp;&nbsp;Comparison with the zero-shot baseline</h3>
+<p>The Jev baseline is a zero-shot decision LLM scored on 297 of the 300
+holdout IDs. It is compared on the 297 common rows, threshold-free where
+possible.</p>
+
+<table class="tbl">
+<caption><span class="lab">Table 9.</span> Holdout comparison on the 297 IDs the
+Jev baseline scored. Jev has no cost-threshold variant, so its tuned row is
+not applicable.</caption>
+<tr><th>Metric</th><th class="n">Ours</th><th class="n">Jev</th><th class="n">Delta</th></tr>
+<tr><td>ROC-AUC</td><td class="n">0.8762</td><td class="n">0.8071</td>
+<td class="n">+0.0691</td></tr>
+<tr><td>Accuracy @ 0.5</td><td class="n">0.8283</td><td class="n">0.7710</td>
+<td class="n">+0.0573</td></tr>
+<tr><td>Balanced @ 0.5</td><td class="n">0.7207</td><td class="n">0.6618</td>
+<td class="n">+0.0589</td></tr>
+<tr><td>Accuracy @ shipped 0.038</td><td class="n">0.5051</td><td class="n">&mdash;</td>
+<td class="n">&mdash;</td></tr>
+<tr><td>Profit @ shipped 0.038</td><td class="n">\$7,590</td><td class="n">&mdash;</td>
+<td class="n">&mdash;</td></tr>
+</table>
+
+<p>The paired bootstrap over 2,000 resamples gives a mean &Delta;AUC of
++0.0682 with a 95% percentile interval of [+0.0303, +0.1055]; 99.95% of
+resamples are positive. The table&rsquo;s delta column is the point
+difference on the 297 rows (0.8762 &minus; 0.8071 = 0.0691); the bootstrap
+reports the mean over resamples, which is why the two differ slightly. The
+AUC comparison is threshold-free and fair. The accuracy-at-0.5 comparison is
+also fair, because both models use 0.5. The accuracy at our shipped threshold
+(0.5051) is <i>not</i> comparable to Jev at 0.5: it is a different operating
+point, chosen to maximise profit. We report it for completeness, not as a
+like-for-like win.</p>
+
+<figure>
+<img src="../artifacts/figures/fig5_roc_vs_jev.png" alt="ROC versus Jev">
+<figcaption><span class="lab">Figure 6.</span> ROC on the 297 common holdout
+IDs. The calibrated LR dominates the zero-shot baseline across the relevant
+false-positive range.</figcaption>
+</figure>
+
+<h2>6&nbsp;&nbsp;Discussion and limitations</h2>
+
+<p><b>Holdout noise.</b> The fixed 300-row holdout is the only common
+evaluation set, but one row is 0.33 percentage points of accuracy. The
+difference between the two candidate thresholds (0.034 and 0.038) is \$750 on
+OOF and \$210 on the holdout; the difference between 0.038 and 0.0385 is \$30.
+None of these is a real distinction. The OOF numbers (6,705 rows) are the
+primary evidence; the holdout is the one-shot confirmation.</p>
+
+<p><b>The cost matrix is hypothetical.</b> The \$30/\$600/0.30 triple is a
+stated business assumption, not a measurement. The 15-row sweep shows that the
+optimal threshold moves from 0.0077 to 0.1923 and profit from &minus;\$4.1k to
++\$21.1k across plausible alternatives. The correct deliverable is the
+library, not a single optimum.</p>
+
+<p><b>The save rate is not identifiable from this dataset.</b> There is no
+treatment arm. The 0.30 base is anchored to external evidence and bracketed by
+0.11/0.26 sensitivity; it is not learned. The report states this in the
+abstract, the cost section, and the conclusion. A randomised offer experiment
+would be the next step.</p>
+
+<p><b>No customer-level CLV.</b> The earlier extended track built a
+customer-level cost model with Kaplan&ndash;Meier remaining tenure and a
+decaying save curve. That layer is deliberately dropped here: the brief asks
+for a cost-matrix threshold, the flat matrix is the cleaner deliverable, and
+the customer-level model cannot be validated without a treatment arm. The
+flat and customer-level dollar totals are not comparable and are not mixed.</p>
+
+<p><b>Label noise.</b> Eighteen feature-identical groups carry conflicting
+labels. A gradient-boosted tree with native categoricals scores below logistic
+regression on the same folds, which points to label noise rather than model
+capacity. A bare accuracy of 0.90 is not attainable honestly on this dataset;
+any 0.90+ claim needs a coverage or subgroup caveat. The current model is
+optimised for cost, not for a headline accuracy number.</p>
+
+<p><b>Class weighting versus untreated.</b> The shipped model is balanced +
+Platt for brief compliance. The ablation shows that the untreated model is
+already calibrated and statistically indistinguishable after Platt. We do not
+claim that class weighting improves ranking; it does not. The choice is about
+the deliverable&rsquo;s explicitness, not about a performance edge.</p>
+
+<p><b>Imputation.</b> Mean imputation gives the 11 new accounts a mid-size
+charges history, breaking the tenure&times;monthly-charges identity. All 11 are
+non-churners; the holdout row still scores below every threshold. A zero
+imputation changes the tutorial pipeline&rsquo;s AUC by 0.0018 and profit by
+\$420; the unified conclusion is unchanged.</p>
+
+<h2>7&nbsp;&nbsp;Conclusion</h2>
+
+<p>One calibrated pipeline answers the brief&rsquo;s four questions. The
+class-weighted elastic-net LR is the strongest of the three families (OOF
+AUC 0.8480, balanced accuracy 0.7686); the imbalance ablation shows that
+weighting is a probability-scale choice, and Platt calibration makes it
+usable (ECE 0.148&nbsp;&rarr;&nbsp;0.013); Contract, tenure and internet
+technology dominate the interpretation, with security and support protective;
+and the \$30/\$600 cost matrix puts the threshold at 0.038, where the holdout
+earns \$7,500 against &minus;\$19,050 at 0.5. Against the zero-shot baseline,
+AUC is 0.8762 versus 0.8071, a paired-bootstrap +0.0682 [+0.0303, +0.1055].
+The main caveat is the save rate: 0.30 is conditional, the peer-reviewed range
+is roughly 0.11&ndash;0.32, the industry cluster is 0.26&ndash;0.38, and the
+break-even is 0.145. The program is profitable at the industry-conditional
+rate and roughly break-even-to-negative at the ITT lower bound. Reporting
+both, rather than the 0.30 point alone, is the honest version of the result.</p>
 
 <h2>References</h2>
 <ol class="refs">
-<li>IBM Sample Data Sets. <i>Telco Customer Churn</i>. Kaggle, dataset <code>blastchar/telco-customer-churn</code>.</li>
-<li>Platt, J. (1999). Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In <i>Advances in Large Margin Classifiers</i>, 61&ndash;74.</li>
-<li>Kaplan, E.&nbsp;L. and Meier, P. (1958). Nonparametric estimation from incomplete observations. <i>Journal of the American Statistical Association</i> 53(282), 457&ndash;481.</li>
-<li>Niculescu-Mizil, A. and Caruana, R. (2005). Predicting good probabilities with supervised learning. <i>ICML '05</i>, 625&ndash;632.</li>
-<li>Elkan, C. (2001). The foundations of cost-sensitive learning. <i>IJCAI '01</i>, 973&ndash;978.</li>
-<li>Zadrozny, B. and Elkan, C. (2002). Transforming classifier scores into accurate multiclass probability estimates. <i>KDD '02</i>, 694&ndash;699.</li>
-<li>Pedregosa, F. et al. (2011). Scikit-learn: machine learning in Python. <i>JMLR</i> 12, 2825&ndash;2830.</li>
-<li>Paszke, A. et al. (2019). PyTorch: an imperative style, high-performance deep learning library. <i>NeurIPS 32</i>.</li>
-<li>Efron, B. (1979). Bootstrap methods: another look at the jackknife. <i>The Annals of Statistics</i> 7(1), 1&ndash;26.</li>
+<li>IBM. <i>Telco Customer Churn</i> dataset. Kaggle.
+https://www.kaggle.com/datasets/blastchar/telco-customer-churn</li>
+<li>scikit-learn developers. <i>Post-tuning the decision threshold for
+cost-sensitive learning</i>. scikit-learn examples.</li>
+<li>Godinho de Matos, M., Ferreira, P., &amp; Belo, R. (2018). Target the Ego
+or Target the Group: Evidence from a Randomized Experiment in Proactive Churn
+Management. <i>Marketing Science</i>, 37(5).
+https://doi.org/10.1287/mksc.2018.1099</li>
+<li>Ascarza, E., Iyengar, R., &amp; Schleicher, M. (2015). The Perils of
+Proactive Churn Prevention Using Plan Recommendations: Evidence from a Field
+Experiment. <i>Journal of Marketing Research</i>.
+https://doi.org/10.1509/jmr.13.0483</li>
+<li>Ascarza, E. (2018). Retention Futility: Targeting High-Risk Customers
+Might Be Ineffective. <i>Journal of Marketing Research</i>.
+https://doi.org/10.1509/jmr.16.0163</li>
+<li>Ultra Mobile / Exacaster (2019). Customer Retention Solution case study.</li>
+<li>Simon-Kucher (2026). The retention battle: Why telcos struggle to lock in
+high-value customers. Global Telecom Study 2026 (35 markets, 18,000
+consumers).</li>
+<li>Verizon Business Group / The Drum (2023). AI-powered centralized
+decisioning hub case study.</li>
+<li>Arbo.ai. AI-powered churn prevention for a regional telecom (case study).</li>
+<li>Elkan, C. (2001). The Foundations of Cost-Sensitive Learning.
+<i>IJCAI</i>.</li>
+<li>Platt, J. (1999). Probabilistic Outputs for Support Vector Machines and
+Comparisons to Regularized Likelihood Methods. <i>Advances in Large Margin
+Classifiers</i>.</li>
+<li>Niculescu-Mizil, A., &amp; Caruana, R. (2005). Predicting Good
+Probabilities with Supervised Learning. <i>ICML</i>.</li>
 </ol>
 
 <h2>Appendix A&nbsp;&nbsp;Reproduction</h2>
-<p>All experiments re-run from a clean checkout with the pinned virtual
-environment (<code>requirements.txt</code>; CUDA wheels from the PyTorch
-index, CPU fallback everywhere). One command per stage:</p>
+<p>The unified pipeline is three scripts plus the figure builder. From the
+repository root, in the Python 3.14 virtual environment:</p>
+<pre class="mono">
+python experiments_bakeoff.py compare        # Table 2
+python experiments_bakeoff.py ablate --family lr   # Table 3
+python experiments_calibration.py            # Table 4, Figure 1
+python experiments_holdout.py                # Tables 6-9, Figures 2-6
+python report/make_unified_figures.py        # artifacts/figures/
+python report/make_report.py                 # final_report.html + .pdf
+</pre>
+<p>The scripts read the committed raw CSV and the fixed
+<code>jev_baseline_artifacts/sample.json</code>; they write
+<code>bakeoff_artifacts/</code> and <code>artifacts/</code>. The final model
+fit takes about 35 seconds on the CPU. The holdout is never used by the
+selection, ablation or calibration scripts.</p>
+
+<p>The artifact map is: <code>artifacts/metrics.json</code> (all tables and
+the save-rate evidence), <code>artifacts/holdout_predictions.csv</code> (300
+rows), <code>artifacts/threshold_curve_oof.csv</code> (500 thresholds),
+<code>artifacts/coefficients.csv</code> (64 features),
+<code>artifacts/permutation_importance.csv</code> (19 raw columns) and
+<code>artifacts/scenario_sweep.csv</code> (15 scenarios). The long-form
+save-rate evidence is in <code>report/save_rate_evidence.md</code>.</p>
+
+<h2>Appendix B&nbsp;&nbsp;Acceptance gates</h2>
+<p>The pipeline exits non-zero if any gate fails. The gates are deliberately
+about the protocol and the business decision, not about a vanity accuracy
+target.</p>
+
 <table class="tbl">
-<tr><th>Command</th><th>Produces</th></tr>
-<tr><td><code>.venv/Scripts/python.exe churn_lr_torch.py</code></td><td>tuned, calibrated model; <code>lr_artifacts/</code> (holdout predictions, metrics, coefficients)</td></tr>
-<tr><td><code>.venv/Scripts/python.exe verify_parity.py</code></td><td>CUDA-vs-scikit-learn objective parity (exits non-zero on mismatch)</td></tr>
-<tr><td><code>.venv/Scripts/python.exe cost_model.py</code></td><td>cost layer on the LLM-baseline world; <code>cost_model_artifacts/</code></td></tr>
-<tr><td><code>.venv/Scripts/python.exe experiments_discount_curve.py</code></td><td>depth experiment incl. uniform-d recommendation</td></tr>
-<tr><td><code>.venv/Scripts/python.exe experiments_duration_curve.py</code></td><td>joint (d, h) experiment and \(\lambda\times\mu\) library</td></tr>
-<tr><td><code>.venv/Scripts/python.exe decision_model.py</code></td><td>the per-individual model; <code>decision_model_artifacts/</code> (7,043-row table, E1/E2/E3, bootstrap)</td></tr>
-<tr><td><code>.venv/Scripts/python.exe report/make_report.py</code></td><td>this report (self-contained HTML and PDF)</td></tr>
+<caption><span class="lab">Table 10.</span> Acceptance gates on the one-shot run.</caption>
+<tr><th>Gate</th><th class="c">Result</th></tr>
+<tr><td>Holdout is the fixed 300 IDs and is disjoint from training</td><td class="c">PASS</td></tr>
+<tr><td>OOF predictions reproduce the bake-off and calibration artifacts</td><td class="c">PASS</td></tr>
+<tr><td>Profit at the shipped threshold beats the default 0.5</td><td class="c">PASS</td></tr>
+<tr><td>Profit at the shipped threshold beats intervene-all</td><td class="c">PASS</td></tr>
+<tr><td>Profit at the shipped threshold beats intervene-none</td><td class="c">PASS</td></tr>
+<tr><td>OOF calibrated ECE is below 0.05</td><td class="c">PASS</td></tr>
+<tr><td>Shipped threshold is within 0.05 of Elkan&rsquo;s closed form</td><td class="c">PASS</td></tr>
+<tr><td>Beats Jev ROC-AUC on the 297 common IDs</td><td class="c">PASS</td></tr>
+<tr><td>Beats Jev balanced accuracy at 0.5 on the 297 common IDs</td><td class="c">PASS</td></tr>
 </table>
 
-<h2>Appendix B&nbsp;&nbsp;Acceptance assertions</h2>
-<p>Every join between stages is pinned by a hard assertion; the pipeline
-refuses to produce artefacts if any of them fails.</p>
+<h2>Appendix C&nbsp;&nbsp;Full cost-scenario grid</h2>
+<p>The complete 15-row grid behind Table 7. Rows 1&ndash;9 vary the offer cost and
+churn value at \(p_{\mathrm{save}}=0.30\); rows 10&ndash;15 vary the save rate at
+the default \$30/\$600 matrix. The default is bold. Every profit is realised
+on the 300-row holdout at that row&rsquo;s Elkan threshold, not at 0.038.</p>
+
 <table class="tbl">
-<tr><th>#</th><th>Assertion</th><th>Guards against</th></tr>
-<tr><td>1</td><td>CUDA objective matches scikit-learn: L2 max&nbsp;|&Delta;coef| 2.4&times;10<sup>&minus;5</sup>; elastic-net relative objective gap 6&times;10<sup>&minus;8</sup></td><td>solver drift</td></tr>
-<tr><td>2</td><td>Decision-model holdout probabilities equal <code>lr_artifacts/predictions.csv</code> (max&nbsp;|&Delta;p| &le; 10<sup>&minus;6</sup>)</td><td>reimplementation drift of the champion model</td></tr>
-<tr><td>3</td><td>Shipped LR config (incl. re-derived calibration choice) equals the published configuration</td><td>silent config drift</td></tr>
-<tr><td>4</td><td>LLM world reproduces \$78,731.88 / 180 offers exactly, plus the duration-surface parity check at \((0.2,6)\)</td><td>cost-layer drift vs. published numbers</td></tr>
-<tr><td>5</td><td>\(R\) equals the cost-model artefact on all 297 shared customers</td><td>survival-layer drift</td></tr>
-<tr><td>6</td><td>The decision rule recomputed independently is bit-identical to the engine's; the joint grid restricted to \(\{(0.2,6)\}\) is bit-identical to the fixed-shape rule</td><td>rule-implementation drift</td></tr>
-<tr><td>7</td><td>Row accounting: 6,705 + 38 + 300 = 7,043 scored customers, no missing probabilities</td><td>silent row loss</td></tr>
-<tr><td>8</td><td>Bootstrap point costs reconcile with the engine's totals (per-customer exact; single-threshold optimum within the 0.5% in-sample plateau)</td><td>CI-procedure drift</td></tr>
+<caption><span class="lab">Table 11.</span> Full cost-scenario grid (15 rows).</caption>
+<tr><th>Offer</th><th class="n">Churn value</th><th class="n">p<sub>save</sub></th>
+<th class="n">Elkan t</th><th class="n">Offers</th><th class="n">Profit @ Elkan</th>
+<th class="n">Profit @ 0.5</th></tr>
+<tr><td>$10</td><td class="n">$200</td><td class="n">0.30</td><td class="n">0.0385</td><td class="n">229</td><td class="n">+$2,510</td><td class="n">&minus;$6,350</td></tr>
+<tr><td>$10</td><td class="n">$600</td><td class="n">0.30</td><td class="n">0.0128</td><td class="n">266</td><td class="n">+$11,740</td><td class="n">&minus;$18,070</td></tr>
+<tr><td>$10</td><td class="n">$1000</td><td class="n">0.30</td><td class="n">0.0077</td><td class="n">290</td><td class="n">+$21,100</td><td class="n">&minus;$29,790</td></tr>
+<tr><td>$30</td><td class="n">$200</td><td class="n">0.30</td><td class="n">0.1154</td><td class="n">170</td><td class="n">&minus;$820</td><td class="n">&minus;$7,330</td></tr>
+<tr><td><b>$30</b></td><td class="n"><b>$600</b></td><td class="n"><b>0.30</b></td><td class="n"><b>0.0385</b></td><td class="n"><b>229</b></td><td class="n"><b>+$7,530</b></td><td class="n"><b>&minus;$19,050</b></td></tr>
+<tr><td>$30</td><td class="n">$1000</td><td class="n">0.30</td><td class="n">0.0231</td><td class="n">251</td><td class="n">+$16,470</td><td class="n">&minus;$30,770</td></tr>
+<tr><td>$50</td><td class="n">$200</td><td class="n">0.30</td><td class="n">0.1923</td><td class="n">141</td><td class="n">&minus;$4,070</td><td class="n">&minus;$8,310</td></tr>
+<tr><td>$50</td><td class="n">$600</td><td class="n">0.30</td><td class="n">0.0641</td><td class="n">197</td><td class="n">+$3,770</td><td class="n">&minus;$20,030</td></tr>
+<tr><td>$50</td><td class="n">$1000</td><td class="n">0.30</td><td class="n">0.0385</td><td class="n">229</td><td class="n">+$12,550</td><td class="n">&minus;$31,750</td></tr>
+<tr><td>$30</td><td class="n">$600</td><td class="n">0.10</td><td class="n">0.0455</td><td class="n">217</td><td class="n">&minus;$2,370</td><td class="n">&minus;$23,730</td></tr>
+<tr><td>$30</td><td class="n">$600</td><td class="n">0.11</td><td class="n">0.0450</td><td class="n">217</td><td class="n">&minus;$1,896</td><td class="n">&minus;$23,496</td></tr>
+<tr><td>$30</td><td class="n">$600</td><td class="n">0.20</td><td class="n">0.0417</td><td class="n">222</td><td class="n">+$2,940</td><td class="n">&minus;$21,390</td></tr>
+<tr><td>$30</td><td class="n">$600</td><td class="n">0.26</td><td class="n">0.0397</td><td class="n">227</td><td class="n">+$5,670</td><td class="n">&minus;$19,986</td></tr>
+<tr><td>$30</td><td class="n">$600</td><td class="n">0.40</td><td class="n">0.0357</td><td class="n">232</td><td class="n">+$12,240</td><td class="n">&minus;$16,710</td></tr>
+<tr><td>$30</td><td class="n">$600</td><td class="n">0.50</td><td class="n">0.0333</td><td class="n">237</td><td class="n">+$16,890</td><td class="n">&minus;$14,370</td></tr>
 </table>
 
 <div class="foot">
-Project 9 &middot; IBM Telco Customer Churn &middot; report generated from the
-committed artefacts of <code>Kensima2/6308Project</code> (branch
-<code>feature/unified</code>), 25 September 2026, revised 2 November 2026.
-All numbers in this report
-are traceable to a committed JSON/CSV artefact; all response-surface numbers
-are conditional on the stated beliefs.
+Project 9 &middot; IBM Telco Customer Churn &middot; unified single-track
+deliverable. All numbers are generated by the scripts in Appendix A; the
+holdout was scored once.
 </div>
 
 </body>
