@@ -116,7 +116,7 @@
         -30.0
       ],
       [
-        -600.0,
+        0.0,
         150.0
       ]
     ],
@@ -125,16 +125,16 @@
       "churn_value": 600.0,
       "p_save": 0.3
     },
-    "oof_tuned": 0.038,
-    "elkan_closed_form": 0.0385,
-    "oof_expected_opt": 0.038,
-    "oof_realized_argmax": 0.034,
-    "oof_realized_profit_at_tuned": 142830,
-    "oof_expected_profit_at_tuned": 139778,
-    "oof_realized_profit_at_argmax": 143580,
+    "oof_tuned": 0.167,
+    "elkan_closed_form": 0.1667,
+    "oof_expected_opt": 0.167,
+    "oof_realized_argmax": 0.176,
+    "oof_realized_profit_at_tuned": 178920,
+    "oof_expected_profit_at_tuned": 180352,
+    "oof_realized_profit_at_argmax": 179490,
     "elkan_range_across_scenarios": [
-      0.0077,
-      0.1923
+      0.0333,
+      0.8333
     ]
   },
   "holdout": {
@@ -153,29 +153,29 @@
         ]
       },
       "@tuned": {
-        "accuracy": 0.5,
-        "balanced_accuracy": 0.6591,
-        "precision_churn": 0.3478,
-        "recall_churn": 1.0,
-        "f1_churn": 0.5161,
+        "accuracy": 0.72,
+        "balanced_accuracy": 0.7852,
+        "precision_churn": 0.4868,
+        "recall_churn": 0.925,
+        "f1_churn": 0.6379,
         "confusion_matrix_[tn_fp_fn_tp]": [
-          70,
-          150,
-          0,
-          80
+          142,
+          78,
+          6,
+          74
         ]
       },
       "@elkan": {
-        "accuracy": 0.5033,
-        "balanced_accuracy": 0.6614,
-        "precision_churn": 0.3493,
-        "recall_churn": 1.0,
-        "f1_churn": 0.5178,
+        "accuracy": 0.7167,
+        "balanced_accuracy": 0.783,
+        "precision_churn": 0.4837,
+        "recall_churn": 0.925,
+        "f1_churn": 0.6352,
         "confusion_matrix_[tn_fp_fn_tp]": [
-          71,
-          149,
-          0,
-          80
+          141,
+          79,
+          6,
+          74
         ]
       },
       "probabilities": {
@@ -187,17 +187,17 @@
       }
     },
     "profit": {
-      "0.5": -19050.0,
-      "tuned": 7500.0,
-      "elkan": 7530.0
+      "0.5": 5550.0,
+      "tuned": 8760.0,
+      "elkan": 8730.0
     },
     "offers": {
       "0.5": 49,
-      "tuned": 230,
-      "elkan": 229
+      "tuned": 152,
+      "elkan": 153
     },
     "baselines": {
-      "intervene_none": -48000,
+      "intervene_none": 0,
       "intervene_all": 5400
     }
   },
@@ -207,9 +207,9 @@
       "roc_auc": 0.8762,
       "accuracy@0.5": 0.8283,
       "balanced@0.5": 0.7207,
-      "accuracy@tuned": 0.5051,
-      "balanced@tuned": 0.6613,
-      "profit@tuned": 7590
+      "accuracy@tuned": 0.7172,
+      "balanced@tuned": 0.7828,
+      "profit@tuned": 8760
     },
     "jev": {
       "roc_auc": 0.8071,
@@ -231,10 +231,10 @@
       "offer_cost": 10.0,
       "churn_value": 200.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0385,
-      "n_offers@elkan": 229,
-      "profit@elkan": 2510,
-      "profit@0.5": -6350,
+      "elkan_threshold": 0.1667,
+      "n_offers@elkan": 153,
+      "profit@elkan": 2910,
+      "profit@0.5": 1850,
       "is_default": false,
       "label": ""
     },
@@ -242,10 +242,10 @@
       "offer_cost": 10.0,
       "churn_value": 600.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0128,
-      "n_offers@elkan": 266,
-      "profit@elkan": 11740,
-      "profit@0.5": -18070,
+      "elkan_threshold": 0.0556,
+      "n_offers@elkan": 203,
+      "profit@elkan": 12190,
+      "profit@0.5": 6530,
       "is_default": false,
       "label": ""
     },
@@ -253,10 +253,10 @@
       "offer_cost": 10.0,
       "churn_value": 1000.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0077,
-      "n_offers@elkan": 290,
-      "profit@elkan": 21100,
-      "profit@0.5": -29790,
+      "elkan_threshold": 0.0333,
+      "n_offers@elkan": 237,
+      "profit@elkan": 21630,
+      "profit@0.5": 11210,
       "is_default": false,
       "label": ""
     },
@@ -264,10 +264,10 @@
       "offer_cost": 30.0,
       "churn_value": 200.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.1154,
-      "n_offers@elkan": 170,
-      "profit@elkan": -820,
-      "profit@0.5": -7330,
+      "elkan_threshold": 0.5,
+      "n_offers@elkan": 49,
+      "profit@elkan": 870,
+      "profit@0.5": 870,
       "is_default": false,
       "label": ""
     },
@@ -275,23 +275,23 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0385,
-      "n_offers@elkan": 229,
-      "profit@elkan": 7530,
-      "profit@0.5": -19050,
+      "elkan_threshold": 0.1667,
+      "n_offers@elkan": 153,
+      "profit@elkan": 8730,
+      "profit@0.5": 5550,
       "is_default": true,
       "label": "",
-      "oof_tuned_threshold": 0.038,
-      "profit@oof_tuned": 7500
+      "oof_tuned_threshold": 0.167,
+      "profit@oof_tuned": 8760
     },
     {
       "offer_cost": 30.0,
       "churn_value": 1000.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0231,
-      "n_offers@elkan": 251,
-      "profit@elkan": 16470,
-      "profit@0.5": -30770,
+      "elkan_threshold": 0.1,
+      "n_offers@elkan": 177,
+      "profit@elkan": 18090,
+      "profit@0.5": 10230,
       "is_default": false,
       "label": ""
     },
@@ -299,10 +299,10 @@
       "offer_cost": 50.0,
       "churn_value": 200.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.1923,
-      "n_offers@elkan": 141,
-      "profit@elkan": -4070,
-      "profit@0.5": -8310,
+      "elkan_threshold": 0.8333,
+      "n_offers@elkan": 5,
+      "profit@elkan": -10,
+      "profit@0.5": -110,
       "is_default": false,
       "label": ""
     },
@@ -310,10 +310,10 @@
       "offer_cost": 50.0,
       "churn_value": 600.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0641,
-      "n_offers@elkan": 197,
-      "profit@elkan": 3770,
-      "profit@0.5": -20030,
+      "elkan_threshold": 0.2778,
+      "n_offers@elkan": 101,
+      "profit@elkan": 5570,
+      "profit@0.5": 4570,
       "is_default": false,
       "label": ""
     },
@@ -321,10 +321,10 @@
       "offer_cost": 50.0,
       "churn_value": 1000.0,
       "p_save": 0.3,
-      "elkan_threshold": 0.0385,
-      "n_offers@elkan": 229,
-      "profit@elkan": 12550,
-      "profit@0.5": -31750,
+      "elkan_threshold": 0.1667,
+      "n_offers@elkan": 153,
+      "profit@elkan": 14550,
+      "profit@0.5": 9250,
       "is_default": false,
       "label": ""
     },
@@ -332,10 +332,10 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.1,
-      "elkan_threshold": 0.0455,
-      "n_offers@elkan": 217,
-      "profit@elkan": -2370,
-      "profit@0.5": -23730,
+      "elkan_threshold": 0.5,
+      "n_offers@elkan": 49,
+      "profit@elkan": 870,
+      "profit@0.5": 870,
       "is_default": false,
       "label": ""
     },
@@ -343,10 +343,10 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.11,
-      "elkan_threshold": 0.045,
-      "n_offers@elkan": 217,
-      "profit@elkan": -1896,
-      "profit@0.5": -23496,
+      "elkan_threshold": 0.4545,
+      "n_offers@elkan": 58,
+      "profit@elkan": 1032,
+      "profit@0.5": 1104,
       "is_default": false,
       "label": "ITT-relative lower bound (Godinho de Matos 2018)"
     },
@@ -354,10 +354,10 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.2,
-      "elkan_threshold": 0.0417,
-      "n_offers@elkan": 222,
-      "profit@elkan": 2940,
-      "profit@0.5": -21390,
+      "elkan_threshold": 0.25,
+      "n_offers@elkan": 110,
+      "profit@elkan": 4260,
+      "profit@0.5": 3210,
       "is_default": false,
       "label": ""
     },
@@ -365,10 +365,10 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.26,
-      "elkan_threshold": 0.0397,
-      "n_offers@elkan": 227,
-      "profit@elkan": 5670,
-      "profit@0.5": -19986,
+      "elkan_threshold": 0.1923,
+      "n_offers@elkan": 141,
+      "profit@elkan": 7158,
+      "profit@0.5": 4614,
       "is_default": false,
       "label": "Ultra Mobile conditional (Exacaster 2019)"
     },
@@ -376,10 +376,10 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.4,
-      "elkan_threshold": 0.0357,
-      "n_offers@elkan": 232,
-      "profit@elkan": 12240,
-      "profit@0.5": -16710,
+      "elkan_threshold": 0.125,
+      "n_offers@elkan": 166,
+      "profit@elkan": 13740,
+      "profit@0.5": 7890,
       "is_default": false,
       "label": ""
     },
@@ -387,10 +387,10 @@
       "offer_cost": 30.0,
       "churn_value": 600.0,
       "p_save": 0.5,
-      "elkan_threshold": 0.0333,
-      "n_offers@elkan": 237,
-      "profit@elkan": 16890,
-      "profit@0.5": -14370,
+      "elkan_threshold": 0.1,
+      "n_offers@elkan": 177,
+      "profit@elkan": 18090,
+      "profit@0.5": 10230,
       "is_default": false,
       "label": ""
     }
@@ -398,15 +398,15 @@
   "save_rate_evidence": {
     "definition": "p_save is the conditional probability that an offered at-risk (would-churn) customer stays; it is not the ITT campaign effect.",
     "base": 0.3,
-    "break_even_p_save_linear": 0.1446,
+    "break_even_p_save_linear": null,
     "sensitivity_profit_at_elkan": {
-      "0.100": -2370,
-      "0.110": -1896,
-      "0.200": 2940,
-      "0.260": 5670,
-      "0.300": 7530,
-      "0.400": 12240,
-      "0.500": 16890
+      "0.100": 870,
+      "0.110": 1032,
+      "0.200": 4260,
+      "0.260": 7158,
+      "0.300": 8730,
+      "0.400": 13740,
+      "0.500": 18090
     },
     "sources": [
       {
@@ -719,5 +719,5 @@
       "Mailed check": 0.1911
     }
   },
-  "elapsed_s": 34.0
+  "elapsed_s": 34.7
 }

@@ -106,9 +106,11 @@ def fig_calibration(metrics: dict) -> None:
     plt.close(fig)
 
 
-def fig_threshold() -> None:
+def fig_threshold(metrics: dict) -> None:
+    t_star = metrics["threshold"]["oof_tuned"]
+    t_elkan = metrics["threshold"]["elkan_closed_form"]
     c = pd.read_csv(ART / "threshold_curve_oof.csv")
-    c = c[c.threshold <= 0.20].copy()
+    c = c[c.threshold <= 0.45].copy()
     lo = min(c.realized_profit.min(), c.expected_profit.min()) / 1000
     hi = max(c.realized_profit.max(), c.expected_profit.max()) / 1000
     fig, ax = plt.subplots(figsize=(7.2, 4.0))
@@ -116,16 +118,18 @@ def fig_threshold() -> None:
             label="expected profit (model)")
     ax.step(c.threshold, c.realized_profit / 1000, where="post", lw=1.0,
             color=GRAY, label="realised profit (OOF)")
-    ax.axvline(0.038, color=GREEN, ls="--", lw=1.2, label="shipped 0.038")
-    ax.axvline(0.0385, color=RED, ls=":", lw=1.2, label="Elkan 0.0385")
-    ax.set_xlim(0, 0.20)
+    ax.axvline(t_star, color=GREEN, ls="--", lw=1.2,
+               label=f"shipped {t_star:.3f}")
+    ax.axvline(t_elkan, color=RED, ls=":", lw=1.2,
+               label=f"Elkan {t_elkan:.3f}")
+    ax.set_xlim(0, 0.45)
     ax.set_ylim(lo - 4, hi + 7)
     ax.set_xlabel("decision threshold on calibrated P(churn)")
     ax.set_ylabel("OOF profit ($k)")
-    ax.set_title("The cost matrix puts the optimum near 0.04, not 0.5")
+    ax.set_title("The cost matrix puts the optimum well below 0.5")
     ax.grid(alpha=0.25)
     ax.legend(fontsize=8)
-    ax.text(0.12, lo + 2, "0.5 is off-scale", fontsize=8, color=GRAY)
+    ax.text(0.02, lo + 2, "0.5 is off the chart", fontsize=8, color=GRAY)
     fig.tight_layout()
     fig.savefig(OUT / "fig3_threshold.png", bbox_inches="tight")
     plt.close(fig)
@@ -179,8 +183,10 @@ def fig_roc() -> None:
 
 def fig_policy(metrics: dict) -> None:
     h = metrics["holdout"]
-    labels = ["intervene\nnone", "default\n0.5", "shipped\n0.038", "Elkan\n0.0385",
-              "intervene\nall"]
+    t_star = metrics["threshold"]["oof_tuned"]
+    t_elkan = metrics["threshold"]["elkan_closed_form"]
+    labels = ["intervene\nnone", "default\n0.5", f"shipped\n{t_star:.3f}",
+              f"Elkan\n{t_elkan:.4f}", "intervene\nall"]
     vals = [h["baselines"]["intervene_none"], h["profit"]["0.5"], h["profit"]["tuned"],
             h["profit"]["elkan"], h["baselines"]["intervene_all"]]
     colors = [GRAY, RED, GREEN, GREEN, GRAY]
@@ -190,10 +196,13 @@ def fig_policy(metrics: dict) -> None:
     ax.set_xticks(range(len(labels)))
     ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel("holdout profit ($k)")
-    ax.set_title("Same model, same 300 customers: the threshold decides the money")
+    ax.set_title("Same model, same 300 customers: the threshold decides the money",
+                 pad=14)
+    top = max(vals) / 1000
+    ax.set_ylim(min(0, min(vals) / 1000) - 0.4, top * 1.18)
     for b, v in zip(bars, vals):
-        ax.text(b.get_x() + b.get_width() / 2, v / 1000 + (0.8 if v >= 0 else -1.8),
-                f"${v/1000:,.1f}k", ha="center", fontsize=8)
+        ax.text(b.get_x() + b.get_width() / 2, v / 1000 + top * 0.03,
+                f"${v/1000:,.1f}k" if v else "\\$0", ha="center", fontsize=8.5)
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
     fig.savefig(OUT / "fig6_policy_profit.png", bbox_inches="tight")
@@ -216,7 +225,7 @@ def main() -> None:
     metrics = json.loads((ART / "metrics.json").read_text())
     fig_churn_by_service(metrics)
     fig_calibration(metrics)
-    fig_threshold()
+    fig_threshold(metrics)
     fig_importance()
     fig_roc()
     fig_policy(metrics)

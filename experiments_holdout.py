@@ -12,8 +12,10 @@ Protocol
   calibrator never sees the row it scores.
 * Decision: flat gain matrix ($30 offer, $600 churn value, p_save 0.30 =
   the conditional save rate among offered at-risk customers, not the ITT
-  campaign effect). The 0.11 (ITT-relative lower bound) and 0.26 (industry
-  conditional) anchors are in the sweep.
+  campaign effect). Every payoff is measured against making no offer, so
+  the Elkan threshold is t* = offer / (p_save * value). The 0.11
+  (ITT-relative lower bound) and 0.26 (industry conditional) anchors are in
+  the sweep.
 * Holdout: scored exactly once, after the threshold is frozen.
 
     python experiments_holdout.py
@@ -110,7 +112,15 @@ def r4(x: float) -> float:
 
 
 def gain_matrix(offer: float, value: float, p_save: float) -> np.ndarray:
-    return np.array([[0.0, -offer], [-value, p_save * value - offer]])
+    """Gain per customer, measured against making no offer at all.
+
+    Rows are the true state (stays, churns) and columns the action (no offer,
+    offer).  Leaving a churner alone is the baseline, so it scores 0, not
+    -value; the lost CLV is the counterfactual, not a line in this table.
+    An offer costs `offer` whether or not it works and recovers
+    `p_save * value` from a would-be churner.
+    """
+    return np.array([[0.0, -offer], [0.0, p_save * value - offer]])
 
 
 def business_gain(y: np.ndarray, pred: np.ndarray,
@@ -131,7 +141,7 @@ def expected_profit(p: np.ndarray, t: float,
                     p_save: float = P_SAVE) -> float:
     offered = p >= t
     per_offer = p * (p_save * value - offer) + (1 - p) * (-offer)
-    per_skip = -p * value
+    per_skip = 0.0
     return float(np.where(offered, per_offer, per_skip).sum())
 
 

@@ -84,20 +84,23 @@ window.MathJax = {
   0.8482) and only shift the probability scale; Platt scaling removes the
   shift exactly (log-loss 0.4859&nbsp;&rarr;&nbsp;0.4126, Brier
   0.1623&nbsp;&rarr;&nbsp;0.1337, ECE 0.1480&nbsp;&rarr;&nbsp;0.0128). With a
-  \$30 offer, \$600 churn value and a conditional save rate of 0.30, the
-  cost-derived threshold is 0.038, versus Elkan&rsquo;s 0.0385. On the 300-row
-  holdout the policy earns \$7,500 (230 offers, recall 1.00), against
-  &minus;\$19,050 at the default 0.5, \$5,400 for intervening on everyone and
-  &minus;\$48,000 for doing nothing. Against the zero-shot Jev baseline on the
-  297 common IDs, ROC-AUC is 0.8762 versus 0.8071 (paired-bootstrap
-  &Delta;AUC +0.0682, 95% CI +0.0303 to +0.1055). The main caveat is the save
-  rate: 0.30 is a conditional rate among customers who actually receive an
-  offer, not an ITT campaign effect. The closest peer-reviewed telecom field
-  experiment implies roughly 0.11&ndash;0.32 under its 34% offer rate, and
-  industry case studies sit at 0.26&ndash;0.38. The break-even is 0.145, so the
-  program is profitable at 0.26&ndash;0.30 but roughly break-even-to-negative
-  at the ITT lower bound of 0.11. We report both anchors rather than the 0.30
-  point alone.
+  \$30 offer, \$600 churn value and a conditional save rate of 0.30, every
+  payoff is measured against making no offer, so the rule is to offer when
+  the expected recovery exceeds the price of the offer and the threshold is
+  0.1667, which is Elkan&rsquo;s closed form for this matrix. On the 300-row
+  holdout the policy earns \$8,760 with 152 offers and recall 0.925, against
+  \$5,550 at the default 0.5, \$5,400 for offering to everyone and \$0 for
+  offering to nobody. Against the zero-shot Jev baseline on the 297 common
+  IDs, ROC-AUC is 0.8762 versus 0.8071 (paired-bootstrap &Delta;AUC +0.0682,
+  95% CI +0.0303 to +0.1055). The main caveat is the save rate: 0.30 is a
+  conditional rate among customers who actually receive an offer, not an ITT
+  campaign effect. The closest peer-reviewed telecom field experiment implies
+  roughly 0.11&ndash;0.32 under its 34% offer rate, and industry case studies
+  sit at 0.26&ndash;0.38. Because the threshold is \(C_o/(p_{\mathrm{save}}V)\),
+  a lower save rate raises the bar instead of turning the programme into a
+  loss: at 0.11 the rule offers to 58 customers and still earns \$1,032. We
+  report both anchors rather than the 0.30 point alone, and we name
+  customer-level heterogeneity as the risk that remains.
 </div>
 <div class="kw"><span class="lab">Keywords.</span> churn prediction; class imbalance;
 probability calibration; cost-sensitive learning; retention targeting;
@@ -133,7 +136,7 @@ than hiding it inside a single point estimate.</p>
   <li><b>Calibration.</b> Cross-fitted Platt scaling, compared with isotonic;
   the shipped model is class-weighted and Platt-calibrated.</li>
   <li><b>Decision.</b> A flat \$30/\$600 cost matrix, an OOF cost curve, a
-  frozen threshold of 0.038, and a one-shot holdout evaluation.</li>
+  frozen threshold of 0.167, and a one-shot holdout evaluation.</li>
   <li><b>Honesty.</b> The save-rate evidence, the break-even, and the
   label-noise ceiling are stated as limitations, not buried.</li>
 </ul>
@@ -409,32 +412,45 @@ matter.</p>
 <h2>5&nbsp;&nbsp;From probabilities to money</h2>
 
 <h3>5.1&nbsp;&nbsp;Cost matrix and threshold</h3>
-<p>The business matrix is flat and per-decision: an offer costs
-\(C_o=\$30\), losing a churner costs \(V=\$600\), and an offer saves a
-would-be churner with probability \(p_{\mathrm{save}}=0.30\). The gain matrix
-(rows true stay/churn, columns predict stay/churn) is</p>
+<p>The business matrix is flat and per-decision. An offer costs \(C_o=\$30\)
+whether or not it works, a customer who would have churned is worth
+\(V=\$600\), and an offer saves such a customer with probability
+\(p_{\mathrm{save}}=0.30\). Every payoff is measured against making no offer,
+so the table and the reported profit share one basis. The gain matrix (rows
+true stay and churn, columns action skip and offer) is</p>
 <div class="eqrow"><div class="eq">$$G=\begin{pmatrix}
-0 & -C_o\\ -V & p_{\mathrm{save}}V-C_o
+0 & -C_o\\ 0 & p_{\mathrm{save}}V-C_o
 \end{pmatrix}.$$</div><div class="eqno">(3)</div></div>
-<p>For a calibrated probability \(p\), offering is better than skipping when</p>
-<div class="eqrow"><div class="eq">$$p\,(p_{\mathrm{save}}V-C_o)+(1-p)(-C_o)\;\ge\;-pV,$$</div>
+<p>For a calibrated probability \(p\), offering beats skipping when the
+expected recovery covers the price of the offer:</p>
+<div class="eqrow"><div class="eq">$$p\,(p_{\mathrm{save}}V-C_o)+(1-p)(-C_o)\;\ge\;0,$$</div>
 <div class="eqno">(4)</div></div>
-<p>which rearranges to Elkan&rsquo;s closed form</p>
-<div class="eqrow"><div class="eq">$$t^\star=\frac{C_o}{V\,(1+p_{\mathrm{save}})}=\frac{30}{600\times1.30}=0.03846.$$</div>
+<p>which rearranges to</p>
+<div class="eqrow"><div class="eq">$$t^\star=\frac{C_o}{p_{\mathrm{save}}V}
+=\frac{30}{0.30\times600}=0.16667.$$</div>
 <div class="eqno">(5)</div></div>
-<p>We tune the threshold on the cross-fitted calibrated OOF scores, not on the
-holdout. The model-expected profit curve peaks at 0.038; the realized OOF
-curve is flat between 0.030 and 0.040 and its argmax is 0.034 (a \$750
-difference on \$143k, 0.5%). We freeze <b>0.038</b> as the shipped threshold
-and report 0.0385 as the Elkan check. The fact that the expected-profit
-optimum and the closed form agree is the calibration validation: if the
-probabilities were miscalibrated, the two would diverge.</p>
+<p>Charging the lost CLV to the skip column instead gives
+\(t^\star=C_o/(V(1+p_{\mathrm{save}}))=0.0385\). Both conventions are
+internally consistent, and they imply different thresholds, so the choice has
+to be stated. We use (3): the profit reported below is incremental to doing
+nothing, and putting the churn loss in one column while reading the other as
+a baseline would charge it twice. Equation (5) is also the rule a retention
+desk can act on. Offer when \(p\times0.30\times600\) exceeds \$30, that is,
+when \(p>0.167\).</p>
+<p>The threshold is tuned on the cross-fitted calibrated OOF scores, never on
+the holdout. On a 0.001 grid the model-expected profit peaks at 0.167 and the
+realised OOF curve peaks at 0.176; the realised peak is worth \$570 more on
+6,705 rows, 0.3%, which is grid noise. We freeze <b>0.167</b> and report
+0.1667 as the Elkan check. The two curves peaking within one grid step of
+each other is the calibration validation: had the probabilities been
+miscalibrated, the model's expectation and the realised curve would part
+company.</p>
 
 <figure>
 <img src="../artifacts/figures/fig3_threshold.png" alt="Threshold curve">
 <figcaption><span class="lab">Figure 4.</span> OOF profit versus the decision
-threshold. The expected and realized curves both peak near 0.04; the default
-0.5 is far off-scale and would leave most of the money on the table.</figcaption>
+threshold. The expected and realised curves peak at 0.167 and 0.176; the
+default 0.5 sits well past both and gives up most of the margin.</figcaption>
 </figure>
 
 <h3>5.2&nbsp;&nbsp;Holdout policy</h3>
@@ -443,51 +459,62 @@ Figure 5 compare the policies.</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 6.</span> One-shot holdout evaluation (300 customers,
-80 churners). Profit uses the flat \$30/\$600/0.30 matrix.</caption>
+80 churners). Profit is measured against making no offer, under the flat
+\$30/\$600/0.30 matrix.</caption>
 <tr><th>Policy</th><th class="n">Threshold</th><th class="n">Offers</th>
 <th class="n">Accuracy</th><th class="n">Balanced</th><th class="n">Recall</th>
 <th class="n">Precision</th><th class="n">Profit</th></tr>
 <tr><td>Intervene none</td><td class="n">&mdash;</td><td class="n">0</td>
 <td class="n">0.733</td><td class="n">0.500</td><td class="n">0.000</td>
-<td class="n">0.000</td><td class="n">&minus;\$48,000</td></tr>
+<td class="n">0.000</td><td class="n">\$0</td></tr>
 <tr><td>Default</td><td class="n">0.500</td><td class="n">49</td>
-<td class="n">0.830</td><td class="n">0.721</td><td class="n">0.488</td>
-<td class="n">0.796</td><td class="n">&minus;\$19,050</td></tr>
-<tr><td><b>Shipped</b></td><td class="n"><b>0.038</b></td><td class="n">230</td>
-<td class="n">0.500</td><td class="n">0.659</td><td class="n"><b>1.000</b></td>
-<td class="n">0.348</td><td class="n"><b>\$7,500</b></td></tr>
-<tr><td>Elkan check</td><td class="n">0.0385</td><td class="n">229</td>
-<td class="n">0.503</td><td class="n">0.661</td><td class="n">1.000</td>
-<td class="n">0.349</td><td class="n">\$7,530</td></tr>
+<td class="n">0.830</td><td class="n">0.721</td>
+<td class="n">0.487</td><td class="n">0.796</td>
+<td class="n">+\$5,550</td></tr>
+<tr><td><b>Shipped</b></td><td class="n"><b>0.167</b></td><td class="n">152</td>
+<td class="n">0.720</td><td class="n"><b>0.785</b></td>
+<td class="n"><b>0.925</b></td><td class="n">0.487</td>
+<td class="n"><b>+\$8,760</b></td></tr>
+<tr><td>Elkan check</td><td class="n">0.1667</td><td class="n">153</td>
+<td class="n">0.717</td><td class="n">0.783</td>
+<td class="n">0.925</td><td class="n">0.484</td>
+<td class="n">+\$8,730</td></tr>
 <tr><td>Intervene all</td><td class="n">&mdash;</td><td class="n">300</td>
 <td class="n">0.267</td><td class="n">0.500</td><td class="n">1.000</td>
-<td class="n">0.267</td><td class="n">\$5,400</td></tr>
+<td class="n">0.267</td><td class="n">+\$5,400</td></tr>
 </table>
 
 <figure>
 <img src="../artifacts/figures/fig6_policy_profit.png" alt="Policy profit">
 <figcaption><span class="lab">Figure 5.</span> Same model, same 300 customers,
 same cost matrix; only the decision rule changes. The cost-derived threshold
-turns a &minus;\$19k policy into a +\$7.5k policy and beats intervening on
-everyone by \$2.1k.</figcaption>
+turns a +\$5.5k policy into a +\$8.8k policy and beats offering to everyone
+by \$3.4k.</figcaption>
 </figure>
 
-<p>The shipped policy offers to 230 of 300 customers and catches every churner
-(recall 1.00). Accuracy falls to 0.500 because 150 stayers receive a wasted
-\$30 offer. That is the correct trade at these prices: a saved churner is
-worth \(0.30\times600-30=\$150\), so the matrix is willing to pay for a large
-number of false positives. Accuracy is the wrong metric here; profit is the
-objective. The gap between 0.038 and 0.0385 is \$30 on the holdout, well inside
-the noise of a 300-row sample.</p>
+<p>The shipped policy offers to 152 of 300 customers and catches
+74 of the 80 churners (recall
+0.925). 78 stayers
+receive a wasted \$30 offer, which costs
+\$2,340; each caught churner is
+worth \(0.30\times600-30=\$150\) in expectation, so the trade clears.
+Accuracy reads 0.720 against 0.830 at 0.5, and
+that is the intended direction: accuracy counts a skipped churner and a
+wasted offer as one error each, while the matrix does not. The gap between
+0.167 and 0.1667 is a single row on the holdout, well inside the noise of a
+300-row sample.</p>
 
 <h3>5.3&nbsp;&nbsp;Cost-scenario sweep</h3>
 <p>The cost numbers are hypothetical, so the decision is reported as a
-library, not a point. Table 7 selects eight of the fifteen scenarios; the full
-grid is in <code>artifacts/scenario_sweep.csv</code>. The Elkan threshold
-ranges from 0.0077 to 0.1923 across the grid, always far below 0.5. Profit at
-the Elkan threshold ranges from &minus;\$4,070 to +\$21,100: the program is not
-unconditionally profitable. It pays only when the churn value is high relative
-to the offer cost and the save rate.</p>
+library, not a point. Table 7 selects eight of the fifteen scenarios; the
+full grid is in <code>artifacts/scenario_sweep.csv</code>. Across the grid the
+threshold runs from 0.033 to 0.833: it is a property of the matrix,
+not of the model, and no scenario puts it near 0.5. Profit at each row's own
+threshold runs from &minus;\$10 to
++\$21,630. The near-zero lower
+end is the \$50 / \$200 corner, where only five customers clear the bar and
+the rule has almost nothing to do; because the rule withdraws rather than
+pays, a bad matrix costs reach, not money.</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 7.</span> Selected cost scenarios (full grid: 15 rows).
@@ -496,23 +523,14 @@ save-rate anchors of &sect;5.4.</caption>
 <tr><th>Offer</th><th class="n">Churn value</th><th class="n">p<sub>save</sub></th>
 <th class="n">Elkan t</th><th class="n">Offers</th><th class="n">Profit @ Elkan</th>
 <th class="n">Profit @ 0.5</th></tr>
-<tr><td>\$10</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.0077</td>
-<td class="n">290</td><td class="n">+\$21,100</td><td class="n">&minus;\$29,790</td></tr>
-<tr><td>\$10</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.0128</td>
-<td class="n">266</td><td class="n">+\$11,740</td><td class="n">&minus;\$18,070</td></tr>
-<tr><td>\$30</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.0231</td>
-<td class="n">251</td><td class="n">+\$16,470</td><td class="n">&minus;\$30,770</td></tr>
-<tr><td><b>\$30</b></td><td class="n"><b>\$600</b></td><td class="n"><b>0.30</b></td>
-<td class="n"><b>0.0385</b></td><td class="n">229</td><td class="n"><b>+\$7,530</b></td>
-<td class="n">&minus;\$19,050</td></tr>
-<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.26</td><td class="n">0.0397</td>
-<td class="n">227</td><td class="n">+\$5,670</td><td class="n">&minus;\$19,986</td></tr>
-<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.11</td><td class="n">0.0450</td>
-<td class="n">217</td><td class="n">&minus;\$1,896</td><td class="n">&minus;\$23,496</td></tr>
-<tr><td>\$50</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.0641</td>
-<td class="n">197</td><td class="n">+\$3,770</td><td class="n">&minus;\$20,030</td></tr>
-<tr><td>\$50</td><td class="n">\$200</td><td class="n">0.30</td><td class="n">0.1923</td>
-<td class="n">141</td><td class="n">&minus;\$4,070</td><td class="n">&minus;\$8,310</td></tr>
+<tr><td>\$10</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.0333</td><td class="n">237</td><td class="n">+\$21,630</td><td class="n">+\$11,210</td></tr>
+<tr><td>\$10</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.0556</td><td class="n">203</td><td class="n">+\$12,190</td><td class="n">+\$6,530</td></tr>
+<tr><td>\$30</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.1000</td><td class="n">177</td><td class="n">+\$18,090</td><td class="n">+\$10,230</td></tr>
+<tr><td><b>\$30</b></td><td class="n"><b>\$600</b></td><td class="n"><b>0.30</b></td><td class="n"><b>0.1667</b></td><td class="n"><b>153</b></td><td class="n"><b>+\$8,730</b></td><td class="n"><b>+\$5,550</b></td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.26</td><td class="n">0.1923</td><td class="n">141</td><td class="n">+\$7,158</td><td class="n">+\$4,614</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.11</td><td class="n">0.4545</td><td class="n">58</td><td class="n">+\$1,032</td><td class="n">+\$1,104</td></tr>
+<tr><td>\$50</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.2778</td><td class="n">101</td><td class="n">+\$5,570</td><td class="n">+\$4,570</td></tr>
+<tr><td>\$50</td><td class="n">\$200</td><td class="n">0.30</td><td class="n">0.8333</td><td class="n">5</td><td class="n">&minus;\$10</td><td class="n">&minus;\$110</td></tr>
 </table>
 
 <h3>5.4&nbsp;&nbsp;The save-rate parameter</h3>
@@ -540,24 +558,30 @@ ineffective (Ascarza, Iyengar &amp; Schleicher, 2015; Ascarza, 2018).</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 8.</span> Save-rate sensitivity under the
-default \$30/\$600 matrix. The break-even is \(p_{\mathrm{save}}\approx0.145\).</caption>
-<tr><th class="n">p<sub>save</sub></th><th class="n">Profit @ Elkan</th><th>Reading</th></tr>
-<tr><td class="n">0.10</td><td class="n">&minus;\$2,370</td><td>ITT neighbourhood; loses money</td></tr>
-<tr><td class="n"><b>0.11</b></td><td class="n"><b>&minus;\$1,896</b></td><td>Peer-reviewed ITT lower bound</td></tr>
-<tr><td class="n">0.20</td><td class="n">+\$2,940</td><td>Conservative midpoint</td></tr>
-<tr><td class="n"><b>0.26</b></td><td class="n"><b>+\$5,670</b></td><td>Ultra Mobile conditional anchor</td></tr>
-<tr><td class="n"><b>0.30</b></td><td class="n"><b>+\$7,530</b></td><td>Shipped base case</td></tr>
-<tr><td class="n">0.40</td><td class="n">+\$12,240</td><td>Optimistic</td></tr>
-<tr><td class="n">0.50</td><td class="n">+\$16,890</td><td>Upper end of the grid</td></tr>
+default \$30/\$600 matrix. Each row is evaluated at its own Elkan threshold,
+\(C_o/(p_{\mathrm{save}}V)\), so a lower save rate narrows the campaign
+rather than turning it negative.</caption>
+<tr><th class="n">p<sub>save</sub></th><th class="n">t*</th>
+<th class="n">Offers</th><th class="n">Profit @ t*</th><th>Reading</th></tr>
+<tr><td class="n">0.10</td><td class="n">0.500</td><td class="n">49</td><td class="n">+\$870</td><td>ITT neighbourhood</td></tr>
+<tr><td class="n"><b>0.11</b></td><td class="n"><b>0.455</b></td><td class="n"><b>58</b></td><td class="n"><b>+\$1,032</b></td><td><b>Peer-reviewed ITT lower bound</b></td></tr>
+<tr><td class="n">0.20</td><td class="n">0.250</td><td class="n">110</td><td class="n">+\$4,260</td><td>Conservative midpoint</td></tr>
+<tr><td class="n"><b>0.26</b></td><td class="n"><b>0.192</b></td><td class="n"><b>141</b></td><td class="n"><b>+\$7,158</b></td><td><b>Ultra Mobile conditional anchor</b></td></tr>
+<tr><td class="n"><b>0.30</b></td><td class="n"><b>0.167</b></td><td class="n"><b>153</b></td><td class="n"><b>+\$8,730</b></td><td><b>Shipped base case</b></td></tr>
+<tr><td class="n">0.40</td><td class="n">0.125</td><td class="n">166</td><td class="n">+\$13,740</td><td>Optimistic</td></tr>
+<tr><td class="n">0.50</td><td class="n">0.100</td><td class="n">177</td><td class="n">+\$18,090</td><td>Upper end of the grid</td></tr>
 </table>
 
-<p>The honest conclusion is conditional. On this holdout, the program is
-profitable at the industry-conditional range 0.26&ndash;0.30 (+\$5.7k to
-+\$7.5k) and roughly break-even-to-negative at the peer-reviewed ITT lower
-bound 0.11 (&minus;\$1.9k). The 0.30 base is the optimistic end of the
-peer-reviewed range and the middle of the industry cluster; it is defensible,
-but it is not a literature point estimate. Only a randomised offer experiment
-on this customer base can identify the true conditional rate.</p>
+<p>The conclusion is conditional, but not in the direction an earlier draft
+claimed. A lower save rate does not make the programme lose money; it raises
+the bar. At the peer-reviewed lower bound of 0.11 the rule offers to 58
+customers and earns \$1,032; at the industry-conditional 0.26 it offers to
+141 and earns \$7,158; at the 0.30 base, 153 and \$8,730. What the average
+does hide is customer-level variation: if the save rate is high for customers
+the model scores low, a single global threshold buys the wrong offers
+(Ascarza, 2018). The 0.30 figure is still an assumption anchored to external
+evidence, and only a randomised offer experiment on this customer base can
+identify it.</p>
 
 <h3>5.5&nbsp;&nbsp;Comparison with the zero-shot baseline</h3>
 <p>The Jev baseline is a zero-shot decision LLM scored on 297 of the 300
@@ -575,22 +599,22 @@ not applicable.</caption>
 <td class="n">+0.0573</td></tr>
 <tr><td>Balanced @ 0.5</td><td class="n">0.7207</td><td class="n">0.6618</td>
 <td class="n">+0.0589</td></tr>
-<tr><td>Accuracy @ shipped 0.038</td><td class="n">0.5051</td><td class="n">&mdash;</td>
+<tr><td>Accuracy @ shipped 0.167</td><td class="n">0.7172</td><td class="n">&mdash;</td>
 <td class="n">&mdash;</td></tr>
-<tr><td>Profit @ shipped 0.038</td><td class="n">\$7,590</td><td class="n">&mdash;</td>
+<tr><td>Profit @ shipped 0.167</td><td class="n">\$8,760</td><td class="n">&mdash;</td>
 <td class="n">&mdash;</td></tr>
 </table>
 
 <p>The paired bootstrap over 2,000 resamples gives a mean &Delta;AUC of
 +0.0682 with a 95% percentile interval of [+0.0303, +0.1055]; 99.95% of
-resamples are positive. The table&rsquo;s delta column is the point
-difference on the 297 rows (0.8762 &minus; 0.8071 = 0.0691); the bootstrap
-reports the mean over resamples, which is why the two differ slightly. The
-AUC comparison is threshold-free and fair. The accuracy-at-0.5 comparison is
-also fair, because both models use 0.5. The accuracy at our shipped threshold
-(0.5051) is <i>not</i> comparable to Jev at 0.5: it is a different operating
-point, chosen to maximise profit. We report it for completeness, not as a
-like-for-like win.</p>
+resamples are positive. The table's delta column is the point difference on
+the 297 rows (0.8762 minus 0.8071 = 0.0691); the bootstrap reports the mean
+over resamples, which is why the two differ slightly. The AUC comparison is
+threshold-free and fair, and so is accuracy at 0.5, where both models use the
+same operating point. Accuracy at our shipped threshold (0.7172) is
+<i>not</i> comparable to Jev at 0.5: it is a different operating point, chosen
+to maximise profit. We report it for completeness, not as a like-for-like
+win.</p>
 
 <figure>
 <img src="../artifacts/figures/fig5_roc_vs_jev.png" alt="ROC versus Jev">
@@ -603,15 +627,15 @@ false-positive range.</figcaption>
 
 <p><b>Holdout noise.</b> The fixed 300-row holdout is the only common
 evaluation set, but one row is 0.33 percentage points of accuracy. The
-difference between the two candidate thresholds (0.034 and 0.038) is \$750 on
-OOF and \$210 on the holdout; the difference between 0.038 and 0.0385 is \$30.
-None of these is a real distinction. The OOF numbers (6,705 rows) are the
-primary evidence; the holdout is the one-shot confirmation.</p>
+difference between the two candidate thresholds (0.167 and 0.176) is \$570 on
+6,705 OOF rows and \$150 on the 300-row holdout. Neither is a real
+distinction. The OOF numbers are the primary evidence; the holdout is the
+one-shot confirmation.</p>
 
 <p><b>The cost matrix is hypothetical.</b> The \$30/\$600/0.30 triple is a
 stated business assumption, not a measurement. The 15-row sweep shows that the
-optimal threshold moves from 0.0077 to 0.1923 and profit from &minus;\$4.1k to
-+\$21.1k across plausible alternatives. The correct deliverable is the
+threshold moves from 0.033 to 0.833 and profit from essentially zero to
++\$21.6k across plausible alternatives. The correct deliverable is the
 library, not a single optimum.</p>
 
 <p><b>The save rate is not identifiable from this dataset.</b> There is no
@@ -648,20 +672,24 @@ imputation changes the tutorial pipeline&rsquo;s AUC by 0.0018 and profit by
 
 <h2>7&nbsp;&nbsp;Conclusion</h2>
 
-<p>One calibrated pipeline answers the brief&rsquo;s four questions. The
+<p>One calibrated pipeline answers the brief's four questions. The
 class-weighted elastic-net LR is the strongest of the three families (OOF
 AUC 0.8480, balanced accuracy 0.7686); the imbalance ablation shows that
 weighting is a probability-scale choice, and Platt calibration makes it
 usable (ECE 0.148&nbsp;&rarr;&nbsp;0.013); Contract, tenure and internet
 technology dominate the interpretation, with security and support protective;
-and the \$30/\$600 cost matrix puts the threshold at 0.038, where the holdout
-earns \$7,500 against &minus;\$19,050 at 0.5. Against the zero-shot baseline,
-AUC is 0.8762 versus 0.8071, a paired-bootstrap +0.0682 [+0.0303, +0.1055].
-The main caveat is the save rate: 0.30 is conditional, the peer-reviewed range
-is roughly 0.11&ndash;0.32, the industry cluster is 0.26&ndash;0.38, and the
-break-even is 0.145. The program is profitable at the industry-conditional
-rate and roughly break-even-to-negative at the ITT lower bound. Reporting
-both, rather than the 0.30 point alone, is the honest version of the result.</p>
+and the \$30/\$600 matrix puts the threshold at 0.167, where the holdout
+earns \$8,760 against \$5,550 at 0.5 and \$5,400 for offering to everyone.
+Against the zero-shot baseline, AUC is 0.8762 versus 0.8071, a
+paired-bootstrap +0.0682 [+0.0303, +0.1055].</p>
+
+<p>The main caveat is the save rate. 0.30 is conditional, the peer-reviewed
+range is roughly 0.11&ndash;0.32, and the industry cluster is
+0.26&ndash;0.38. Because the threshold is \(C_o/(p_{\mathrm{save}}V)\),
+the programme does not turn negative when the save rate falls; it narrows.
+At 0.11 the rule offers to 58 customers and still earns \$1,032. What a
+single threshold cannot handle is a save rate that varies by customer, and
+that is the assumption a randomised offer experiment would settle.</p>
 
 <h2>References</h2>
 <ol class="refs">
@@ -742,30 +770,31 @@ target.</p>
 
 <h2>Appendix C&nbsp;&nbsp;Full cost-scenario grid</h2>
 <p>The complete 15-row grid behind Table 7. Rows 1&ndash;9 vary the offer cost and
-churn value at \(p_{\mathrm{save}}=0.30\); rows 10&ndash;15 vary the save rate at
-the default \$30/\$600 matrix. The default is bold. Every profit is realised
-on the 300-row holdout at that row&rsquo;s Elkan threshold, not at 0.038.</p>
+churn value at \(p_{\mathrm{save}}=0.30\); rows 10&ndash;15 vary the save
+rate at the default \$30/\$600 matrix. The default is bold. Every profit is
+realised on the 300-row holdout at that row's own Elkan threshold,
+\(C_o/(p_{\mathrm{save}}V)\), not at 0.167.</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 11.</span> Full cost-scenario grid (15 rows).</caption>
 <tr><th>Offer</th><th class="n">Churn value</th><th class="n">p<sub>save</sub></th>
 <th class="n">Elkan t</th><th class="n">Offers</th><th class="n">Profit @ Elkan</th>
 <th class="n">Profit @ 0.5</th></tr>
-<tr><td>$10</td><td class="n">$200</td><td class="n">0.30</td><td class="n">0.0385</td><td class="n">229</td><td class="n">+$2,510</td><td class="n">&minus;$6,350</td></tr>
-<tr><td>$10</td><td class="n">$600</td><td class="n">0.30</td><td class="n">0.0128</td><td class="n">266</td><td class="n">+$11,740</td><td class="n">&minus;$18,070</td></tr>
-<tr><td>$10</td><td class="n">$1000</td><td class="n">0.30</td><td class="n">0.0077</td><td class="n">290</td><td class="n">+$21,100</td><td class="n">&minus;$29,790</td></tr>
-<tr><td>$30</td><td class="n">$200</td><td class="n">0.30</td><td class="n">0.1154</td><td class="n">170</td><td class="n">&minus;$820</td><td class="n">&minus;$7,330</td></tr>
-<tr><td><b>$30</b></td><td class="n"><b>$600</b></td><td class="n"><b>0.30</b></td><td class="n"><b>0.0385</b></td><td class="n"><b>229</b></td><td class="n"><b>+$7,530</b></td><td class="n"><b>&minus;$19,050</b></td></tr>
-<tr><td>$30</td><td class="n">$1000</td><td class="n">0.30</td><td class="n">0.0231</td><td class="n">251</td><td class="n">+$16,470</td><td class="n">&minus;$30,770</td></tr>
-<tr><td>$50</td><td class="n">$200</td><td class="n">0.30</td><td class="n">0.1923</td><td class="n">141</td><td class="n">&minus;$4,070</td><td class="n">&minus;$8,310</td></tr>
-<tr><td>$50</td><td class="n">$600</td><td class="n">0.30</td><td class="n">0.0641</td><td class="n">197</td><td class="n">+$3,770</td><td class="n">&minus;$20,030</td></tr>
-<tr><td>$50</td><td class="n">$1000</td><td class="n">0.30</td><td class="n">0.0385</td><td class="n">229</td><td class="n">+$12,550</td><td class="n">&minus;$31,750</td></tr>
-<tr><td>$30</td><td class="n">$600</td><td class="n">0.10</td><td class="n">0.0455</td><td class="n">217</td><td class="n">&minus;$2,370</td><td class="n">&minus;$23,730</td></tr>
-<tr><td>$30</td><td class="n">$600</td><td class="n">0.11</td><td class="n">0.0450</td><td class="n">217</td><td class="n">&minus;$1,896</td><td class="n">&minus;$23,496</td></tr>
-<tr><td>$30</td><td class="n">$600</td><td class="n">0.20</td><td class="n">0.0417</td><td class="n">222</td><td class="n">+$2,940</td><td class="n">&minus;$21,390</td></tr>
-<tr><td>$30</td><td class="n">$600</td><td class="n">0.26</td><td class="n">0.0397</td><td class="n">227</td><td class="n">+$5,670</td><td class="n">&minus;$19,986</td></tr>
-<tr><td>$30</td><td class="n">$600</td><td class="n">0.40</td><td class="n">0.0357</td><td class="n">232</td><td class="n">+$12,240</td><td class="n">&minus;$16,710</td></tr>
-<tr><td>$30</td><td class="n">$600</td><td class="n">0.50</td><td class="n">0.0333</td><td class="n">237</td><td class="n">+$16,890</td><td class="n">&minus;$14,370</td></tr>
+<tr><td>\$10</td><td class="n">\$200</td><td class="n">0.30</td><td class="n">0.1667</td><td class="n">153</td><td class="n">+\$2,910</td><td class="n">+\$1,850</td></tr>
+<tr><td>\$10</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.0556</td><td class="n">203</td><td class="n">+\$12,190</td><td class="n">+\$6,530</td></tr>
+<tr><td>\$10</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.0333</td><td class="n">237</td><td class="n">+\$21,630</td><td class="n">+\$11,210</td></tr>
+<tr><td>\$30</td><td class="n">\$200</td><td class="n">0.30</td><td class="n">0.5000</td><td class="n">49</td><td class="n">+\$870</td><td class="n">+\$870</td></tr>
+<tr><td><b>\$30</b></td><td class="n"><b>\$600</b></td><td class="n"><b>0.30</b></td><td class="n"><b>0.1667</b></td><td class="n"><b>153</b></td><td class="n"><b>+\$8,730</b></td><td class="n"><b>+\$5,550</b></td></tr>
+<tr><td>\$30</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.1000</td><td class="n">177</td><td class="n">+\$18,090</td><td class="n">+\$10,230</td></tr>
+<tr><td>\$50</td><td class="n">\$200</td><td class="n">0.30</td><td class="n">0.8333</td><td class="n">5</td><td class="n">&minus;\$10</td><td class="n">&minus;\$110</td></tr>
+<tr><td>\$50</td><td class="n">\$600</td><td class="n">0.30</td><td class="n">0.2778</td><td class="n">101</td><td class="n">+\$5,570</td><td class="n">+\$4,570</td></tr>
+<tr><td>\$50</td><td class="n">\$1,000</td><td class="n">0.30</td><td class="n">0.1667</td><td class="n">153</td><td class="n">+\$14,550</td><td class="n">+\$9,250</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.10</td><td class="n">0.5000</td><td class="n">49</td><td class="n">+\$870</td><td class="n">+\$870</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.11</td><td class="n">0.4545</td><td class="n">58</td><td class="n">+\$1,032</td><td class="n">+\$1,104</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.20</td><td class="n">0.2500</td><td class="n">110</td><td class="n">+\$4,260</td><td class="n">+\$3,210</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.26</td><td class="n">0.1923</td><td class="n">141</td><td class="n">+\$7,158</td><td class="n">+\$4,614</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.40</td><td class="n">0.1250</td><td class="n">166</td><td class="n">+\$13,740</td><td class="n">+\$7,890</td></tr>
+<tr><td>\$30</td><td class="n">\$600</td><td class="n">0.50</td><td class="n">0.1000</td><td class="n">177</td><td class="n">+\$18,090</td><td class="n">+\$10,230</td></tr>
 </table>
 
 <div class="foot">

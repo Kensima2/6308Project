@@ -307,16 +307,16 @@
         <thead><tr><th></th><th>no offer</th><th>offer</th></tr></thead>
         <tbody>
           <tr><td class="l">stays</td><td>$0</td><td>−$30</td></tr>
-          <tr><td class="l">churns</td><td>−$600</td><td>+$150</td></tr>
+          <tr><td class="l">churns</td><td>$0</td><td>+$150</td></tr>
         </tbody>
       </table>
       <div class="eq" style="font-size:20px; color:#16324f; margin:12px 0;">
-        t* = c / (v(1 + p<sub>s</sub>)) = 30 / (600 × 1.30) = 0.0385
+        t* = c / (v · p<sub>s</sub>) = 30 / (600 × 0.30) = 0.1667
       </div>
       <ul class="points">
-        <li><b>Ship 0.038.</b> The expected-profit curve peaks there; Elkan is 0.0385.</li>
-        <li><b>The realized OOF argmax is 0.034,</b> within $750 on $143k.</li>
-        <li><b>Their agreement is a calibration check.</b></li>
+        <li><b>Ship 0.167.</b> The expected-profit curve peaks there; Elkan is 0.1667.</li>
+        <li><b>The realized OOF argmax is 0.176,</b> worth $570 more on 6,705 rows.</li>
+        <li><b>Their agreement is the calibration check.</b></li>
       </ul>
     </div>
   </div>
@@ -337,16 +337,17 @@
       <table class="tb" style="font-size:15px;">
         <thead><tr><th>Policy</th><th>t</th><th>Offers</th><th>Profit</th></tr></thead>
         <tbody>
-          <tr><td>none</td><td>n/a</td><td>0</td><td>−$48,000</td></tr>
-          <tr><td>default</td><td>0.500</td><td>49</td><td>−$19,050</td></tr>
-          <tr class="hi"><td>shipped</td><td>0.038</td><td>230</td><td>+$7,500</td></tr>
-          <tr><td>Elkan</td><td>0.0385</td><td>229</td><td>+$7,530</td></tr>
+          <tr><td>none</td><td>n/a</td><td>0</td><td>$0</td></tr>
+          <tr><td>default</td><td>0.500</td><td>49</td><td>+$5,550</td></tr>
+          <tr class="hi"><td>shipped</td><td>0.167</td><td>152</td><td>+$8,760</td></tr>
+          <tr><td>Elkan</td><td>0.1667</td><td>153</td><td>+$8,730</td></tr>
           <tr><td>all</td><td>n/a</td><td>300</td><td>+$5,400</td></tr>
         </tbody>
       </table>
       <ul class="points" style="font-size:17px; margin-top:14px;">
-        <li><b>230 offers, recall 1.00.</b> Accuracy is 0.500: the matrix pays for recall.</li>
-        <li><b>Beats the default by $26.5k</b> and intervene-all by $2.1k.</li>
+        <li><b>152 offers, recall 0.93, precision 0.49.</b></li>
+        <li><b>Accuracy falls from 0.83 to 0.72</b> to catch 35 more churners.</li>
+        <li><b>Beats the default by $3.2k</b> and intervening on everyone by $3.4k.</li>
       </ul>
     </div>
   </div>
@@ -356,26 +357,26 @@
 <!-- 12 · Scenarios -->
 <section class="slide">
   <div class="kicker">3 · Retention cost model</div>
-  <h1 class="slide-title">It only pays under some cost assumptions</h1>
+  <h1 class="slide-title">The threshold follows the cost assumptions</h1>
   <div class="rule"></div>
   <div class="cols">
     <div class="col-left">
       <table class="tb" style="font-size:15px;">
         <thead><tr><th>Offer</th><th>Churn value</th><th>p<sub>save</sub></th><th>Elkan t</th><th>Offers</th><th>Profit</th></tr></thead>
         <tbody>
-          <tr><td>$10</td><td>$1,000</td><td>0.30</td><td>0.0077</td><td>290</td><td>+$21,100</td></tr>
-          <tr><td>$30</td><td>$1,000</td><td>0.30</td><td>0.0231</td><td>251</td><td>+$16,470</td></tr>
-          <tr class="hi"><td>$30</td><td>$600</td><td>0.30</td><td>0.0385</td><td>229</td><td>+$7,530</td></tr>
-          <tr><td>$30</td><td>$600</td><td>0.11</td><td>0.0450</td><td>217</td><td>−$1,896</td></tr>
-          <tr><td>$50</td><td>$200</td><td>0.30</td><td>0.1923</td><td>141</td><td>−$4,070</td></tr>
+          <tr><td>$10</td><td>$1,000</td><td>0.30</td><td>0.0333</td><td>237</td><td>+$21,630</td></tr>
+          <tr><td>$30</td><td>$1,000</td><td>0.30</td><td>0.1000</td><td>177</td><td>+$18,090</td></tr>
+          <tr class="hi"><td>$30</td><td>$600</td><td>0.30</td><td>0.1667</td><td>153</td><td>+$8,730</td></tr>
+          <tr><td>$30</td><td>$600</td><td>0.11</td><td>0.4545</td><td>58</td><td>+$1,032</td></tr>
+          <tr><td>$50</td><td>$200</td><td>0.30</td><td>0.8333</td><td>5</td><td>−$10</td></tr>
         </tbody>
       </table>
     </div>
     <div class="col-right">
       <ul class="points">
-        <li><b>Elkan threshold across 15 scenarios:</b> 0.0077 to 0.1923, always far below 0.5.</li>
-        <li><b>Profit across the grid:</b> −$4.1k to +$21.1k.</li>
-        <li><b>It pays only when the churn value is high</b> relative to the offer and the save rate.</li>
+        <li><b>The threshold runs 0.033 to 0.833</b> across the 15 scenarios: a property of the matrix, not of the model.</li>
+        <li><b>Profit runs from about $0 to +$21,630.</b></li>
+        <li><b>A lower save rate raises the bar,</b> so the rule offers to fewer people rather than paying for offers that cannot pay back.</li>
       </ul>
       <div class="note">We report the grid, not a single optimum. The full 15-row grid is in the paper, Appendix C.</div>
     </div>
@@ -392,24 +393,24 @@
   <div class="cols">
     <div class="col-left">
       <table class="tb">
-        <thead><tr><th>p<sub>save</sub></th><th>Profit @ Elkan</th></tr></thead>
+        <thead><tr><th>p<sub>save</sub></th><th>t*</th><th>Offers</th><th>Profit</th></tr></thead>
         <tbody>
-          <tr><td>0.10</td><td>−$2,370</td></tr>
-          <tr><td>0.11</td><td>−$1,896</td></tr>
-          <tr><td>0.20</td><td>+$2,940</td></tr>
-          <tr><td>0.26</td><td>+$5,670</td></tr>
-          <tr class="hi"><td>0.30</td><td>+$7,530</td></tr>
+          <tr><td>0.10</td><td>0.500</td><td>49</td><td>+$870</td></tr>
+          <tr><td>0.11</td><td>0.455</td><td>58</td><td>+$1,032</td></tr>
+          <tr><td>0.20</td><td>0.250</td><td>110</td><td>+$4,260</td></tr>
+          <tr><td>0.26</td><td>0.192</td><td>141</td><td>+$7,158</td></tr>
+          <tr class="hi"><td>0.30</td><td>0.167</td><td>153</td><td>+$8,730</td></tr>
         </tbody>
       </table>
-      <p class="credit">Break-even: p<sub>save</sub> ≈ 0.145.</p>
+      <p class="credit">The threshold absorbs the save rate: 0.500 at 0.11, 0.167 at 0.30.</p>
     </div>
     <div class="col-right">
       <ul class="points">
         <li><b>Peer-reviewed anchor:</b> Godinho de Matos et al. (2018): likely churners 17.2% → 15.3% (ITT, −1.9 pp); 34% received an offer. Implied conditional rate 0.11 to 0.32.</li>
         <li><b>Industry:</b> Ultra Mobile 68% → 50% churn (~0.265); Verizon 33%; Arbo 38.4%. Vendor-reported.</li>
-        <li><b>Survey upper bound:</b> 47% would stay for a lower price (Simon-Kucher 2026; stated preference).</li>
+        <li><b>What the rate buys:</b> at 0.11, 58 offers and +$1.0k; at 0.30, 153 offers and +$8.7k.</li>
       </ul>
-      <div class="note">Profitable at 0.26 to 0.30 (+$5.7k to +$7.5k); roughly break-even to negative at 0.11 (−$1.9k).</div>
+      <div class="note">Because the threshold rises as the save rate falls, no offered customer has negative expected value. What an average hides is customer-level variation (Ascarza 2018).</div>
     </div>
   </div>
   <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
@@ -429,18 +430,18 @@
           <tr><td class="l">EN-LR</td><td>64 features; balanced</td></tr>
           <tr><td class="l">Platt</td><td>a = 1.0023; b = −1.0182</td></tr>
           <tr><td class="l">Cost</td><td>$30 / $600 / 0.30</td></tr>
-          <tr><td class="l">Threshold</td><td>0.038 (Elkan 0.0385)</td></tr>
-          <tr><td class="l">Decision</td><td>230 offers; recall 1.00</td></tr>
+          <tr><td class="l">Threshold</td><td>0.167 (Elkan 0.1667)</td></tr>
+          <tr><td class="l">Decision</td><td>152 offers; recall 0.93</td></tr>
         </tbody>
       </table>
     </div>
     <div class="col-right">
       <ul class="points">
         <li><b>Holdout ROC-AUC 0.8777.</b></li>
-        <li><b>Profit +$7,500 at 0.038;</b> −$19,050 at 0.5.</li>
+        <li><b>Profit +$8,760 at 0.167;</b> +$5,550 at 0.5.</li>
         <li><b>ΔAUC vs Jev +0.0682</b> [0.0303, 0.1055].</li>
       </ul>
-      <div class="note">The conclusion depends on one assumption: 0.30 is the conditional save rate among offered at-risk customers. The peer-reviewed range is 0.11 to 0.32; break-even is 0.145. A randomised offer experiment is the only way to estimate the true rate.</div>
+      <div class="note">The conclusion depends on one assumption: 0.30 is the conditional save rate among offered at-risk customers, and the peer-reviewed range is 0.11 to 0.32. The threshold moves with it, so a lower rate shrinks the campaign instead of turning it negative. A randomised offer experiment is the only way to measure the true rate.</div>
     </div>
   </div>
   <div class="footer"><span>4 · Integration</span><span class="pg"></span></div>
