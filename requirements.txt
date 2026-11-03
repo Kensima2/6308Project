@@ -15,7 +15,9 @@ scikit-learn>=1.9.1
 # PyTorch (Track B only) must come from the CUDA wheel index, so install it with that index set:
 #   .venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
 # Verified here with torch 2.11.0+cu128 on an RTX 4070 Ti SUPER (CUDA capability 8.9).
-torch==2.11.0
+# The marker keeps `pip install -r requirements.txt` usable on 3.15: 2.11.0 ships no cp315
+# wheel (PyPI lists 2.15.0 as the first 3.15 build), so Track B runs from the 3.14 venv.
+torch==2.11.0; python_version < "3.15"
 
 # defense deck build (Track A)
 python-pptx==1.0.2

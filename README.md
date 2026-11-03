@@ -47,7 +47,7 @@ holdout customers, against the Jev zero-shot baseline.
 | `jev_baseline.py` | Zero-shot baseline: asks Jev (TypeSafe System One) one rubric'd yes/no churn question per customer. No training data. |
 | `jev_baseline_artifacts/` | Baseline output — `predictions.csv`, `metrics.json`, `sample.json` (the fixed holdout IDs), `failures.json`. |
 | `reference/` (gitignored) | The two tutorials Track A combines: IBM `telco-customer-churn-on-icp4d` and the scikit-learn cost-sensitive learning example. |
-| `requirements.txt` | Dependencies for all three tracks: floors for the scientific stack, `torch==2.11.0` (Track B, CUDA index), `python-pptx` (deck), and Track C's imbalanced-learn/seaborn/notebook toolchain. |
+| `requirements.txt` | Dependencies for all three tracks: floors for the scientific stack, `torch==2.11.0` (Track B, CUDA index, 3.14 only), `python-pptx` (deck), and Track C's imbalanced-learn/seaborn/notebook toolchain. |
 
 ### Track A — tutorial-based
 
@@ -361,8 +361,9 @@ not comparable with Track B's totals.
 All three tracks need `requirements.txt` (`scikit-learn` ≥ 1.5 is required
 for `TunedThresholdClassifierCV`; the repo pins 1.9.1). Tracks A and B were developed
 on Python 3.14.10, Track C on 3.15.2 — the `>=` floors resolve on both. Torch (Track B
-only) must come from the CUDA wheel index; every torch script falls back to CPU
-without a GPU.
+only) must come from the CUDA wheel index and is installed on 3.14 only — `torch==2.11.0`
+has no cp315 wheel, and the version marker keeps `pip install -r` working on 3.15. Every
+torch script falls back to CPU without a GPU.
 
 ```bash
 python -m venv .venv
@@ -431,9 +432,10 @@ msedge --headless=new --no-pdf-header-footer \
   `feature/linear_regression` and `feature/traditional-churn-models` are kept as
   history; new work belongs here.
 - `requirements.txt` is the union of all three tracks: `>=` floors for the scientific
-  stack, `torch==2.11.0` (Track B, CUDA index) and `python-pptx==1.0.2` (deck), plus
+  stack, `torch==2.11.0` (Track B, CUDA index, guarded by `python_version < "3.15"`
+  because 2.11.0 ships no cp315 wheel) and `python-pptx==1.0.2` (deck), plus
   imbalanced-learn/seaborn and the ipykernel/nbclient/nbformat notebook toolchain
-  for Track C.
+  for Track C. Installing the file on 3.15 skips torch and still succeeds.
 - `__pycache__/`, `.venv/`, `reference/`, `.zcode/`, `report/_shots/` and the smoke
   artifact directory are gitignored. Dataset, cleaned copy and all artifact
   directories are committed so the repo is self-contained.
