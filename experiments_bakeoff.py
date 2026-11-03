@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import time
 from pathlib import Path
 
 import numpy as np
@@ -192,7 +191,6 @@ def main() -> None:
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    started = time.perf_counter()
 
     train, y, dropped, stats = load_shared(args.impute)
     print(f"rows={len(train)} positives={y.sum()} dropped_conflicts={dropped} "
@@ -236,21 +234,18 @@ def main() -> None:
     results = {}
     oofs = {}
     for name, (factory, X) in factories.items():
-        t0 = time.perf_counter()
         p = oof(factory, X, y)
         oofs[name] = p
         results[name] = score(y, p)
-        results[name]["seconds"] = round(time.perf_counter() - t0, 1)
         print(f"{name}: {results[name]}", flush=True)
 
     payload = {"mode": args.mode, "family": args.family if args.mode == "ablate" else None,
                "impute": args.impute, "dropped_conflicts": dropped,
                "n_oof": int(len(y)), "folds": FOLDS, "seed": SEED,
-               "encoded_width_lr": width, "results": results,
-               "elapsed_s": round(time.perf_counter() - started, 1)}
+               "encoded_width_lr": width, "results": results}
     dest = out / f"{args.mode}_{args.family if args.mode == 'ablate' else 'all'}_{args.impute}.json"
     np.savez_compressed(dest.with_suffix(".npz"), y=y, **oofs)
-    dest.write_text(json.dumps(payload, indent=2))
+    dest.write_text(json.dumps(payload, indent=2) + "\n")
     print(f"wrote {dest} (+ .npz)")
 
 

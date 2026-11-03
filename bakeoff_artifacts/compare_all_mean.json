@@ -17,8 +17,7 @@
       "brier": 0.1575,
       "ece": 0.1055,
       "t*": 0.715,
-      "accuracy@t*": 0.8034,
-      "seconds": 1.2
+      "accuracy@t*": 0.8034
     },
     "rf": {
       "n": 6705,
@@ -29,8 +28,7 @@
       "brier": 0.1519,
       "ece": 0.0815,
       "t*": 0.645,
-      "accuracy@t*": 0.7916,
-      "seconds": 1.5
+      "accuracy@t*": 0.7916
     },
     "lr": {
       "n": 6705,
@@ -41,9 +39,7 @@
       "brier": 0.1623,
       "ece": 0.148,
       "t*": 0.715,
-      "accuracy@t*": 0.81,
-      "seconds": 19.7
+      "accuracy@t*": 0.81
     }
-  },
-  "elapsed_s": 22.9
+  }
 }

@@ -36,16 +36,9 @@ pip-*.log
 Thumbs.db
 desktop.ini
 
-# --- report page screenshots (review scratch) ---
-report/_shots/
-
 # --- local reference tutorials (external repos, not part of the project) ---
 reference/
 
-# --- smoke-run scratch for the tutorial pipeline ---
-churn_model_artifacts_smoke/
-
-# NOTE: artifact directories (jev_baseline_artifacts/, linear_baseline_artifacts/,
-# lr_artifacts/, cost_model_artifacts/, decision_model_artifacts/,
-# churn_model_artifacts/, data/) are deliberately COMMITTED so the repo stays
+# NOTE: artifact directories (artifacts/, bakeoff_artifacts/,
+# jev_baseline_artifacts/, data/) are deliberately COMMITTED so the repo stays
 # self-contained -- do not add them here.

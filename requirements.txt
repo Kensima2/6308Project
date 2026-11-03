@@ -1,37 +1,12 @@
-# Direct dependencies for the three tracks.
+# Unified pipeline. Python 3.14 or 3.15; no torch, no notebook toolchain.
 # Install: python -m venv .venv
 #          .venv/Scripts/python -m pip install -r requirements.txt
-#
-# Two development environments are verified:
-#   Tracks A/B — Python 3.14.10, torch 2.11.0+cu128 (RTX 4070 Ti SUPER)
-#   Track C    — Python 3.15.2 (torch not needed; notebook toolchain used)
-# The scientific stack uses `>=` floors that resolve on both interpreters.
 
 numpy>=2.5.3
 pandas>=3.0.6
 matplotlib>=3.11.2
 scikit-learn>=1.9.1
+imbalanced-learn>=0.14
 
-# PyTorch (Track B only) must come from the CUDA wheel index, so install it with that index set:
-#   .venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-# Verified here with torch 2.11.0+cu128 on an RTX 4070 Ti SUPER (CUDA capability 8.9).
-# The marker keeps `pip install -r requirements.txt` usable on 3.15: 2.11.0 ships no cp315
-# wheel (PyPI lists 2.15.0 as the first 3.15 build), so Track B runs from the 3.14 venv.
-torch==2.11.0; python_version < "3.15"
-
-# defense deck build (Track A)
+# Defense deck build
 python-pptx==1.0.2
-
-# Track C — traditional scikit-learn notebook
-imbalanced-learn>=0.14   # SMOTE / class-balancing arms
-seaborn>=0.13            # EDA plots
-
-# headless notebook execution (nbclient + ipykernel)
-ipykernel>=6
-nbclient>=0.10
-nbformat>=5
-
-# 当前 3.15.2 环境解析结果（Tracks A 不需要 torch 的部分 + Track C）：
-#   numpy 2.5.4  pandas 3.0.6  scikit-learn 1.9.1  matplotlib 3.11.2
-#   imbalanced-learn 0.14.2  seaborn 0.13.2
-#   ipykernel 7.4.0  nbclient 0.11.0  nbformat 5.11.1

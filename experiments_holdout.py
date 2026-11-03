@@ -410,9 +410,8 @@ def main() -> None:
         "permutation_importance": perm_rows,
         "service_bundles": bundle_rows,
         "service_churn_rates": service_rates,
-        "elapsed_s": round(time.perf_counter() - started, 1),
     }
-    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
 
     # 8) acceptance gates (flat cost layer only; the customer layer is dropped)
     gates = [

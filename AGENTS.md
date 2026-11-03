@@ -1,91 +1,141 @@
 # Project 9 — Telecom Churn Prediction and Cost-Sensitive Intervention
 
 ## Objective
-Predict churn probability from account, demographic, and service-subscription features using the IBM Telco Customer Churn dataset (https://www.kaggle.com/datasets/blastchar/telco-customer-churn). Accuracy alone is not the goal. Required emphasis:
+Predict churn probability from account, demographic, and service-subscription
+features using the IBM Telco Customer Churn dataset
+(https://www.kaggle.com/datasets/blastchar/telco-customer-churn). Accuracy
+alone is not the goal. Required emphasis:
 
-- Handle the mild class imbalance explicitly (class weighting or resampling), don't ignore it.
+- Handle the mild class imbalance explicitly (class weighting or resampling).
 - Calibrate predicted probabilities before using them downstream.
 - Interpret feature importance: how service subscriptions drive churn.
-- Pick the final classification threshold from a hypothetical business cost matrix (cost of an unnecessary retention offer vs cost of losing a churned customer), not a default 0.5.
+- Pick the final classification threshold from a hypothetical business cost
+  matrix (cost of an unnecessary retention offer vs cost of losing a churned
+  customer), not a default 0.5.
 
-Three tracks answer this brief and live side by side; their numbers are not interchangeable.
+The deliverable is one pipeline, one paper and one deck. The old Track A/B/C
+branches were removed in the Phase 6 cleanup; the tags `legacy/three-track`
+(pre-unification) and `legacy/pre-phase6` (before the cleanup) preserve them
+in git history.
 
-## Dataset (verified locally)
-- `WA_Fn-UseC_-Telco-Customer-Churn.csv` — 7,043 rows × 21 columns, one row per customer; target = `Churn` (`Yes` 1,869 / `No` 5,174 → ~26.5% positive).
-- `customerID` is a unique identifier — drop from features (Track B's leakage guard fails loudly if it reappears).
-- `TotalCharges` loads as text with 11 blanks, all rows where `tenure` = 0 (brand-new customers). All three tracks coerce to numeric; they impute differently **on purpose** — Tracks A and C use **0** (consistent with `tenure=0` and `TotalCharges ≈ tenure × MonthlyCharges`; mean/drop re-runs give the same conclusions), Track B uses **`MonthlyCharges`** (first invoice = one month of charges) via `telco_data.clean()`, committed at `data/WA_Fn-UseC_-Telco-Customer-Churn.cleaned.csv`. All 7,043 rows survive all three — Track C must fill rather than drop because one of the 11 (`2520-SGTTA`) sits inside the fixed holdout, and dropping it would shrink the Jev comparison from 300 to 299.
-- `SeniorCitizen` is already 0/1 numeric; all other categoricals are strings.
-- `TotalCharges ≈ tenure × MonthlyCharges` — nearly redundant; Track B exposes only the gap (`charge_gap`), which is where the new information is.
-- 18 customer groups (42 rows) share byte-identical feature vectors but disagree on `Churn` — direct label-noise evidence. Track B finds them with `telco_data.conflicting_duplicate_ids()` and drops them from training folds only, never from evaluation.
-- Row order vs churn correlates 0.010 and the `customerID` numeric prefix −0.017 — no leakage channel exists.
-
-## Repo state (Edit when changed)
-- GitHub remote: https://github.com/Kensima2/6308Project (private). **`main` is the only branch** (local and remote) and holds every track: tutorial-based + extended modeling merged 2026-11-02, traditional scikit-learn track 2026-11-03, 15-slide deck the same day. The five `feature/*` branches were deleted 2026-11-03 after their commits landed in `main`; all of them remain in `main`'s history, so `git log` still reaches them. Branch off `main` for new work.
-- Environments (two machines, one `requirements.txt`): Tracks A/B were built in a **Python 3.14.10** venv with torch 2.11.0+cu128 on an RTX 4070 Ti SUPER; Track C in a **Python 3.15.2** venv with no torch (ipykernel 7.4.0, nbclient 0.11.0, nbformat 5.11.1). The file uses `>=` floors for numpy/pandas/matplotlib/scikit-learn — they resolve on both interpreters — pins `torch==2.11.0` behind `python_version < "3.15"` (CUDA wheel index only: `.venv/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cu128`; 2.11.0 has no cp315 wheel — PyPI's first 3.15 build is 2.15.0 — so Track B runs from the 3.14 venv) and `python-pptx==1.0.2`, and adds Track C's imbalanced-learn/seaborn plus the notebook toolchain. `pip install --dry-run -r requirements.txt` resolves on 3.15 (torch skipped). Run everything as `.venv/Scripts/python.exe <script>` (`.venv/bin/python` elsewhere); every torch script falls back to CPU, slower.
-- Artifact directories (`churn_model_artifacts/`, `lr_artifacts/`, `cost_model_artifacts/`, `decision_model_artifacts/`, `linear_baseline_artifacts/`, `jev_baseline_artifacts/`, `traditional_artifacts/`, `data/`) are committed so the repo is self-contained. `reference/`, `.zcode/`, `report/_shots/`, `.venv/`, `churn_model_artifacts_smoke/` and `__pycache__/` are gitignored.
+## Dataset
+- `WA_Fn-UseC_-Telco-Customer-Churn.csv` — 7,043 rows × 21 columns; target
+  `Churn` (Yes 1,869 / No 5,174, 26.5%).
+- `customerID` is an identifier and is never a feature.
+- `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`.
+  The shipped rule imputes the mean of the 6,732 billed training rows,
+  **2,283.0888**; the fixed holdout is excluded from the reference. Zero and
+  monthly-charges imputations are kept as sensitivity options.
+- 18 customer groups (42 rows) share byte-identical feature vectors but
+  disagree on `Churn`; 38 are in the training pool and 4 in the holdout. The
+  38 are dropped from training only; the 4 stay in evaluation.
+- No leakage channel: row order vs churn 0.010; `customerID` prefix −0.017.
 
 ## Evaluation protocols — always name one
 - **300** — fixed holdout, seed 42, IDs in `jev_baseline_artifacts/sample.json`.
-- **297** — the IDs Jev actually scored (3 still pending a free-tier reset).
-- **296** — the 297 minus `2520-SGTTA` (blank `TotalCharges` in the linear baseline).
-- **OOF** — 5-fold, n=6,705, cross-fitted calibration; primary evidence for Track B decision-layer claims (model and calibrator never saw the row).
+- **297** — the IDs the Jev baseline actually scored.
+- **296** — the 297 minus `2520-SGTTA` (blank `TotalCharges`).
+- **OOF** — 5-fold, n = 6,705, cross-fitted calibration; primary evidence for
+  model, calibration and threshold selection.
 
-## Shared baseline
-`jev_baseline.py` — zero-shot Jev (System One decision LLM), artifacts in `jev_baseline_artifacts/`. Reference numbers (n=297): accuracy@0.5 0.771 (majority 0.731), ROC-AUC 0.807, balanced accuracy 0.662. F1 peaks at 0.25 (0.596, recall 0.84); accuracy at 0.55 (0.788) — probabilities are squashed toward the middle. Free tier rate-limits hard under concurrent bursts (`429 FreeUsageLimitError`; 8 workers × 300 calls trips it); the window resets on its own — rerun `--retry` later, never loop with backoff.
+The holdout is scored exactly once, after the threshold is frozen. No number
+in the paper is selected on it.
 
-## Track A — tutorial-based pipeline (course deliverable)
-- `churn_model.py` — combines the two reference tutorials (both under gitignored `reference/`): IBM `telco-customer-churn-on-icp4d` contributes cleaning discipline, train/test discipline and an RF baseline (two deviations: blanks imputed 0, `tenure` kept — IBM's VectorAssembler dropped it); sklearn `plot_cost_sensitive_learning.py` contributes `HistGradientBoostingClassifier`, `class_weight="balanced"`, isotonic `CalibratedClassifierCV`, a business gain-matrix scorer and `TunedThresholdClassifierCV`, plus the Elkan cross-check and the `cv="prefit"` overfit demo (kept labelled, never used).
-- Model selection is by 5-fold **train-CV** AUC (HGB 0.837 > RF 0.826); the holdout never selects anything. Seven hard acceptance gates at the end (holdout == sample.json 300 IDs and disjoint from train; no NaNs; calibration improves Brier; beats Jev AUC and balanced accuracy on the common IDs; profit@tuned > profit@0.5; profit@tuned > intervene-all). All PASS on 2026-09-28.
-- Results (fixed 300/297): ROC-AUC 0.863/0.862, accuracy @0.5 0.807/0.805, balanced 0.681 (Jev 0.807/0.771/0.662). Isotonic buys Brier 0.1378→0.1325 and ECE 0.0885→0.0634 at a real cost of 0.007 AUC (0.8696→0.863). CV-tuned threshold **0.0505** (Elkan 0.0385); holdout profit +$7,140 @tuned (216 offers, recall 0.99) vs −$23,580 @0.5, +$5,400 intervene-all, −$48,000 intervene-none; prefit-on-holdout control 0.1437 → $7,650 (overfit by construction).
-- Importance (permutation, neg log loss): `Contract` 0.124 > `tenure` 0.082 > `MonthlyCharges` 0.035 > `InternetService` 0.028 > `OnlineSecurity` 0.016 > `TechSupport` 0.013. Service-subscription story: month-to-month 42.7% churn vs 2.8% two-year; fiber 41.9% vs DSL 19.0% / no internet 7.4%; no OnlineSecurity or TechSupport roughly triples churn.
-- Cost matrix: offer $30, churn $600, p_save 0.3 (**conditional** save rate among offered at-risk customers, not the ITT effect — evidence in `report/save_rate_evidence.md`). Scenario sweep (13 scenarios) keeps the optimal threshold in [0.0077, 0.1923] (always ≪0.5), profit −$3.9k…+$21.1k; the program needs p_save ≳0.15 to pay.
-- Flags: `--smoke` (HGB-only), `--impute {zero,mean,drop}`, `--offer-cost/--churn-value/--p-save`, `--out-dir`. Artifacts → `churn_model_artifacts/`.
-- `make_report_figures.py` regenerates `report/figures/` (8 PNG + 11 mathtext equation SVGs; `svg.fonttype=path`, so PDF conversion needs no fonts/JS). `report/paper.html` → `report/paper.pdf` (English, 15 pp., 8 figures, 7 tables, 11 equations). `report/slides.html` is the older 15-slide HTML deck and still carries the retired 0.038 cost layer; `make_presentation.py` → `report/presentation.pptx` is now the shipped deck: **19 slides = 15 content + 4 navy section dividers**. It reads every number from `artifacts/metrics.json` and `artifacts/threshold_curve_oof.csv`, so rebuild with `experiments_holdout.py` first, then `make_presentation.py`. Needs python-pptx; equations re-rendered as transparent PNGs. Paper PDF via headless Edge `--headless=new --no-pdf-header-footer --print-to-pdf`.
+## Unified pipeline
+- `telco_data.py` — cleaning, fixed holdout, conflict helper, `add_features()`;
+  single source of truth.
+- `experiments_bakeoff.py` — three-family comparison on identical OOF folds
+  (HGB native categoricals, RF one-hot, elastic-net LR on 64 encoded
+  engineered features), plus the LR three-arm imbalance ablation.
+- `experiments_calibration.py` — raw / Platt / isotonic, cross-fitted a second
+  time so the calibrator never sees the row it scores.
+- `experiments_holdout.py` — final LR fit, Platt calibration, OOF threshold,
+  one-shot holdout evaluation, Jev comparison, 15-scenario sweep, coefficients
+  and holdout permutation importance. Artifacts → `artifacts/`.
+- `run_all.py` — the whole chain (bake-off → ablation → calibration → holdout
+  → figures → PDF → PPTX).
 
-## Track B — extended modeling track
-- `telco_data.py` — cleaning, `add_features()`, holdout/conflict helpers; single source of truth. `torch_lr.py` — CUDA logistic regression with the scikit-learn-identical objective (lbfgs for L2, FISTA proximal for L1/EN), on-device encoder, batched fits. `verify_parity.py` asserts parity (L2 max |Δcoef| 2.4e-5; EN objective gap 6e-8).
-- `churn_lr_torch.py` — strongest honest model: 64 encoded engineered features, elastic net `C=0.1, l1_ratio=0.5`, `class_weight=balanced`, sigmoid calibration by cross-fitted OOF comparison, threshold 0.475 by OOF accuracy. **No cost model in this path, on purpose.** Results: OOF (6,705) accuracy 0.8104, AUC 0.8480, log-loss 0.4126, Brier 0.1337; 300-row holdout 0.8233 @0.475 (0.8267 @0.5), balanced 0.7165, AUC 0.8772; 297 IDs 0.8215 / 0.8756; shared 296 0.8243 / 0.8751 / F1 0.5938 — the strongest honest result in the repo (pinned logistic 0.7939 / 0.8596).
-- `experiments_accuracy.py` — 323-config sweep (~4 min GPU) → `lr_artifacts/experiments.csv`; sweep winners: tuned LR 0.8104, +neighbour 0.8106, +bagging 0.8094, HGB reference 0.7939. `experiments_features.py` found no improvement; together they close the honest LR tuning space (ceiling ≈0.81 OOF / 0.82–0.83 holdout).
-- `cost_model.py` — KM remaining tenure (churn as event, stratified by `Contract`, truncated 72m) fit on the 6,743 non-holdout rows; `c_offer = d·h·m + F` (no margin — a discount to a stayer saves no cost; `--offer-margin` restores legacy `margin·d·h·m + F`), `c_save = γ·m·R`; per-customer save rate `s_i = s_max·(1−p_i)^κ`, anchored so mean s|churners = `--save-rate` (0.30; this anchor peeks at holdout labels — acceptable only because the curve is hypothetical; s_max≤1 binds from κ=3). Exact rule `(1−p)·c_offer + p·[s·c_offer + (1−s)·(c_save+F)] < p·c_save`; with κ>0 it is a **band** of p (defaults [0.155, 0.77]), not a threshold; the one-sided closed form survives as a diagnostic.
-- Shipped cost world (κ=2, Jev holdout n=297, realised): best single t=0.14 $77.3k < theory band $77.9k < per-customer $78.7k (180 offers; pinned parity number) < naive matrix $80.2k < flat-save $81.2k < intervene-all $85.2k < t=0.5 $88.1k < do-nothing $89.8k. The single-threshold edge on 297 rows is tuning noise; OOF settles it. κ sweep: achievable optimum $74.0k → $83.6k as κ 0→3.
-- `experiments_offer_cost.py` — margin-factor probe; total-$ is not comparable across conventions, only decisions/rankings. `experiments_discount_curve.py` — per-customer `d*(p)` under the ASSUMED surface `s(d,p) = S_ref·(1−e^(−λd))/(1−e^(−λ·0.2))·(1−p)^κ`; parity grid {0.2} reproduces $78,731.88/180 bit-exactly; λ=5 → mean d* 0.239, 100% interior; uniform-d sweep: argmin 0.25, plateau [0.20,0.29], **d=0.24 is the only depth inside every λ∈[4,7] plateau**. `experiments_duration_curve.py` — joint `(d,h)` under `s = S_ref·g_d(d)·g_h(h)·(1−p)^κ`, anchored at (0.2,6); featured (λ=5, μ=1/6) gives joint (0.24, 7mo), expected $75,348; 12-belief library spans $60.9k–$75.3k (a lower bound; cheapest cell is corner-bound). Mandated caveats live in the JSONs: multiplicative separability is an untested zero-interaction assumption; branch semantics are untouched (a save credits full R regardless of offer shape; no re-commitment — the open modelling item); the product form is not a generalisation of the dose model (Pexider); each degeneracy fix added an unmeasurable parameter, so the deliverable is the library, never an “optimal” configuration. Every number is conditional on the assumed surface — say “under the assumed response surface”, never “the optimal discount is X%”.
-- `decision_model.py` — calibrated LR × `cost_model.py` for all 7,043 customers; artifacts → `decision_model_artifacts/` (`per_customer_all.csv` 7,043×23, `metrics.json`, `threshold_curve_oof.csv`, `decision_model.png`; ~30 s GPU). Honesty protocol: 6,705 train rows by cross-fitted-calibrated OOF, 38 conflict rows by the never-trained final model, 300 holdout by published probabilities (parity max |Δp| 5e-7). Config asserted against `lr_artifacts/metrics.json`; one engine (`cm.run_model`) drives all worlds; `s_max` dual-anchored — **train-OOF** 0.9686 shipped, **holdout-matched** 0.9084 for the Jev head-to-head. Hard asserts: Jev world reproduces $78,731.88/180; R matches `cost_model` on 297; joint grid restricted to {(0.2,6)} is bit-exact vs the fixed-shape rule; row accounting 6,705+38+300=7,043; bootstrap point costs reconcile.
-- Decision results. **E1 (OOF, realised)**: joint $1,953k < per-customer $1,973k < flat-save $1,989k < in-sample best single $1,994k < theory band $2,000k < naive matrix $2,008k < t=0.5 $2,088k < intervene-all $2,142k < do-nothing $2,169k. Edge ~$20.5k exact-grid ($21.0k bootstrap 501-pt grid), deck stacked against the rule (single is in-sample tuned, the rule parameter-free); bootstrap B=2000: **$21.0k [95% CI 7,280–29,398], 1,999/2,000 (99.95%) positive**. κ=0 ablation still wins **$11,263 exact-grid / $11,569 bootstrap [CI 2,907–15,718], 99.55% positive** — structure (m, R) ~55%, assumed risk-decay ~45%. **Calibration value, stated narrowly**: balanced-but-uncalibrated costs ~$250k (11.2%) through LEVEL-sensitive rules only; monotone calibration preserves ranking (the 0.0002 AUC move is cross-fitting), so pure thresholds are immune; the gap lives in band + per-customer rules + `s(p)`. **E2 (n=297, honest negative)**: Jev→LR swap does not win realised cost (LR $80.2k/148 vs Jev $78.7k/180; train-anchored $79.4k/151) — 297 rows is noise territory; quote E1. **E3 (all 7,043, model expectation — different basis, not comparable)**: do-nothing $2,266k → fixed rule $2,050k → joint $2,032k; offers by contract m2m 3,366/3,875 (d*≈0.24, h*≈7mo), one-year 502/1,473 (0.18/5), two-year 41/1,695 (0.14/4). `d*/h*` columns carry values for non-offered rows too — filter by `offer_dh` or ghosts appear. All `(d*,h*)` numbers are belief-conditional (λ=5, μ=1/6, train-anchored S_ref).
-- `report/report.html` is the source of truth; `report/make_report.py` inlines the four figures into self-contained `report/final_report.html` and prints `report/final_report.pdf` via Edge headless (`--virtual-time-budget` for MathJax; DOM probe when available, otherwise a `pdftotext` raw-TeX check). ~14 pp., 12 equations, 17 numbered tables, 4 figures.
+Model: elastic-net `LogisticRegression(C=0.1, l1_ratio=0.5, solver="saga",
+class_weight="balanced")` on 40 engineered columns → 64 encoded features.
+Calibration: Platt/sigmoid on the OOF scores (`a = 1.0023`, `b = −1.0182`).
+Deck: `make_presentation.py` → `report/presentation.pptx`, 19 slides = 15
+content + 4 navy section dividers, every number read from `artifacts/`.
+Paper: `report/report.html` → `report/final_report.pdf` (14 pp., 6 figures,
+11 tables, 8 equations).
 
-## Track C — traditional scikit-learn notebook
-- `churn_traditional_models.ipynb` — one executed notebook (35 cells: 18 code, 17 markdown; outputs and 10 figures embedded), deterministic: two consecutive runs produce byte-identical `metrics.json`. Protocol: 7,043 → 300 holdout by the `sample.json` IDs (`train_test_split(train_size=300, stratify=Churn, random_state=42)`) → the 6,743 remaining split 80/20 into 5,394 train / 1,349 val. The preprocessor lives inside the `Pipeline`, SMOTE only inside `imblearn.pipeline.Pipeline`; family, calibration and threshold are decided on train/val and the holdout is scored exactly once.
-- Imbalance: three arms under one 5-fold stratified CV — untreated / `class_weight="balanced"` / SMOTE. Balanced weighting lifts balanced accuracy 0.724 → 0.765 at unchanged ROC-AUC (0.8425 → 0.8421); SMOTE(0.5) reaches 0.747, buying no extra ranking power, so the interpretable weighting ships. `HistGradientBoosting` challenger ~0.015 AUC worse (0.828).
-- Calibration: balanced probabilities average 0.419 against a 0.265 base rate (ECE 0.153). Sigmoid `CalibratedClassifierCV(FrozenEstimator(base), cv=5)` on train-only folds → ECE 0.023, Brier 0.166 → 0.136, ROC-AUC unchanged (0.848); isotonic ties it and was rejected as less stable at n≈5.4k.
-- Threshold: `c_FP` $100 / `c_FN` $500 → Bayes K = 0.1667; validation argmin 0.170, `TunedThresholdClassifierCV` 0.150 → **frozen 0.17**.
-- Holdout (300): ROC-AUC 0.8595; @0.17 balanced accuracy 0.7875, accuracy 0.7233, expected cost **$10,700**; @0.5 balanced accuracy 0.682, accuracy 0.790, cost $23,900 (2.2× the money).
-- Vs Jev (297 common): ROC-AUC 0.8577 vs 0.8071, balanced accuracy 0.7851 vs 0.6618, paired bootstrap AUC difference +0.0505 [95% CI +0.0132, +0.0877]. Caveats stated, not hidden: Jev keeps the better raw accuracy at 0.5 (0.771 vs 0.721 @0.17), and Jev's "own argmin" row is tuned in sample on the same 297 rows while Track C's threshold was frozen first.
-- Importance: signed standardised coefficients + `permutation_importance` on raw columns (20 repeats, ROC-AUC) + a service-bundle roll-up. Month-to-month churn 0.427 vs two-year 0.028; `Fiber optic` is the largest positive coefficient (+0.57) despite its price; declining security/support add-ons churns 0.418 vs 0.146. `TotalCharges ≈ tenure × MonthlyCharges` (corr 0.9996) flips the sign of collinear coefficients, so interpretation is read off the `TotalCharges`-free variant while the scoring model keeps it.
-- Artifacts → `traditional_artifacts/`: `metrics.json`, `holdout_predictions.csv` (300 rows, `jev_p_churn` left-joined for the 297), `figures/` (10 PNG). Re-executed 2026-11-03 on Python 3.15.2 (35/35 cells, exit 0) and the artifacts came out byte-identical to the 3.15.0 run, so the numbers are interpreter-stable inside 3.15.x. Headless re-run needs cwd = repo root and writes outputs/artifacts back into the repo (~30 s): `NotebookClient(nb, resources={"metadata": {"path": str(repo)}}).execute()` through `.venv/Scripts/python.exe`.
+## Key results
+- **Bake-off (OOF 6,705):** HGB 0.8375 ROC-AUC, RF 0.8276, EN-LR **0.8480**;
+  EN-LR balanced accuracy 0.7686, accuracy at its optimum 0.8100.
+- **Imbalance ablation:** AUC is flat — untreated 0.8485, balanced 0.8480,
+  SMOTE 0.8482. Balanced lifts balanced@0.5 0.7194 → 0.7686 but pushes ECE
+  0.0100 → 0.1480; SMOTE sits between (0.7479 / 0.0453).
+- **Calibration (cross-fitted OOF):** balanced raw log-loss 0.4859, Brier
+  0.1623, ECE 0.1480; Platt 0.4126 / 0.1337 / 0.0128. Isotonic rejected
+  (AUC 0.8443, log-loss 0.4233).
+- **Holdout (300):** ROC-AUC 0.8777, Brier 0.1268; at threshold 0.167,
+  152 offers, **+$8,760**, recall 0.925, precision 0.487. Default 0.5:
+  49 offers, +$5,550; blanket +$5,400; no offer $0.
+- **vs Jev (297):** ROC-AUC 0.8762 vs 0.8071; paired-bootstrap ΔAUC +0.0682
+  [0.0303, 0.1055], 99.95% positive; accuracy@0.5 0.8283 vs 0.7710; balanced
+  0.7207 vs 0.6618.
 
-## Unified pipeline cost layer (shipped deck numbers)
-`experiments_holdout.py` measures every payoff **against making no offer**: gain matrix `[[0, -F], [0, sV - F]]`, so `t* = F / (sV)`, not `F / (V(1+s))`. With $30 / $600 / 0.30 that is **0.1667**; OOF grid optimum 0.167, realised argmax 0.176, holdout 152 offers / +$8,760, default 0.5 49 / +$5,550, blanket +$5,400, no offer $0. `break_even_p_save_linear` is now null on purpose: the rule withdraws instead of paying for negative-EV offers. Verified 2026-11-04 by rerunning the pipeline (34 s, all gates PASS); `report/report.html`, `final_report.html`/`.pdf` and `slides.html` were resynced to it the same day, and `report/report.html` names 0.0385 only to explain why the other convention is not used.
+## Cost layer (shipped convention)
+Every payoff is measured **against making no offer**:
+`gain = [[0, −F], [0, sV − F]]`, so the optimal threshold is
+`t* = F / (sV)`, not `F / (V(1+s))`. With `F = $30`, `V = $600`,
+`s = p_save = 0.30`, `t* = 0.1667` (Elkan's closed form for this matrix).
+OOF expected-profit optimum 0.167; realised argmax 0.176 (grid noise);
+holdout scored once at 0.167. The 15-scenario sweep spans thresholds
+0.0333–0.8333; profit at Elkan ranges +$1,850 to +$18,090 on the holdout.
+The no-offer baseline is $0; the lost CLV is the counterfactual, not a row in
+the gain table.
 
-## Cross-track rules
-- Never compare a Track A metric with a Track B metric without naming the track and protocol; they use different imputation, different models and different decision layers.
-- Track A’s cost matrix is per-decision and flat ($30/$600/0.3); Track B’s is customer-level CLV with a decaying save curve. Their dollar totals are not comparable.
-- Track C’s matrix is a different flat pair ($100/$500, K = 0.1667) and its total is **expected** cost, not realised profit — comparable in shape to Track A, never in magnitude.
-- The fixed 300-ID holdout is the only common evaluation set; 297/296 are subsets imposed by Jev and the linear baseline.
-
-## Cost assumptions and save-rate evidence
-- `p_save = 0.30` is the **conditional** save rate among at-risk customers who actually receive an offer, not the ITT campaign effect. Full table and citations: `report/save_rate_evidence.md`.
-- Peer-reviewed anchor: Godinho de Matos, Ferreira & Belo (2018, *Marketing Science* 37(5), DOI 10.1287/mksc.2018.1099) — likely churners 17.2% → 15.3% (−1.9 pp, ~11% relative); 34% of listed customers received an offer; the implied conditional rate is ~0.11 (ITT lower bound) to ~0.32 (effect concentrated in the offered subset). 0.30 is the upper end.
-- Industry anchors: Ultra Mobile/Exacaster (2019) 68% → 50% churn (~0.265 conditional); Verizon 33% offer acceptance; Arbo 38.4% acceptance (vendor-reported; inbound/acceptance context). Simon-Kucher 2026: 47% stated willingness to stay for a lower price (upper bound, not causal).
-- Break-even at $30/$600 is `p_save ≈ 0.145`; unified holdout profit at Elkan: 0.11 → −$1.9k, 0.20 → +$2.9k, 0.26 → +$5.7k, 0.30 → +$7.5k. Quote the 0.11/0.26 sensitivity, never 0.30 alone.
+`p_save = 0.30` is the **conditional** save rate among at-risk customers who
+actually receive an offer, not the ITT campaign effect. Peer-reviewed anchor:
+Godinho de Matos, Ferreira & Belo (2018, *Marketing Science* 37(5),
+DOI 10.1287/mksc.2018.1099) — likely churners 17.2% → 15.3% (−1.9 pp, ~11%
+relative); 34% of listed customers received an offer; the implied conditional
+rate is ~0.11 (ITT lower bound) to ~0.32 (effect concentrated in the offered
+subset). Industry anchors: Ultra Mobile/Exacaster (2019) 68% → 50% churn
+(~0.265 conditional); Verizon 33% offer acceptance; Arbo 38.4% acceptance
+(vendor-reported). Simon-Kucher 2026: 47% stated willingness to stay for a
+lower price (upper bound, not causal). Holdout profit at Elkan:
+0.11 → +$1,032, 0.20 → +$4,260, 0.26 → +$7,158, 0.30 → +$8,730,
+0.40 → +$13,740, 0.50 → +$18,090. There is no linear break-even under this
+convention: the rule withdraws instead of paying for negative-EV offers.
+The full evidence is in `report/save_rate_evidence.md`; the report quotes the
+0.11/0.26 pair, never the 0.30 point alone.
 
 ## Accuracy ceiling — do not re-litigate
-Full-population accuracy ≥0.90 is **not attainable honestly** on this dataset:
-- A gradient-boosted tree with native categoricals scores *below* logistic regression on the same folds → the error is label noise, not model capacity.
-- 18 feature-identical groups carry conflicting labels; row order vs churn corr 0.010; `customerID` prefix corr −0.017; no leakage channel.
-- Honest ≥0.90 needs a coverage caveat: 0.9048 on the 70% most-confident customers (0.9533 at 50%, 0.9889 at 30%); subgroup: two-year contracts 0.9895 (n=95), non-month-to-month 0.9433 (n=141). Quote the coverage or subgroup, never a bare 0.90.
-- A bare 0.90+ can only come from training on evaluation rows. A transductive HistGB doing exactly that was tried 2026-09-24 (0.9696 in-sample, fully disclosed) and removed 2026-09-25 as memorisation; the target is abandoned.
+Full-population accuracy ≥ 0.90 is **not attainable honestly** on this dataset:
+- A gradient-boosted tree with native categoricals scores below the linear
+  model on the same folds (0.8375 vs 0.8480 OOF AUC) → label noise, not model
+  capacity.
+- 18 feature-identical groups carry conflicting labels; row order vs churn
+  0.010; `customerID` prefix −0.017; no leakage channel.
+- Honest ≥ 0.90 needs a coverage caveat: 0.9048 on the 70% most-confident
+  customers (0.9533 at 50%, 0.9889 at 30%); subgroup: two-year contracts
+  0.9895 (n=95), non-month-to-month 0.9433 (n=141). Quote the coverage or
+  subgroup, never a bare 0.90.
+- A bare 0.90+ can only come from training on evaluation rows.
 
 ## Open items
-- Branch-semantics surgery (a save’s value depending on offer shape h, contract re-commitment) remains the open modelling item on Track B’s offer side; `decision_model.py` inherits `cost_model.py`’s branch structure unchanged.
-- 3 of the 300 holdout IDs are still pending from the Jev baseline (`failures.json`); comparisons use 297 or 296 depending on the baseline.
-- Track A’s profit figure and Track C’s expected cost have no confidence interval (Track C bootstraps only the AUC difference); Track B’s bootstrap is the repo’s only uncertainty quantification for a decision layer.
+- The save rate is not identifiable from this dataset; only a randomised offer
+  experiment on this customer base can identify the conditional rate.
+- The fixed holdout has 300 rows; one row is 0.33 percentage points. The OOF
+  numbers are the primary evidence.
+- The cost matrix is hypothetical; the 15-row sweep is the deliverable, not a
+  single optimum.
+- The customer-level CLV layer from the old extended track is deliberately not
+  shipped; the flat matrix is the brief's requirement.
+
+## Repo state
+- Working branch `unified/single-track`; `main` is the release branch after
+  Phase 6 verification.
+- Committed artifacts: `artifacts/`, `bakeoff_artifacts/`,
+  `jev_baseline_artifacts/`, `data/`; report and deck binaries.
+- Gitignored: `reference/`, `report/_shots/`, `.venv/`, `__pycache__/`,
+  `.zcode/`.
+- `report/slides.html` is the 15-slide HTML deck, synced to the 0.167 layer;
+  `report/presentation.pptx` is the shipped 19-slide deck (15 content + 4
+  dividers) and reads every number from `artifacts/`.

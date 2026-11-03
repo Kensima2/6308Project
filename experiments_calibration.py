@@ -129,7 +129,7 @@ def main() -> None:
     payload = {"n": int(len(y)), "base_rate": round(base_rate, 4),
                "folds": FOLDS, "seed": SEED, "source": str(SRC),
                "platt_full_oof": platt, "results": results}
-    (OUT / "calibration_lr.json").write_text(json.dumps(payload, indent=2))
+    (OUT / "calibration_lr.json").write_text(json.dumps(payload, indent=2) + "\n")
     np.savez_compressed(OUT / "calibration_lr_oof.npz", y=y, **calibrated)
 
     # reliability figure: one panel per arm
