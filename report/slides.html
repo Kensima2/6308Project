@@ -13,59 +13,62 @@
   #deck { width: 1280px; height: 720px; position: relative;
           transform-origin: center center; }
   .slide { position: absolute; inset: 0; width: 1280px; height: 720px;
-           background: #fff; color: #1a1a1a; padding: 60px 80px 56px;
+           background: #fff; color: #1c2733; padding: 54px 72px 50px;
            display: none; flex-direction: column; }
   .slide.active { display: flex; }
-  .kicker { font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase;
-            color: #6b7280; margin-bottom: 8px; }
-  h1.slide-title { font-size: 34px; line-height: 1.2; margin: 0 0 10px;
-                   color: #111; font-weight: 600; }
-  .rule { height: 1px; background: #d1d5db; margin: 0 0 24px; flex: none; }
-  .subtitle { font-size: 18px; color: #4b5563; margin: 0 0 22px; }
-  .cols { display: flex; gap: 48px; flex: 1; min-height: 0; }
-  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .kicker { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase;
+            color: #b03a2e; font-weight: 700; margin-bottom: 6px; }
+  h1.slide-title { font-size: 34px; line-height: 1.18; margin: 0 0 10px;
+                   color: #16324f; font-weight: 700; }
+  .rule { width: 56px; height: 3px; background: #16324f; margin: 0 0 24px;
+          flex: none; }
+  .cols { display: flex; gap: 44px; flex: 1; min-height: 0; }
+  .col-left { flex: 1.12; min-width: 0; display: flex; flex-direction: column; }
+  .col-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .figure-wrap { flex: 1; min-height: 0; display: flex;
-                 align-items: center; justify-content: center; }
+                 align-items: flex-start; justify-content: center; }
   img.figure { max-width: 100%; max-height: 100%; object-fit: contain; }
-  .credit { font-size: 13px; color: #6b7280; line-height: 1.4; margin-top: 6px; }
-  ul.points { margin: 0; padding-left: 18px; font-size: 18px; line-height: 1.55; }
-  ul.points li { margin-bottom: 10px; }
-  ul.points li::marker { color: #9ca3af; }
-  table.tb { border-collapse: collapse; font-size: 15px; margin: 2px 0; }
-  table.tb th, table.tb td { padding: 7px 14px; text-align: center; }
-  table.tb thead tr { border-top: 1.5px solid #111;
-                      border-bottom: 1px solid #111; }
-  table.tb tbody tr:last-child { border-bottom: 1.5px solid #111; }
-  table.tb th { font-weight: 600; color: #111; }
+  .credit { font-size: 13px; color: #6b7280; line-height: 1.4; margin-top: 8px; }
+  ul.points { margin: 0; padding-left: 20px; font-size: 19px; line-height: 1.45; }
+  ul.points li { margin-bottom: 13px; }
+  ul.points li::marker { color: #b03a2e; }
+  table.tb { border-collapse: collapse; font-size: 16px; margin: 0; width: 100%; }
+  table.tb th, table.tb td { padding: 8px 12px; text-align: center; }
+  table.tb thead tr { border-top: 1.5px solid #16324f;
+                      border-bottom: 1px solid #16324f; background: #f2f5f8; }
+  table.tb tbody tr:last-child { border-bottom: 1.5px solid #16324f; }
+  table.tb th { font-weight: 700; color: #16324f; }
   table.tb td.l { text-align: left; }
-  table.tb tr.hi td { font-weight: 600; }
-  .eq { text-align: center; margin: 14px 0; }
-  .note { font-size: 15px; color: #4b5563; line-height: 1.5; margin-top: 14px; }
+  table.tb tr.hi td { font-weight: 700; }
+  .eq { text-align: center; margin: 12px 0; }
+  .note { background: #fdf6ec; border-left: 4px solid #e8b04b;
+          padding: 10px 14px; font-size: 16px; color: #5a4a2f;
+          line-height: 1.45; margin-top: 14px; }
   .flowline { font-size: 16px; color: #374151; margin: 0 0 18px; }
-  .metrics { display: flex; gap: 48px; margin-top: 12px; }
+  .metrics { display: flex; gap: 36px; margin: 8px 0 0; }
   .metric { flex: 1; }
-  .metric .num { font-size: 30px; font-weight: 600; color: #111; }
+  .metric .num { font-size: 34px; font-weight: 700; color: #16324f; }
   .metric .lab { font-size: 13px; color: #6b7280; margin-top: 2px;
                  line-height: 1.35; }
-  .title-slide { justify-content: center; }
-  .title-slide .kicker { color: #6b7280; }
+  .title-slide { background: #16324f; color: #fff; justify-content: center; }
+  .title-slide .kicker { color: #e8b04b; }
   .title-slide h1 { font-size: 42px; line-height: 1.2; margin: 0 0 16px;
-                    color: #111; font-weight: 600; max-width: 1000px; }
-  .title-slide .sub { font-size: 20px; color: #4b5563; margin-bottom: 40px; }
-  .title-slide .meta { font-size: 15px; color: #6b7280; }
-  .refs { font-size: 14px; line-height: 1.55; color: #1a1a1a;
+                    color: #fff; font-weight: 700; max-width: 1000px; }
+  .title-slide .sub { font-size: 20px; color: #c4d2e0; margin-bottom: 38px; }
+  .title-slide .meta { font-size: 15px; color: #8fa7bd; }
+  .refs { font-size: 14.5px; line-height: 1.55; color: #1c2733;
           column-count: 2; column-gap: 48px; }
   .refs li { margin-bottom: 10px; break-inside: avoid; }
   code { font-family: Consolas, "Courier New", monospace; font-size: 9pt;
          background: #f3f4f6; padding: 0 2px; }
-  .footer { position: absolute; bottom: 18px; left: 80px; right: 80px;
+  .footer { position: absolute; bottom: 18px; left: 72px; right: 72px;
             display: flex; justify-content: space-between; font-size: 12px;
             color: #9ca3af; }
   #hud { position: fixed; right: 16px; bottom: 12px; z-index: 10;
          color: #cfd6de; font-size: 13px; font-variant-numeric: tabular-nums;
          background: rgba(15,17,21,.55); padding: 4px 10px; border-radius: 4px; }
   #bar { position: fixed; left: 0; bottom: 0; height: 2px; z-index: 10;
-         background: #6b7280; width: 0; }
+         background: #b03a2e; width: 0; }
   @media print {
     html, body { background: #fff; height: auto; overflow: visible; }
     #viewport { position: static; display: block; }
@@ -93,13 +96,19 @@
   <div class="kicker">Agenda</div>
   <h1 class="slide-title">The argument in four parts</h1>
   <div class="rule"></div>
-  <ol class="points" style="font-size:19px;">
-    <li>Source data: 7,043 customers, a fixed 300-row holdout, and label noise.</li>
-    <li>Regression model: why EN-LR, how it is fitted, imbalance, calibration, interpretation.</li>
-    <li>Retention cost model: the $30 / $600 / 0.30 matrix, Elkan, and the scenario sweep.</li>
-    <li>Integration: calibrated probability, one threshold, one decision.</li>
-  </ol>
-  <p class="note">Four requirements from the brief: imbalance, calibration, interpretation, and a cost-derived threshold.</p>
+  <div class="cols">
+    <div class="col-left">
+      <ol class="points" style="font-size:20px;">
+        <li>Source data: 7,043 customers, a fixed 300-row holdout, and label noise.</li>
+        <li>Regression model: why EN-LR, how it is fitted, imbalance, calibration, interpretation.</li>
+        <li>Retention cost model: the $30 / $600 / 0.30 matrix, Elkan, and the scenario sweep.</li>
+        <li>Integration: calibrated probability, one threshold, one decision.</li>
+      </ol>
+    </div>
+    <div class="col-right">
+      <div class="note">Four requirements from the brief: imbalance, calibration, interpretation, and a cost-derived threshold.</div>
+    </div>
+  </div>
   <div class="footer"><span>Agenda</span><span class="pg"></span></div>
 </section>
 
@@ -110,7 +119,7 @@
   <div class="rule"></div>
   <p class="flowline">7,043 rows &nbsp;→&nbsp; 300 holdout / 6,743 train &nbsp;→&nbsp; 38 conflicts dropped &nbsp;→&nbsp; 6,705 OOF</p>
   <div class="cols">
-    <div class="col" style="flex: 0.85;">
+    <div class="col-left">
       <table class="tb">
         <thead><tr><th>Item</th><th>Value</th></tr></thead>
         <tbody>
@@ -123,13 +132,13 @@
         </tbody>
       </table>
     </div>
-    <div class="col">
-      <ul class="points" style="font-size:16px;">
+    <div class="col-right">
+      <ul class="points">
         <li><b>TotalCharges:</b> 11 blanks, all tenure = 0. Mean of the 6,732 billed training rows, $2,283.09; the holdout is excluded from the reference.</li>
         <li><b>Label noise:</b> 18 groups (42 rows) share a feature vector and disagree on churn. 38 are in train, 4 in holdout; only the training rows are dropped.</li>
         <li><b>No leakage channel:</b> row order vs churn 0.010, customerID prefix −0.017; the ID never reaches the encoder.</li>
+        <li><b>One shot:</b> the 300-row holdout is scored once, after the threshold is frozen.</li>
       </ul>
-      <p class="note">No number in the report is selected on the holdout.</p>
     </div>
   </div>
   <div class="footer"><span>1 · Source data</span><span class="pg"></span></div>
@@ -140,13 +149,20 @@
   <div class="kicker">1 · Source data</div>
   <h1 class="slide-title">Churn rates by service</h1>
   <div class="rule"></div>
-  <div class="figure-wrap" style="flex:1;"><img class="figure" src="../artifacts/figures/fig1_churn_by_service.png" alt="churn by service" style="max-height:390px;"></div>
-  <div class="metrics">
-    <div class="metric"><div class="num">42.7% vs 2.8%</div><div class="lab">month-to-month vs two-year contracts</div></div>
-    <div class="metric"><div class="num">41.9%</div><div class="lab">fiber optic; DSL 19.0%, no internet 7.4%</div></div>
-    <div class="metric"><div class="num">≈ 3×</div><div class="lab">no OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%</div></div>
+  <div class="cols">
+    <div class="col-left">
+      <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig1_churn_by_service.png" alt="churn by service"></div>
+      <p class="credit">Churn rate by contract, internet technology, online security and tech support; all 7,043 customers.</p>
+    </div>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>Month-to-month 42.7% vs two-year 2.8%.</b> The contract is the strongest single signal.</li>
+        <li><b>Fiber 41.9%; DSL 19.0%; no internet 7.4%.</b> Price and technology move together.</li>
+        <li><b>No OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%.</b> The add-ons are protective.</li>
+      </ul>
+      <div class="note">Label-noise ceiling: 18 conflicting groups; HGB scores below LR on the same folds. A bare 0.90 accuracy is not attainable honestly.</div>
+    </div>
   </div>
-  <p class="note">Label-noise ceiling: 18 conflicting groups; HGB scores below LR on the same folds. A bare 0.90 accuracy is not attainable honestly.</p>
   <div class="footer"><span>1 · Source data</span><span class="pg"></span></div>
 </section>
 
@@ -156,7 +172,7 @@
   <h1 class="slide-title">Why logistic regression</h1>
   <div class="rule"></div>
   <div class="cols">
-    <div class="col" style="flex: 1.15;">
+    <div class="col-left">
       <table class="tb">
         <thead><tr><th>Model</th><th>ROC-AUC</th><th>Balanced</th><th>acc@t*</th><th>log-loss</th><th>ECE</th></tr></thead>
         <tbody>
@@ -167,8 +183,8 @@
       </table>
       <p class="credit">6,705 OOF rows, identical folds. Balanced accuracy at 0.5; t* is each model's accuracy-optimal threshold.</p>
     </div>
-    <div class="col">
-      <ul class="points" style="font-size:16px;">
+    <div class="col-right">
+      <ul class="points">
         <li><b>EN-LR wins on ranking:</b> AUC 0.8480, balanced 0.7686, accuracy at its own optimum 0.8100.</li>
         <li><b>HGB wins log-loss/ECE</b> but gives up 0.0105 AUC. Calibration will close that gap.</li>
         <li><b>RF is behind on every ranking metric.</b></li>
@@ -178,26 +194,25 @@
   <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
-<!-- 6 · The regression itself -->
+<!-- 6 · How the regression is fitted -->
 <section class="slide">
   <div class="kicker">2 · Regression model</div>
   <h1 class="slide-title">How the regression is fitted</h1>
   <div class="rule"></div>
-  <p class="flowline">Raw 19 &nbsp;→&nbsp; engineered 40 &nbsp;→&nbsp; encoded 64</p>
-  <div class="eq">
-    <img src="../artifacts/figures/eq_enet.png" alt="elastic-net objective"
-         style="height:58px; max-width:100%;">
-  </div>
-  <div class="cols" style="margin-top:4px;">
-    <div class="col">
-      <ul class="points" style="font-size:16px;">
-        <li><b>C = 0.1, ρ = 0.5:</b> elastic net; the L1 term drops weak service levels, the L2 term stabilises the rest.</li>
-        <li><b>class_weight = balanced;</b> the next slide shows what that actually does.</li>
-      </ul>
+  <div class="cols">
+    <div class="col-left">
+      <p class="flowline">Raw 19 &nbsp;→&nbsp; engineered 40 &nbsp;→&nbsp; encoded 64</p>
+      <div class="eq">
+        <img src="../artifacts/figures/eq_enet.png" alt="elastic-net objective"
+             style="height:60px; max-width:100%;">
+      </div>
+      <p class="credit">Elastic-net logistic loss on the encoded matrix; the encoder and scaler are fitted inside each fold.</p>
     </div>
-    <div class="col">
-      <ul class="points" style="font-size:16px;">
-        <li><b>5-fold OOF on 6,705 rows;</b> the encoder, scaler and model are fitted inside each fold, so no validation row leaks.</li>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>C = 0.1, ρ = 0.5:</b> the L1 term drops weak service levels; the L2 term stabilises the rest.</li>
+        <li><b>class_weight = balanced;</b> the next slide shows what that actually does.</li>
+        <li><b>5-fold OOF on 6,705 rows;</b> no validation row is used to fit the encoder.</li>
         <li><b>The holdout is untouched</b> until the threshold is frozen.</li>
       </ul>
     </div>
@@ -210,20 +225,26 @@
   <div class="kicker">2 · Regression model</div>
   <h1 class="slide-title">Class weighting moves the scale</h1>
   <div class="rule"></div>
-  <table class="tb">
-    <thead><tr><th>Arm</th><th>ROC-AUC</th><th>acc@0.5</th><th>bal@0.5</th><th>log-loss</th><th>Brier</th><th>ECE</th></tr></thead>
-    <tbody>
-      <tr><td>Untreated</td><td>0.8485</td><td>0.8091</td><td>0.7194</td><td>0.4119</td><td>0.1335</td><td>0.0100</td></tr>
-      <tr><td>Balanced</td><td>0.8480</td><td>0.7575</td><td>0.7686</td><td>0.4859</td><td>0.1623</td><td>0.1480</td></tr>
-      <tr><td>SMOTE (0.5)</td><td>0.8482</td><td>0.8012</td><td>0.7479</td><td>0.4194</td><td>0.1365</td><td>0.0453</td></tr>
-    </tbody>
-  </table>
-  <ul class="points" style="font-size:16px; margin-top:18px;">
-    <li><b>AUC is flat:</b> 0.8485 / 0.8480 / 0.8482. The treatment does not change who is ranked above whom.</li>
-    <li><b>Balanced lifts bal@0.5 0.719 → 0.769</b> but costs ordinary accuracy and pushes ECE to 0.148.</li>
-    <li><b>SMOTE sits between;</b> no ranking gain, extra dependency and time.</li>
-  </ul>
-  <p class="note">So the weighting choice is a calibration choice. The next slide shows the fix.</p>
+  <div class="cols">
+    <div class="col-left">
+      <table class="tb">
+        <thead><tr><th>Arm</th><th>AUC</th><th>acc@0.5</th><th>bal@0.5</th><th>log-loss</th><th>Brier</th><th>ECE</th></tr></thead>
+        <tbody>
+          <tr><td>Untreated</td><td>0.8485</td><td>0.8091</td><td>0.7194</td><td>0.4119</td><td>0.1335</td><td>0.0100</td></tr>
+          <tr><td>Balanced</td><td>0.8480</td><td>0.7575</td><td>0.7686</td><td>0.4859</td><td>0.1623</td><td>0.1480</td></tr>
+          <tr><td>SMOTE (0.5)</td><td>0.8482</td><td>0.8012</td><td>0.7479</td><td>0.4194</td><td>0.1365</td><td>0.0453</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>AUC is flat:</b> 0.8485 / 0.8480 / 0.8482. The treatment does not change who is ranked above whom.</li>
+        <li><b>Balanced lifts bal@0.5 0.719 → 0.769</b> but costs ordinary accuracy and pushes ECE to 0.148.</li>
+        <li><b>SMOTE sits between;</b> no ranking gain, extra dependency and time.</li>
+        <li><b>So the weighting choice is a calibration choice.</b> The next slide shows the fix.</li>
+      </ul>
+    </div>
+  </div>
   <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
@@ -233,20 +254,17 @@
   <h1 class="slide-title">Platt calibration restores the scale</h1>
   <div class="rule"></div>
   <div class="cols">
-    <div class="col" style="flex: 1.2;">
+    <div class="col-left">
       <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig2_calibration.png" alt="calibration"></div>
       <p class="credit">OOF (6,705 rows) and holdout (300 rows). The balanced raw scores sit below the diagonal; Platt restores them.</p>
     </div>
-    <div class="col">
-      <table class="tb" style="font-size:16px;">
-        <thead><tr><th>Metric</th><th>Raw</th><th>Platt</th></tr></thead>
-        <tbody>
-          <tr><td class="l">log-loss</td><td>0.486</td><td>0.413</td></tr>
-          <tr><td class="l">Brier</td><td>0.162</td><td>0.134</td></tr>
-          <tr><td class="l">ECE</td><td>0.148</td><td>0.013</td></tr>
-        </tbody>
-      </table>
-      <p class="note">Full-OOF Platt fit: a = 1.0023, b = −1.0182. A slope of one and a pure intercept shift. Isotonic does worse: AUC 0.848 → 0.844, log-loss 0.413 → 0.423.</p>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>log-loss 0.486 → 0.413.</b></li>
+        <li><b>Brier 0.162 → 0.134.</b></li>
+        <li><b>ECE 0.148 → 0.013.</b></li>
+      </ul>
+      <div class="note">Full-OOF Platt fit: a = 1.0023, b = −1.0182. A slope of one and a pure intercept shift. Isotonic does worse: AUC 0.848 → 0.844, log-loss 0.413 → 0.423.</div>
     </div>
   </div>
   <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
@@ -258,17 +276,17 @@
   <h1 class="slide-title">What drives churn: contract, tenure, internet</h1>
   <div class="rule"></div>
   <div class="cols">
-    <div class="col" style="flex: 1.2;">
+    <div class="col-left">
       <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig4_importance.png" alt="importance"></div>
       <p class="credit">Left: permutation importance on 300 holdout rows, 20 repeats, ROC-AUC drop. Right: standardised elastic-net coefficients.</p>
     </div>
-    <div class="col">
-      <ul class="points" style="font-size:15px;">
+    <div class="col-right">
+      <ul class="points">
         <li><b>Month-to-month +0.62, two-year −0.41, fiber +0.38, no internet −0.38.</b></li>
         <li><b>Security and support are protective:</b> −0.37 and −0.28. Streaming and multiple lines are positive because they bundle with fiber.</li>
-        <li><b>Permutation agrees:</b> Contract 0.074 > tenure 0.072 > InternetService 0.065, then a sharp drop.</li>
+        <li><b>Permutation agrees:</b> Contract 0.074 &gt; tenure 0.072 &gt; InternetService 0.065, then a sharp drop.</li>
       </ul>
-      <p class="note">Caveat: 300 rows make the error bars wide; the engineered charge features absorb TotalCharges/MonthlyCharges.</p>
+      <div class="note">Caveat: 300 rows make the error bars wide; the engineered charge features absorb TotalCharges/MonthlyCharges.</div>
     </div>
   </div>
   <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
@@ -280,26 +298,26 @@
   <h1 class="slide-title">The cost matrix sets the threshold</h1>
   <div class="rule"></div>
   <div class="cols">
-    <div class="col" style="flex: 0.95;">
-      <table class="tb">
+    <div class="col-left">
+      <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig3_threshold.png" alt="threshold"></div>
+      <p class="credit">OOF profit vs threshold. The default 0.5 is far off-scale.</p>
+    </div>
+    <div class="col-right">
+      <table class="tb" style="font-size:15px;">
         <thead><tr><th></th><th>no offer</th><th>offer</th></tr></thead>
         <tbody>
           <tr><td class="l">stays</td><td>$0</td><td>−$30</td></tr>
           <tr><td class="l">churns</td><td>−$600</td><td>+$150</td></tr>
         </tbody>
       </table>
-      <div class="eq" style="font-size:20px; color:#111;">
+      <div class="eq" style="font-size:20px; color:#16324f; margin:12px 0;">
         t* = c / (v(1 + p<sub>s</sub>)) = 30 / (600 × 1.30) = 0.0385
       </div>
-      <ul class="points" style="font-size:15px;">
-        <li><b>Ship 0.038.</b> The OOF expected-profit curve peaks there; Elkan's closed form is 0.0385.</li>
-        <li><b>The realized OOF argmax is 0.034,</b> a $750 difference on $143k; the curve is flat between 0.030 and 0.040.</li>
-        <li><b>The agreement between the two is a calibration check.</b> If the scores were miscalibrated, the two would diverge.</li>
+      <ul class="points">
+        <li><b>Ship 0.038.</b> The expected-profit curve peaks there; Elkan is 0.0385.</li>
+        <li><b>The realized OOF argmax is 0.034,</b> within $750 on $143k.</li>
+        <li><b>Their agreement is a calibration check.</b></li>
       </ul>
-    </div>
-    <div class="col" style="flex: 1.05;">
-      <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig3_threshold.png" alt="threshold"></div>
-      <p class="credit">OOF profit vs threshold. The default 0.5 is far off-scale.</p>
     </div>
   </div>
   <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
@@ -311,22 +329,25 @@
   <h1 class="slide-title">What the threshold is worth</h1>
   <div class="rule"></div>
   <div class="cols">
-    <div class="col" style="flex: 0.95;">
-      <table class="tb" style="font-size:15px;">
-        <thead><tr><th>Policy</th><th>t</th><th>Offers</th><th>Recall</th><th>Profit</th></tr></thead>
-        <tbody>
-          <tr><td>none</td><td>n/a</td><td>0</td><td>0.00</td><td>−$48,000</td></tr>
-          <tr><td>default</td><td>0.500</td><td>49</td><td>0.49</td><td>−$19,050</td></tr>
-          <tr class="hi"><td>shipped</td><td>0.038</td><td>230</td><td>1.00</td><td>+$7,500</td></tr>
-          <tr><td>Elkan</td><td>0.0385</td><td>229</td><td>1.00</td><td>+$7,530</td></tr>
-          <tr><td>all</td><td>n/a</td><td>300</td><td>1.00</td><td>+$5,400</td></tr>
-        </tbody>
-      </table>
-      <p class="credit">300 customers, 80 churners, scored once. At 0.038, accuracy is 0.500 because the matrix pays for recall.</p>
-    </div>
-    <div class="col" style="flex: 1.05;">
+    <div class="col-left">
       <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig6_policy_profit.png" alt="policy profit"></div>
       <p class="credit">Same model, same 300 customers; only the decision rule changes.</p>
+    </div>
+    <div class="col-right">
+      <table class="tb" style="font-size:15px;">
+        <thead><tr><th>Policy</th><th>t</th><th>Offers</th><th>Profit</th></tr></thead>
+        <tbody>
+          <tr><td>none</td><td>n/a</td><td>0</td><td>−$48,000</td></tr>
+          <tr><td>default</td><td>0.500</td><td>49</td><td>−$19,050</td></tr>
+          <tr class="hi"><td>shipped</td><td>0.038</td><td>230</td><td>+$7,500</td></tr>
+          <tr><td>Elkan</td><td>0.0385</td><td>229</td><td>+$7,530</td></tr>
+          <tr><td>all</td><td>n/a</td><td>300</td><td>+$5,400</td></tr>
+        </tbody>
+      </table>
+      <ul class="points" style="font-size:17px; margin-top:14px;">
+        <li><b>230 offers, recall 1.00.</b> Accuracy is 0.500: the matrix pays for recall.</li>
+        <li><b>Beats the default by $26.5k</b> and intervene-all by $2.1k.</li>
+      </ul>
     </div>
   </div>
   <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
@@ -337,21 +358,28 @@
   <div class="kicker">3 · Retention cost model</div>
   <h1 class="slide-title">It only pays under some cost assumptions</h1>
   <div class="rule"></div>
-  <table class="tb" style="font-size:15px;">
-    <thead><tr><th>Offer</th><th>Churn value</th><th>p<sub>save</sub></th><th>Elkan t</th><th>Offers</th><th>Profit @ Elkan</th></tr></thead>
-    <tbody>
-      <tr><td>$10</td><td>$1,000</td><td>0.30</td><td>0.0077</td><td>290</td><td>+$21,100</td></tr>
-      <tr><td>$30</td><td>$1,000</td><td>0.30</td><td>0.0231</td><td>251</td><td>+$16,470</td></tr>
-      <tr class="hi"><td>$30</td><td>$600</td><td>0.30</td><td>0.0385</td><td>229</td><td>+$7,530</td></tr>
-      <tr><td>$30</td><td>$600</td><td>0.11</td><td>0.0450</td><td>217</td><td>−$1,896</td></tr>
-      <tr><td>$50</td><td>$200</td><td>0.30</td><td>0.1923</td><td>141</td><td>−$4,070</td></tr>
-    </tbody>
-  </table>
-  <ul class="points" style="font-size:16px; margin-top:18px;">
-    <li><b>Elkan threshold across 15 scenarios:</b> 0.0077 to 0.1923, always far below 0.5.</li>
-    <li><b>Profit across the grid:</b> −$4.1k to +$21.1k. It pays only when the churn value is high relative to the offer and the save rate.</li>
-  </ul>
-  <p class="note">We report the grid, not a single optimum. The full 15-row grid is in the paper, Appendix C.</p>
+  <div class="cols">
+    <div class="col-left">
+      <table class="tb" style="font-size:15px;">
+        <thead><tr><th>Offer</th><th>Churn value</th><th>p<sub>save</sub></th><th>Elkan t</th><th>Offers</th><th>Profit</th></tr></thead>
+        <tbody>
+          <tr><td>$10</td><td>$1,000</td><td>0.30</td><td>0.0077</td><td>290</td><td>+$21,100</td></tr>
+          <tr><td>$30</td><td>$1,000</td><td>0.30</td><td>0.0231</td><td>251</td><td>+$16,470</td></tr>
+          <tr class="hi"><td>$30</td><td>$600</td><td>0.30</td><td>0.0385</td><td>229</td><td>+$7,530</td></tr>
+          <tr><td>$30</td><td>$600</td><td>0.11</td><td>0.0450</td><td>217</td><td>−$1,896</td></tr>
+          <tr><td>$50</td><td>$200</td><td>0.30</td><td>0.1923</td><td>141</td><td>−$4,070</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>Elkan threshold across 15 scenarios:</b> 0.0077 to 0.1923, always far below 0.5.</li>
+        <li><b>Profit across the grid:</b> −$4.1k to +$21.1k.</li>
+        <li><b>It pays only when the churn value is high</b> relative to the offer and the save rate.</li>
+      </ul>
+      <div class="note">We report the grid, not a single optimum. The full 15-row grid is in the paper, Appendix C.</div>
+    </div>
+  </div>
   <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
 </section>
 
@@ -362,8 +390,8 @@
   <div class="rule"></div>
   <p class="flowline">0.30 is the conditional save rate among offered at-risk customers, not the ITT effect.</p>
   <div class="cols">
-    <div class="col" style="flex: 0.8;">
-      <table class="tb" style="font-size:15px;">
+    <div class="col-left">
+      <table class="tb">
         <thead><tr><th>p<sub>save</sub></th><th>Profit @ Elkan</th></tr></thead>
         <tbody>
           <tr><td>0.10</td><td>−$2,370</td></tr>
@@ -375,13 +403,13 @@
       </table>
       <p class="credit">Break-even: p<sub>save</sub> ≈ 0.145.</p>
     </div>
-    <div class="col" style="flex: 1.2;">
-      <ul class="points" style="font-size:15px;">
-        <li><b>Peer-reviewed anchor:</b> Godinho de Matos et al. (2018), <i>Marketing Science</i>: likely churners 17.2% → 15.3% (ITT, −1.9 pp); 34% received an offer. Implied conditional rate 0.11 to 0.32.</li>
-        <li><b>Industry:</b> Ultra Mobile 68% → 50% churn (~0.265); Verizon 33% acceptance; Arbo 38.4%. Vendor-reported.</li>
-        <li><b>Survey upper bound:</b> 47% would stay for a lower price (Simon-Kucher 2026; stated preference, not causal).</li>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>Peer-reviewed anchor:</b> Godinho de Matos et al. (2018): likely churners 17.2% → 15.3% (ITT, −1.9 pp); 34% received an offer. Implied conditional rate 0.11 to 0.32.</li>
+        <li><b>Industry:</b> Ultra Mobile 68% → 50% churn (~0.265); Verizon 33%; Arbo 38.4%. Vendor-reported.</li>
+        <li><b>Survey upper bound:</b> 47% would stay for a lower price (Simon-Kucher 2026; stated preference).</li>
       </ul>
-      <p class="note">Profitable at 0.26 to 0.30 (+$5.7k to +$7.5k); roughly break-even to negative at 0.11 (−$1.9k).</p>
+      <div class="note">Profitable at 0.26 to 0.30 (+$5.7k to +$7.5k); roughly break-even to negative at 0.11 (−$1.9k).</div>
     </div>
   </div>
   <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
@@ -392,14 +420,29 @@
   <div class="kicker">4 · Integration</div>
   <h1 class="slide-title">Putting the two models together</h1>
   <div class="rule"></div>
-  <p class="flowline">Data &nbsp;→&nbsp; EN-LR &nbsp;→&nbsp; Platt &nbsp;→&nbsp; cost matrix &nbsp;→&nbsp; threshold 0.038 &nbsp;→&nbsp; decision</p>
-  <div class="metrics" style="margin-top:26px;">
-    <div class="metric"><div class="num">0.8777</div><div class="lab">holdout ROC-AUC (300 rows)</div></div>
-    <div class="metric"><div class="num">+$7,500</div><div class="lab">profit at 0.038; −$19,050 at 0.5</div></div>
-    <div class="metric"><div class="num">+0.0682</div><div class="lab">ΔAUC vs Jev [0.0303, 0.1055]</div></div>
+  <div class="cols">
+    <div class="col-left">
+      <table class="tb" style="font-size:15px;">
+        <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td class="l">Data</td><td>7,043 → 6,705 OOF</td></tr>
+          <tr><td class="l">EN-LR</td><td>64 features; balanced</td></tr>
+          <tr><td class="l">Platt</td><td>a = 1.0023; b = −1.0182</td></tr>
+          <tr><td class="l">Cost</td><td>$30 / $600 / 0.30</td></tr>
+          <tr><td class="l">Threshold</td><td>0.038 (Elkan 0.0385)</td></tr>
+          <tr><td class="l">Decision</td><td>230 offers; recall 1.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col-right">
+      <ul class="points">
+        <li><b>Holdout ROC-AUC 0.8777.</b></li>
+        <li><b>Profit +$7,500 at 0.038;</b> −$19,050 at 0.5.</li>
+        <li><b>ΔAUC vs Jev +0.0682</b> [0.0303, 0.1055].</li>
+      </ul>
+      <div class="note">The conclusion depends on one assumption: 0.30 is the conditional save rate among offered at-risk customers. The peer-reviewed range is 0.11 to 0.32; break-even is 0.145. A randomised offer experiment is the only way to estimate the true rate.</div>
+    </div>
   </div>
-  <p style="font-size:16px; color:#1a1a1a; margin-top:22px;">Policy: 230 offers, recall 1.00, precision 0.35.</p>
-  <p class="note" style="margin-top:20px;">The conclusion depends on one assumption: 0.30 is the conditional save rate among offered at-risk customers. The peer-reviewed range is 0.11 to 0.32; break-even is 0.145. Profitable at 0.26 to 0.30, roughly break-even to negative at 0.11. A randomised offer experiment is the only way to estimate the true rate.</p>
   <div class="footer"><span>4 · Integration</span><span class="pg"></span></div>
 </section>
 
@@ -422,7 +465,7 @@
     <li>Platt (1999). Probabilistic Outputs for SVMs.</li>
     <li>Niculescu-Mizil &amp; Caruana (2005). Predicting Good Probabilities. <i>ICML</i>.</li>
   </ol>
-  <p class="note">Questions and discussion. Paper: <code>report/final_report.pdf</code>. Pipeline: <code>experiments_holdout.py</code>. Rebuilds from the raw CSV in about 2 minutes, seed 42.</p>
+  <div class="note">Questions and discussion. Paper: <code>report/final_report.pdf</code>. Pipeline: <code>experiments_holdout.py</code>. Rebuilds from the raw CSV in about 2 minutes, seed 42.</div>
   <div class="footer"><span>Discussion</span><span class="pg"></span></div>
 </section>
 
