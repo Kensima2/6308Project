@@ -260,11 +260,11 @@ def build():
              "PROJECT 9  ·  TELECOM CUSTOMER CHURN  ·  DEFENSE", size=14,
              color=GOLD, bold=True)
         text(s, 1.0, 2.0, 11.3, 1.7,
-             "One Calibrated Pipeline,\nOne Cost-Derived Threshold",
+             "From Churn Probability\nto Retention Decision",
              size=38, color=WHITE, bold=True)
         text(s, 1.0, 3.75, 11.3, 0.5,
-             "What a churn model is worth once retention offers cost money",
-             size=19, color=SKY)
+             "A calibrated churn model, a retention cost matrix, and one threshold",
+             size=18, color=SKY)
         text(s, 1.0, 4.55, 11.3, 0.4,
              "Kensima2   ·   November 2026", size=16, color=STEEL)
 
@@ -272,11 +272,11 @@ def build():
         s = new_slide()
         text(s, MX, 0.30, SW.inches - 2 * MX, 0.30, "AGENDA", size=12,
              color=BRICK, bold=True)
-        text(s, MX, 0.60, SW.inches - 2 * MX, 0.85, "Two models, one join",
+        text(s, MX, 0.60, SW.inches - 2 * MX, 0.85, "The argument in four parts",
              size=28, color=NAVY, bold=True)
-        text(s, MX, 1.25, 12.1, 0.45,
-             "A calibrated churn probability and a retention cost matrix "
-             "meet at a single threshold.", size=15, color=GRAY)
+        text(s, MX, 1.20, 12.1, 0.65,
+             "We build a calibrated churn probability, then a retention cost "
+             "model, then join them at one threshold.", size=15, color=GRAY)
         cards = [
             ("1", "Source data: 7,043 customers; fixed 300 holdout; label noise."),
             ("2", "Regression model: why EN-LR; imbalance; Platt; interpretation."),
@@ -284,7 +284,7 @@ def build():
             ("4", "Integration: calibrated p \u2192 threshold \u2192 decision."),
         ]
         for i, (num, lab) in enumerate(cards):
-            panel(s, MX + i * 3.08, 1.85, 2.82, 1.45, num, lab,
+            panel(s, MX + i * 3.08, 1.95, 2.82, 1.45, num, lab,
                   num_size=24, lab_size=10.5)
         steps = [("Data", "7,043 \u2192 6,705 OOF"),
                  ("Probability", "EN-LR + Platt"),
@@ -294,13 +294,13 @@ def build():
             panel(s, MX + i * 3.08, 3.65, 2.82, 1.0, num, lab,
                   num_size=14, lab_size=10.5)
         warn_box(s, MX, 5.0, 12.1, 0.9,
-                 "The brief's four requirements: imbalance, calibration, "
+                 "Four requirements from the brief: imbalance, calibration, "
                  "interpretation, and a cost-derived threshold.", size=12.5)
         footer_label(s, "Agenda")
 
         # 3 · Source data + protocol
         s = new_slide()
-        header(s, 1, "", "One protocol, one holdout, no leakage")
+        header(s, 1, "", "Data and evaluation protocol")
         steps = [
             ("7,043 rows", "Raw IBM Telco CSV; customerID dropped; 21 columns."),
             ("300 holdout", "Fixed seed-42 IDs; 6,743 rows train; scored once."),
@@ -333,7 +333,7 @@ def build():
 
         # 4 · What the raw data says
         s = new_slide()
-        header(s, 1, "", "The raw data already points at services")
+        header(s, 1, "", "Churn rates by service")
         picture(s, "fig1_churn_by_service.png", 2.45, 1.35, 8.4, 3.45)
         panel(s, 0.62, 5.0, 3.9, 1.05, "42.7% vs 2.8%",
               "Month-to-month against two-year contracts",
@@ -367,15 +367,15 @@ def build():
         bullets(s, [
             (0, "EN-LR wins on ranking: ", "AUC 0.8480, balanced 0.7686, "
              "accuracy at its own optimum 0.8100."),
-            (0, "HGB wins log-loss/ECE ", "but gives up 0.0105 AUC. The "
-             "probability advantage is exactly what calibration will fix."),
+            (0, "HGB wins log-loss/ECE ", "but gives up 0.0105 AUC. "
+             "Calibration will close that gap."),
             (0, "RF is behind on every ranking metric.", ""),
         ], 8.25, 1.65, 4.45, 4.4, size=14, gap=13)
         footer(s, 2)
 
-        # 6 · The regression itself
+        # 6 · How the regression is fitted
         s = new_slide()
-        header(s, 2, "", "The regression itself")
+        header(s, 2, "", "How the regression is fitted")
         steps = [
             ("Raw 19", "15 categoricals + 4 numerics; customerID dropped."),
             ("Engineered 40", "Service counts, contract/internet flags, charge gap, tenure interactions."),
@@ -400,7 +400,7 @@ def build():
 
         # 7 · Imbalance
         s = new_slide()
-        header(s, 2, "", "Weighting changes the scale, not the ranking")
+        header(s, 2, "", "Class weighting moves the scale")
         add_table(s, [
             ["Arm", "ROC-AUC", "acc@0.5", "bal@0.5", "log-loss", "Brier", "ECE"],
             ["Untreated", "0.8485", "0.8091", "0.7194", "0.4119", "0.1335", "0.0100"],
@@ -417,14 +417,14 @@ def build():
              "and time."),
         ], MX, 3.55, 7.6, 2.9, size=14, gap=10)
         warn_box(s, 8.55, 3.6, 4.1, 1.7,
-                 "The class-weighting debate is a calibration debate, not a "
-                 "ranking debate. The next slide makes that exact.",
+                 "So the weighting choice is a calibration choice. The next "
+                 "slide shows the fix.",
                  size=12.5)
         footer(s, 2)
 
         # 8 · Calibration
         s = new_slide()
-        header(s, 2, "", "Platt removes the shift exactly")
+        header(s, 2, "", "Platt calibration restores the scale")
         picture(s, "fig2_calibration.png", 0.55, 1.6, 7.4, 4.3,
                 caption="OOF (6,705 rows) and holdout (300 rows). The balanced "
                         "raw scores sit below the diagonal; Platt restores them.")
@@ -437,14 +437,14 @@ def build():
               num_color=GREEN, accent=GREEN)
         warn_box(s, 8.15, 5.25, 4.55, 1.45,
                  "Full-OOF Platt fit: a = 1.0023, b = \u22121.0182. A slope of "
-                 "one and a pure intercept shift. Isotonic is rejected: AUC "
+                 "one and a pure intercept shift. Isotonic does worse: AUC "
                  "0.848 \u2192 0.844, log-loss 0.413 \u2192 0.423.",
                  size=11)
         footer(s, 2)
 
         # 9 · Interpretation
         s = new_slide()
-        header(s, 2, "", "Contract, tenure, internet technology")
+        header(s, 2, "", "What drives churn: contract, tenure, internet")
         picture(s, "fig4_importance.png", 0.5, 1.55, 7.6, 4.5,
                 caption="Left: permutation importance on 300 holdout rows, "
                         "20 repeats, ROC-AUC drop. Right: standardised "
@@ -466,7 +466,7 @@ def build():
 
         # 10 · Cost model
         s = new_slide()
-        header(s, 3, "", "The gain matrix sets the rule")
+        header(s, 3, "", "The cost matrix sets the threshold")
         add_table(s, [
             ["", "no offer", "offer"],
             ["stays", "$0", "\u2212$30"],
@@ -480,8 +480,8 @@ def build():
              "Elkan's closed form is 0.0385."),
             (0, "The realized OOF argmax is 0.034, ", "a $750 difference on "
              "$143k; the curve is flat between 0.030 and 0.040."),
-            (0, "The agreement is the calibration check. ", "If the scores "
-             "were miscalibrated, the two would diverge."),
+            (0, "The agreement between the two is a calibration check. ",
+             "If the scores were miscalibrated, the two would diverge."),
         ], MX, 4.25, 5.3, 2.7, size=13.5, gap=10)
         picture(s, "fig3_threshold.png", 6.2, 1.65, 6.5, 4.7)
         footer(s, 3)
@@ -491,23 +491,23 @@ def build():
         header(s, 3, "", "What the threshold is worth")
         add_table(s, [
             ["Policy", "t", "Offers", "Recall", "Profit"],
-            ["none", "\u2014", "0", "0.00", "\u2212$48,000"],
+            ["none", "n/a", "0", "0.00", "\u2212$48,000"],
             ["default", "0.500", "49", "0.49", "\u2212$19,050"],
             ["shipped", "0.038", "230", "1.00", "+$7,500"],
             ["Elkan", "0.0385", "229", "1.00", "+$7,530"],
-            ["all", "\u2014", "300", "1.00", "+$5,400"],
+            ["all", "n/a", "300", "1.00", "+$5,400"],
         ], MX, 1.65, 6.0, col_w=[1.3, 1, 0.9, 0.9, 1.1], font=13, row_h=0.42,
             bold_cells={(3, 0), (3, 1), (3, 2), (3, 3), (3, 4)})
         text(s, MX, 4.35, 6.0, 1.2,
-             "300 customers, 80 churners, one shot. Accuracy at 0.038 is "
-             "0.500: the cost matrix is buying recall, not accuracy.",
+             "300 customers, 80 churners, scored once. At 0.038, accuracy is "
+             "0.500 because the matrix pays for recall.",
              size=12, color=LIGHT)
         picture(s, "fig6_policy_profit.png", 6.75, 1.65, 5.95, 4.7)
         footer(s, 3)
 
         # 12 · Scenarios
         s = new_slide()
-        header(s, 3, "", "The program is not unconditionally profitable")
+        header(s, 3, "", "It only pays under some cost assumptions")
         add_table(s, [
             ["Offer", "Churn value", "p_save", "Elkan t", "Offers", "Profit @ Elkan"],
             ["$10", "$1,000", "0.30", "0.0077", "290", "+$21,100"],
@@ -525,14 +525,17 @@ def build():
              "high relative to the offer and the save rate."),
         ], MX, 4.5, 7.5, 2.2, size=13.5, gap=10)
         warn_box(s, 8.35, 4.55, 4.35, 1.75,
-                 "The deliverable is the library, not one optimum. The full "
+                 "We report the grid, not a single optimum. The full "
                  "15-row grid is in the paper, Appendix C.",
                  size=12)
         footer(s, 3)
 
         # 13 · Save rate
         s = new_slide()
-        header(s, 3, "", "0.30 is conditional, not the ITT effect")
+        header(s, 3, "", "What 0.30 means")
+        text(s, 4.9, 1.62, 7.8, 0.5,
+             "0.30 is the conditional save rate among offered at-risk "
+             "customers, not the ITT effect.", size=12.5, color=GRAY)
         add_table(s, [
             ["p_save", "Profit @ Elkan"],
             ["0.10", "\u2212$2,370"],
@@ -548,21 +551,20 @@ def build():
             (0, "Peer-reviewed anchor: ", "Godinho de Matos et al. (2018), "
              "Marketing Science: likely churners 17.2% \u2192 15.3% (ITT, "
              "\u22121.9 pp); 34% received an offer. Implied conditional "
-             "rate 0.11\u20130.32."),
+             "rate 0.11 to 0.32."),
             (0, "Industry: ", "Ultra Mobile 68% \u2192 50% churn (~0.265); "
              "Verizon 33% acceptance; Arbo 38.4%. Vendor-reported."),
             (0, "Survey upper bound: ", "47% would stay for a lower price "
              "(Simon-Kucher 2026; stated preference, not causal)."),
-        ], 4.9, 1.65, 7.8, 4.0, size=13, gap=10)
+        ], 4.9, 2.15, 7.8, 3.5, size=13, gap=10)
         warn_box(s, 4.9, 5.25, 7.8, 1.35,
-                 "The honest sentence: profitable at 0.26\u20130.30 (+$5.7k "
-                 "to +$7.5k), roughly break-even-to-negative at the ITT "
-                 "lower bound 0.11 (\u2212$1.9k).", size=12.5)
+                 "Profitable at 0.26 to 0.30 (+$5.7k to +$7.5k); roughly "
+                 "break-even to negative at 0.11 (\u2212$1.9k).", size=12.5)
         footer(s, 3)
 
         # 14 · Integration
         s = new_slide()
-        header(s, 4, "", "The join: calibrated probability meets cost")
+        header(s, 4, "", "Putting the two models together")
         steps = [
             ("Data", "7,043 \u2192 6,705 OOF"),
             ("EN-LR", "64 features; balanced"),
@@ -585,12 +587,12 @@ def build():
               "\u0394AUC vs Jev [0.0303, 0.1055]", num_size=22,
               lab_size=10.5, num_color=GREEN, accent=GREEN)
         warn_box(s, MX, 4.65, 12.1, 1.15,
-                 "One caveat owns the conclusion: 0.30 is the conditional "
-                 "save rate among offered at-risk customers. The peer-reviewed "
-                 "range is 0.11\u20130.32; break-even is 0.145. Profitable at "
-                 "0.26\u20130.30, roughly break-even-to-negative at 0.11. "
-                 "Only a randomised offer experiment can identify the true rate.",
-                 size=12.5)
+                 "The conclusion depends on one assumption: 0.30 is the "
+                 "conditional save rate among offered at-risk customers. The "
+                 "peer-reviewed range is 0.11 to 0.32; break-even is 0.145. "
+                 "Profitable at 0.26 to 0.30, roughly break-even to negative "
+                 "at 0.11. A randomised offer experiment is the only way to "
+                 "estimate the true rate.", size=12.5)
         footer(s, 4)
 
         # 15 · References & Questions

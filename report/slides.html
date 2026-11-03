@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>One Calibrated Pipeline, One Cost-Derived Threshold — Defense</title>
+<title>From Churn Probability to Retention Decision: Defense</title>
 <style>
   @page { size: 1280px 720px; margin: 0; }
   * { box-sizing: border-box; }
@@ -97,17 +97,17 @@
 <!-- 1 · Title -->
 <section class="slide title-slide">
   <div class="kicker">Project 9 · Telecom Customer Churn · Defense</div>
-  <h1>One Calibrated Pipeline,<br>One Cost-Derived Threshold</h1>
-  <div class="sub">What a churn model is worth once retention offers cost money</div>
+  <h1>From Churn Probability<br>to Retention Decision</h1>
+  <div class="sub">A calibrated churn model, a retention cost matrix, and one threshold</div>
   <div class="meta">Kensima2 &nbsp;&middot;&nbsp; November 2026</div>
 </section>
 
 <!-- 2 · Agenda -->
 <section class="slide">
   <div class="kicker">Agenda</div>
-  <h1 class="slide-title">Two models, one join</h1>
+  <h1 class="slide-title">The argument in four parts</h1>
   <p style="font-size:19px; color:#3d4753; margin:0 0 18px;">
-    A calibrated churn probability and a retention cost matrix meet at a single threshold.</p>
+    We build a calibrated churn probability, then a retention cost model, then join them at one threshold.</p>
   <div class="agenda-grid">
     <div class="stat"><div class="num">1</div><div class="lab"><b>Source data</b><br>7,043 customers; fixed 300 holdout; label noise.</div></div>
     <div class="stat"><div class="num">2</div><div class="lab"><b>Regression model</b><br>Why EN-LR; imbalance; Platt; interpretation.</div></div>
@@ -120,14 +120,14 @@
     <div class="step"><b>Cost</b>$30 offer / $600 loss</div>
     <div class="step"><b>Decision</b>threshold 0.038</div>
   </div>
-  <div class="note">The brief's four requirements: imbalance, calibration, interpretation, and a cost-derived threshold.</div>
+  <div class="note">Four requirements from the brief: imbalance, calibration, interpretation, and a cost-derived threshold.</div>
   <div class="footer"><span>Agenda</span><span class="pg"></span></div>
 </section>
 
 <!-- 3 · Source data + protocol -->
 <section class="slide">
   <div class="kicker">1 · Source data</div>
-  <h1 class="slide-title">One protocol, one holdout, no leakage</h1>
+  <h1 class="slide-title">Data and evaluation protocol</h1>
   <div class="flow">
     <div class="step"><b>7,043 rows</b>Raw IBM Telco CSV; customerID dropped; 21 columns.</div>
     <div class="step"><b>300 holdout</b>Fixed seed-42 IDs; 6,743 rows train; scored once.</div>
@@ -158,7 +158,7 @@
 <!-- 4 · What the raw data says -->
 <section class="slide">
   <div class="kicker">1 · Source data</div>
-  <h1 class="slide-title">The raw data already points at services</h1>
+  <h1 class="slide-title">Churn rates by service</h1>
   <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig1_churn_by_service.png" alt="churn by service" style="max-height:430px;"></div>
   <div class="stat-row">
     <div class="stat"><div class="num bad">42.7% vs 2.8%</div><div class="lab">Month-to-month against two-year contracts</div></div>
@@ -189,8 +189,8 @@
       <ul class="points">
         <li><b>EN-LR wins on ranking:</b> AUC 0.8480, balanced 0.7686,
             accuracy at its own optimum 0.8100.</li>
-        <li><b>HGB wins log-loss/ECE</b> but gives up 0.0105 AUC. The
-            probability advantage is exactly what calibration will fix.</li>
+        <li><b>HGB wins log-loss/ECE</b> but gives up 0.0105 AUC.
+            Calibration will close that gap.</li>
         <li><b>RF is behind on every ranking metric.</b></li>
       </ul>
     </div>
@@ -198,10 +198,10 @@
   <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
 </section>
 
-<!-- 6 · The regression itself -->
+<!-- 6 · How the regression is fitted -->
 <section class="slide">
   <div class="kicker">2 · Regression model</div>
-  <h1 class="slide-title">The regression itself</h1>
+  <h1 class="slide-title">How the regression is fitted</h1>
   <div class="flow">
     <div class="step"><b>Raw 19</b>15 categoricals + 4 numerics; customerID dropped.</div>
     <div class="step"><b>Engineered 40</b>Service counts, contract/internet flags, charge gap, tenure interactions.</div>
@@ -234,7 +234,7 @@
 <!-- 7 · Imbalance -->
 <section class="slide">
   <div class="kicker">2 · Regression model</div>
-  <h1 class="slide-title">Weighting changes the scale, not the ranking</h1>
+  <h1 class="slide-title">Class weighting moves the scale</h1>
   <table class="tb">
     <thead><tr><th>Arm</th><th>ROC-AUC</th><th>acc@0.5</th><th>bal@0.5</th><th>log-loss</th><th>Brier</th><th>ECE</th></tr></thead>
     <tbody>
@@ -255,8 +255,8 @@
       </ul>
     </div>
     <div class="col">
-      <div class="note">The class-weighting debate is a calibration debate,
-        not a ranking debate. The next slide makes that exact.</div>
+      <div class="note">So the weighting choice is a calibration choice.
+        The next slide shows the fix.</div>
     </div>
   </div>
   <div class="footer"><span>2 · Regression model</span><span class="pg"></span></div>
@@ -265,7 +265,7 @@
 <!-- 8 · Calibration -->
 <section class="slide">
   <div class="kicker">2 · Regression model</div>
-  <h1 class="slide-title">Platt removes the shift exactly</h1>
+  <h1 class="slide-title">Platt calibration restores the scale</h1>
   <div class="cols">
     <div class="col" style="flex: 1.2;">
       <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig2_calibration.png" alt="calibration"></div>
@@ -278,7 +278,7 @@
         <div class="stat"><div class="num good">0.148 → 0.013</div><div class="lab">expected calibration error</div></div>
       </div>
       <div class="note">Full-OOF Platt fit: a = 1.0023, b = −1.0182. A slope
-        of one and a pure intercept shift. Isotonic is rejected: AUC
+        of one and a pure intercept shift. Isotonic does worse: AUC
         0.848 → 0.844, log-loss 0.413 → 0.423.</div>
     </div>
   </div>
@@ -288,7 +288,7 @@
 <!-- 9 · Interpretation -->
 <section class="slide">
   <div class="kicker">2 · Regression model</div>
-  <h1 class="slide-title">Contract, tenure, internet technology</h1>
+  <h1 class="slide-title">What drives churn: contract, tenure, internet</h1>
   <div class="cols">
     <div class="col" style="flex: 1.2;">
       <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig4_importance.png" alt="importance"></div>
@@ -314,7 +314,7 @@
 <!-- 10 · Cost model -->
 <section class="slide">
   <div class="kicker">3 · Retention cost model</div>
-  <h1 class="slide-title">The gain matrix sets the rule</h1>
+  <h1 class="slide-title">The cost matrix sets the threshold</h1>
   <div class="cols">
     <div class="col">
       <table class="tb">
@@ -330,8 +330,8 @@
             Elkan's closed form is 0.0385.</li>
         <li><b>The realized OOF argmax is 0.034</b>, a $750 difference on
             $143k; the curve is flat between 0.030 and 0.040.</li>
-        <li><b>The agreement is the calibration check.</b> If the scores
-            were miscalibrated, the two would diverge.</li>
+        <li><b>The agreement between the two is a calibration check.</b>
+            If the scores were miscalibrated, the two would diverge.</li>
       </ul>
     </div>
     <div class="col" style="flex: 1.1;">
@@ -351,14 +351,14 @@
       <table class="tb" style="font-size:14.5px;">
         <thead><tr><th>Policy</th><th>t</th><th>Offers</th><th>Recall</th><th>Profit</th></tr></thead>
         <tbody>
-          <tr><td>none</td><td>—</td><td>0</td><td>0.00</td><td>−$48,000</td></tr>
+          <tr><td>none</td><td>n/a</td><td>0</td><td>0.00</td><td>−$48,000</td></tr>
           <tr><td>default</td><td>0.500</td><td>49</td><td>0.49</td><td>−$19,050</td></tr>
           <tr class="hi"><td>shipped</td><td>0.038</td><td>230</td><td>1.00</td><td>+$7,500</td></tr>
           <tr><td>Elkan</td><td>0.0385</td><td>229</td><td>1.00</td><td>+$7,530</td></tr>
-          <tr><td>all</td><td>—</td><td>300</td><td>1.00</td><td>+$5,400</td></tr>
+          <tr><td>all</td><td>n/a</td><td>300</td><td>1.00</td><td>+$5,400</td></tr>
         </tbody>
       </table>
-      <div class="credit">300 customers, 80 churners, one shot. Accuracy at 0.038 is 0.500: the cost matrix is buying recall, not accuracy.</div>
+      <div class="credit">300 customers, 80 churners, scored once. At 0.038, accuracy is 0.500 because the matrix pays for recall.</div>
     </div>
     <div class="col" style="flex: 1.1;">
       <div class="figure-wrap"><img class="figure" src="../artifacts/figures/fig6_policy_profit.png" alt="policy profit"></div>
@@ -371,7 +371,7 @@
 <!-- 12 · Scenarios -->
 <section class="slide">
   <div class="kicker">3 · Retention cost model</div>
-  <h1 class="slide-title">The program is not unconditionally profitable</h1>
+  <h1 class="slide-title">It only pays under some cost assumptions</h1>
   <table class="tb" style="font-size:14.5px;">
     <thead><tr><th>Offer</th><th>Churn value</th><th>p<sub>save</sub></th><th>Elkan t</th><th>Offers</th><th>Profit @ Elkan</th></tr></thead>
     <tbody>
@@ -393,7 +393,7 @@
       </ul>
     </div>
     <div class="col">
-      <div class="note">The deliverable is the library, not one optimum. The
+      <div class="note">We report the grid, not a single optimum. The
         full 15-row grid is in the paper, Appendix C.</div>
     </div>
   </div>
@@ -403,7 +403,7 @@
 <!-- 13 · Save rate -->
 <section class="slide">
   <div class="kicker">3 · Retention cost model</div>
-  <h1 class="slide-title">0.30 is conditional, not the ITT effect</h1>
+  <h1 class="slide-title">What 0.30 means</h1>
   <div class="cols">
     <div class="col" style="flex: 0.95;">
       <table class="tb" style="font-size:14.5px;">
@@ -419,19 +419,20 @@
       <div class="credit">Break-even: p<sub>save</sub> ≈ 0.145.</div>
     </div>
     <div class="col" style="flex: 1.2;">
+      <p style="font-size:15px; color:#3d4753; margin:0 0 8px;">
+        0.30 is the conditional save rate among offered at-risk customers, not the ITT effect.</p>
       <ul class="points">
         <li><b>Peer-reviewed anchor:</b> Godinho de Matos et al. (2018),
             <i>Marketing Science</i>: likely churners 17.2% → 15.3% (ITT,
             −1.9 pp); 34% received an offer. Implied conditional rate
-            0.11–0.32.</li>
+            0.11 to 0.32.</li>
         <li><b>Industry:</b> Ultra Mobile 68% → 50% churn (~0.265);
             Verizon 33% acceptance; Arbo 38.4%. Vendor-reported.</li>
         <li><b>Survey upper bound:</b> 47% would stay for a lower price
             (Simon-Kucher 2026; stated preference, not causal).</li>
       </ul>
-      <div class="note">The honest sentence: profitable at 0.26–0.30
-        (+$5.7k to +$7.5k), roughly break-even-to-negative at the ITT lower
-        bound 0.11 (−$1.9k).</div>
+      <div class="note">Profitable at 0.26 to 0.30 (+$5.7k to +$7.5k);
+        roughly break-even to negative at 0.11 (−$1.9k).</div>
     </div>
   </div>
   <div class="footer"><span>3 · Retention cost model</span><span class="pg"></span></div>
@@ -440,7 +441,7 @@
 <!-- 14 · Integration -->
 <section class="slide">
   <div class="kicker">4 · Integration</div>
-  <h1 class="slide-title">The join: calibrated probability meets cost</h1>
+  <h1 class="slide-title">Putting the two models together</h1>
   <div class="flow" style="margin-top:6px;">
     <div class="step"><b>Data</b>7,043 → 6,705 OOF</div>
     <div class="step"><b>EN-LR</b>64 features; balanced</div>
@@ -454,11 +455,11 @@
     <div class="stat"><div class="num good">+$7,500</div><div class="lab">profit at 0.038; −$19,050 at 0.5</div></div>
     <div class="stat"><div class="num good">+0.0682</div><div class="lab">ΔAUC vs Jev [0.0303, 0.1055]</div></div>
   </div>
-  <div class="note" style="margin-top:16px;">One caveat owns the conclusion:
-    0.30 is the conditional save rate among offered at-risk customers. The
-    peer-reviewed range is 0.11–0.32; break-even is 0.145. Profitable at
-    0.26–0.30, roughly break-even-to-negative at 0.11. Only a randomised
-    offer experiment can identify the true rate.</div>
+  <div class="note" style="margin-top:16px;">The conclusion depends on one
+    assumption: 0.30 is the conditional save rate among offered at-risk
+    customers. The peer-reviewed range is 0.11 to 0.32; break-even is 0.145.
+    Profitable at 0.26 to 0.30, roughly break-even to negative at 0.11. A
+    randomised offer experiment is the only way to estimate the true rate.</div>
   <div class="footer"><span>4 · Integration</span><span class="pg"></span></div>
 </section>
 
