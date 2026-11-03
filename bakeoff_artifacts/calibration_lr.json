@@ -1,0 +1,91 @@
+{
+  "n": 6705,
+  "base_rate": 0.264,
+  "folds": 5,
+  "seed": 42,
+  "source": "bakeoff_artifacts\\ablate_lr_mean.npz",
+  "platt_full_oof": {
+    "untreated": {
+      "a": 1.01,
+      "b": 0.0069
+    },
+    "balanced": {
+      "a": 1.0023,
+      "b": -1.0182
+    }
+  },
+  "results": {
+    "untreated/raw": {
+      "n": 6705,
+      "roc_auc": 0.8485,
+      "accuracy@0.5": 0.8091,
+      "balanced@0.5": 0.7194,
+      "log_loss": 0.4119,
+      "brier": 0.1335,
+      "ece": 0.01,
+      "mean_p": 0.2639,
+      "t*": 0.49,
+      "accuracy@t*": 0.8104
+    },
+    "untreated/sigmoid": {
+      "n": 6705,
+      "roc_auc": 0.8483,
+      "accuracy@0.5": 0.8094,
+      "balanced@0.5": 0.72,
+      "log_loss": 0.4121,
+      "brier": 0.1335,
+      "ece": 0.0128,
+      "mean_p": 0.264,
+      "t*": 0.49,
+      "accuracy@t*": 0.8104
+    },
+    "untreated/isotonic": {
+      "n": 6705,
+      "roc_auc": 0.8449,
+      "accuracy@0.5": 0.8106,
+      "balanced@0.5": 0.7249,
+      "log_loss": 0.4227,
+      "brier": 0.1337,
+      "ece": 0.0124,
+      "mean_p": 0.2636,
+      "t*": 0.515,
+      "accuracy@t*": 0.8107
+    },
+    "balanced/raw": {
+      "n": 6705,
+      "roc_auc": 0.848,
+      "accuracy@0.5": 0.7575,
+      "balanced@0.5": 0.7686,
+      "log_loss": 0.4859,
+      "brier": 0.1623,
+      "ece": 0.148,
+      "mean_p": 0.412,
+      "t*": 0.715,
+      "accuracy@t*": 0.81
+    },
+    "balanced/sigmoid": {
+      "n": 6705,
+      "roc_auc": 0.8478,
+      "accuracy@0.5": 0.8088,
+      "balanced@0.5": 0.719,
+      "log_loss": 0.4126,
+      "brier": 0.1337,
+      "ece": 0.0128,
+      "mean_p": 0.264,
+      "t*": 0.475,
+      "accuracy@t*": 0.8103
+    },
+    "balanced/isotonic": {
+      "n": 6705,
+      "roc_auc": 0.8443,
+      "accuracy@0.5": 0.8082,
+      "balanced@0.5": 0.7264,
+      "log_loss": 0.4233,
+      "brier": 0.1342,
+      "ece": 0.0101,
+      "mean_p": 0.2634,
+      "t*": 0.475,
+      "accuracy@t*": 0.8097
+    }
+  }
+}
