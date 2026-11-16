@@ -111,7 +111,7 @@ frozen. No number in the paper is selected on it.
 | `artifacts/permutation_importance.csv` | 19 raw columns, 20 repeats, ROC-AUC drop. |
 | `artifacts/scenario_sweep.csv` | 15 cost scenarios. |
 | `artifacts/figures/` | `fig1`–`fig6`, the six report figures. |
-| `bakeoff_artifacts/` | `compare_all_mean`, `ablate_lr_mean`, `calibration_lr` (JSON + `.npz` + PNG). |
+| `bakeoff_artifacts/` | `compare_all_mean`, `ablate_lr_mean`, `calibration_lr` (JSON + `.npz` + PNG). `compare_all_mean` is evidence only — written by `experiments_bakeoff.py compare` and not read by any later stage; `ablate_lr_mean` and `calibration_lr_oof` are inputs to the holdout step. |
 
 ## Repository layout
 

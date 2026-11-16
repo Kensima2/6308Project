@@ -134,8 +134,12 @@ Full-population accuracy ≥ 0.90 is **not attainable honestly** on this dataset
   2026-11-04). Tags `legacy/three-track` and `legacy/pre-phase6` preserve the
   old states.
 - Committed artifacts: `artifacts/`, `bakeoff_artifacts/`,
-  `jev_baseline_artifacts/`, `data/`; report and deck binaries.
-- Gitignored: `reference/`, `.venv/`, `__pycache__/`, `.zcode/`.
+  `jev_baseline_artifacts/`; report and deck binaries.
+- Gitignored: `reference/`, `.venv/`, `__pycache__/`, `.zcode/`, `data/`.
+  `data/` holds only the inspection snapshot that `python telco_data.py`
+  writes; no pipeline stage reads it, because every stage calls `clean()` in
+  memory. Committing it would create a copy that can drift from the shipped
+  cleaning rules without any error.
 - `report/slides.html` is the 15-slide HTML deck, synced to the 0.167 layer;
   `report/presentation.pptx` is the shipped 19-slide deck (15 content + 4
   dividers) and reads every number from `artifacts/`.

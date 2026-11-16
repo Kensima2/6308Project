@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Load, clean and split the IBM Telco customer-churn CSV.
 
-The raw file is never modified. `clean()` returns a cleaned frame and
-`python telco_data.py` writes that cleaned copy to
-`data/WA_Fn-UseC_-Telco-Customer-Churn.cleaned.csv` so downstream models read a
-single, reproducible input.
+The raw file is never modified. `clean()` returns a cleaned frame in memory and
+every pipeline stage calls it directly, so no intermediate CSV can drift out of
+step with the cleaning rules. `python telco_data.py` writes a local snapshot to
+`data/` for inspection only; nothing in the pipeline reads it back.
 
 Cleaning decisions (all reported in the stats dict):
   * `TotalCharges` is text in the raw file with 11 blanks, every one of them a
@@ -30,6 +30,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 RAW_CSV = ROOT / "WA_Fn-UseC_-Telco-Customer-Churn.csv"
+# Local inspection snapshot only: `python telco_data.py` writes it and nothing
+# reads it back. The pipeline always calls clean() in memory, so this file can
+# never shadow the shipped cleaning rules. Gitignored; not a committed artifact.
 CLEAN_CSV = ROOT / "data" / "WA_Fn-UseC_-Telco-Customer-Churn.cleaned.csv"
 SAMPLE_JSON = ROOT / "jev_baseline_artifacts" / "sample.json"
 
@@ -137,17 +140,6 @@ def holdout_mask(df: pd.DataFrame) -> pd.Series:
     return df[ID].isin(holdout_ids()).to_numpy()
 
 
-def load_cleaned(
-    path: Path | str = CLEAN_CSV,
-    drop_conflicts: bool = False,
-) -> pd.DataFrame:
-    """Load the cleaned copy, optionally dropping training-side label conflicts."""
-    df = pd.read_csv(path)
-    if drop_conflicts:
-        df = df[~df[ID].isin(conflicting_duplicate_ids(df))].reset_index(drop=True)
-    return df
-
-
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     """Engineered columns. Every source column is kept and nothing reads the label."""
     x = df.copy()
@@ -192,7 +184,9 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default=str(CLEAN_CSV), help="cleaned CSV destination")
+    parser.add_argument("--out", default=str(CLEAN_CSV),
+                        help="inspection snapshot destination (gitignored; the "
+                             "pipeline reads clean() in memory, never this file)")
     parser.add_argument("--impute", choices=IMPUTE_RULES, default="mean",
                         help="TotalCharges imputation rule (default: mean)")
     args = parser.parse_args()

@@ -40,5 +40,11 @@ desktop.ini
 reference/
 
 # NOTE: artifact directories (artifacts/, bakeoff_artifacts/,
-# jev_baseline_artifacts/, data/) are deliberately COMMITTED so the repo stays
+# jev_baseline_artifacts/) are deliberately COMMITTED so the repo stays
 # self-contained -- do not add them here.
+
+# --- local inspection snapshot (never read by the pipeline) ---
+# `python telco_data.py` writes this; every stage calls clean() in memory
+# instead, so committing it would only create a copy that can silently drift
+# out of step with the cleaning rules.
+data/
