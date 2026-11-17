@@ -23,7 +23,7 @@ in git history.
   `Churn` (Yes 1,869 / No 5,174, 26.5%).
 - `customerID` is an identifier and is never a feature.
 - `TotalCharges` loads as text with 11 blanks, all rows where `tenure = 0`.
-  The shipped rule imputes the mean of the 6,732 billed training rows,
+  The shipped rule imputes the mean of the 6,733 billed training rows,
   **2,283.0888**; the fixed holdout is excluded from the reference. Zero and
   monthly-charges imputations are kept as sensitivity options.
 - 18 customer groups (42 rows) share byte-identical feature vectors but

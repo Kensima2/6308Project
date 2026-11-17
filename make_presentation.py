@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build report/presentation.pptx, the 15-slide defense deck.
+"""Build report/presentation.pptx, the 19-slide defense deck.
 
 Layout: title on top, then two columns. The left column holds a chart or a
 table; the right column holds four or fewer bullet points. The palette is
@@ -23,6 +23,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -35,6 +36,7 @@ from pptx.util import Emu, Inches, Pt
 ROOT = Path(__file__).parent
 FIG = ROOT / "artifacts" / "figures"
 OUT = ROOT / "report" / "presentation.pptx"
+SPEECH = ROOT / "report" / "speech_15min.md"
 
 # Every number on these slides is read back from artifacts/, so the deck cannot
 # disagree with the pipeline that produced it.  Rebuild order:
@@ -58,6 +60,25 @@ def load_curve():
 def load_hold():
     d = pd.read_csv(ROOT / "artifacts" / "holdout_predictions.csv")
     return d["p_churn"].to_numpy(float), d["y_true"].to_numpy(int)
+
+
+def load_speech() -> dict[int, str]:
+    """Slide number -> speaker notes, parsed from the markdown script.
+
+    Each slide gets one `## N. Title (m:ss)` heading in the script, so N is the
+    slide number. A missing script means no notes, not a failed build.
+    """
+    if not SPEECH.exists():
+        return {}
+    text = SPEECH.read_text(encoding="utf-8").split("## If you are running long")[0]
+    out: dict[int, str] = {}
+    for m in re.finditer(r"^## (\d+)\. .+? \(\d+:\d+\)$(.*?)(?=^## |\Z)",
+                         text, flags=re.M | re.S):
+        body = [p.strip() for p in m.group(2).split("\n\n")
+                if p.strip() and set(p.strip()) != {"-"}]
+        if body:
+            out[int(m.group(1))] = "\n".join(body)
+    return out
 
 
 NAVY = RGBColor(0x16, 0x32, 0x4F)
@@ -154,10 +175,10 @@ def footer(s, part):
 def divider(part, title, sub):
     """Section break: the cover's field, palette and typography."""
     s = new_slide(NAVY)
-    text(s, MX, 1.55, 11.3, 0.35, f"PART {part} OF 4",
+    text(s, MX, 2.55, 11.3, 0.35, f"PART {part} OF 4",
          size=13, color=GOLD, bold=True)
-    text(s, MX, 1.95, 11.3, 1.1, title, size=40, color=WHITE, bold=True)
-    text(s, MX, 2.95, 11.3, 0.9, sub, size=19, color=SKY)
+    text(s, MX, 2.95, 11.3, 1.1, title, size=40, color=WHITE, bold=True)
+    text(s, MX, 3.95, 11.3, 0.9, sub, size=19, color=SKY)
     return s
 
 
@@ -246,10 +267,12 @@ def aside(s, x, y, w, h, txt, size=12.5):
 
 
 def add_table(s, rows, x, y, w, col_w=None, font=14, row_h=0.40,
-              bold_cells=(), first_col_left=False):
+              bold_cells=(), first_col_left=False, head_h=None):
     n_r, n_c = len(rows), len(rows[0])
+    head = row_h if head_h is None else head_h
+    total = head + row_h * (n_r - 1)
     gf = s.shapes.add_table(n_r, n_c, Inches(x), Inches(y), Inches(w),
-                            Inches(row_h * n_r))
+                            Inches(total))
     tbl = gf.table
     tbl.horz_banding = False
     if col_w:
@@ -257,7 +280,7 @@ def add_table(s, rows, x, y, w, col_w=None, font=14, row_h=0.40,
         for j, cw in enumerate(col_w):
             tbl.columns[j].width = Emu(int(Inches(w) * cw / tot))
     for r_i, row in enumerate(rows):
-        tbl.rows[r_i].height = Inches(row_h)
+        tbl.rows[r_i].height = Inches(head if r_i == 0 else row_h)
         for c_i, val in enumerate(row):
             cell = tbl.cell(r_i, c_i)
             cell.margin_top = cell.margin_bottom = Pt(2)
@@ -275,7 +298,7 @@ def add_table(s, rows, x, y, w, col_w=None, font=14, row_h=0.40,
             f.name = "Calibri"
             f.bold = (r_i == 0) or ((r_i, c_i) in bold_cells)
             f.color.rgb = NAVY if r_i == 0 else INK
-    for yy in (y, y + row_h, y + row_h * n_r):
+    for yy in (y, y + head, y + total):
         line = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(yy),
                                   Inches(w), Inches(0.012))
         line.fill.solid()
@@ -490,7 +513,7 @@ def build():
             first_col_left=True)
         bullets(s, [
             ("TotalCharges: ", "11 blanks, all with tenure 0. Filled with the "
-             "mean of the 6,732 billed training rows, $2,283.09; the holdout "
+             "mean of the 6,733 billed training rows, $2,283.09; the holdout "
              "does not enter that mean."),
             ("Label noise: ", "18 groups (42 rows) share a feature vector and "
              "disagree on churn. 38 sit in train, 4 in holdout; only the "
@@ -534,9 +557,9 @@ def build():
             ["HGB", "0.8375", "0.7515", "0.8034", "0.4734", "0.1055"],
             ["RF", "0.8276", "0.7351", "0.7916", "0.5013", "0.0815"],
             ["EN-LR", "0.8480", "0.7686", "0.8100", "0.4859", "0.1480"],
-        ], MX, 1.80, 6.45, col_w=[1.1, 1, 1, 1, 1, 0.9], font=15,
+        ], MX, 2.48, 6.45, col_w=[1.1, 1, 1, 1, 1, 0.9], font=15,
             row_h=0.58, bold_cells={(3, 0), (3, 1), (3, 2), (3, 3)})
-        text(s, MX, 4.30, 6.45, 0.7,
+        text(s, MX, 4.98, 6.45, 0.7,
              "6,705 OOF rows, identical folds. Balanced accuracy at 0.5; "
              "acc@best is accuracy at each model's own accuracy-optimal "
              "threshold.", size=12.5, color=GRAY)
@@ -546,18 +569,18 @@ def build():
             ("HGB arrives better calibrated ", "(log-loss 0.4734, ECE 0.1055) "
              "and 0.0105 AUC behind. Platt closes the log-loss gap."),
             ("RF trails on all three ranking metrics.", ""),
-        ], RX, 1.80, RW, 3.6, size=16, gap=13)
+        ], 7.576, 1.796, RW, 2.82, size=16, gap=13)
         footer(s, 2)
 
         # 6 · How the regression is fitted
         s = new_slide()
         header(s, 2, "How the regression is fitted")
-        text(s, MX, 1.60, 6.4, 0.4,
-             "Raw 19  →  engineered 40  →  encoded 64", size=15, color=GRAY)
-        eq(s, EQ_ENET, MX, 2.15, 6.4, 0.85, fs=21)
-        text(s, MX, 3.25, 6.4, 1.0,
+        text(s, MX, 2.55, 6.4, 0.4,
+             "Raw 19  →  engineered 40  →  encoded 64", size=16, color=GRAY)
+        eq(s, EQ_ENET, MX, 3.35, 6.4, 1.00, fs=23)
+        text(s, MX, 4.85, 6.4, 1.0,
              "Elastic-net logistic loss on the encoded matrix; the encoder "
-             "and scaler are fitted inside each fold.", size=12, color=GRAY)
+             "and scaler are fitted inside each fold.", size=13, color=GRAY)
         bullets(s, [
             ("C = 0.1, ρ = 0.5: ", "L1 drops weak service levels, L2 keeps "
              "the rest stable."),
@@ -566,7 +589,7 @@ def build():
             ("5-fold OOF over 6,705 rows. ", "No validation row fits the "
              "encoder."),
             ("The holdout stays untouched ", "until the threshold is fixed."),
-        ], RX, 1.60, RW, 4.4, size=16, gap=10)
+        ], RX, 1.796, RW, 4.4, size=17, gap=36)
         footer(s, 2)
 
         # 7 · Class weighting
@@ -577,8 +600,8 @@ def build():
             ["Untreated", "0.8485", "0.8091", "0.7194", "0.4119", "0.1335", "0.0100"],
             ["Balanced", "0.8480", "0.7575", "0.7686", "0.4859", "0.1623", "0.1480"],
             ["SMOTE (0.5)", "0.8482", "0.8012", "0.7479", "0.4194", "0.1365", "0.0453"],
-        ], MX, 1.70, 6.55, col_w=[1.3, 1, 1, 1, 1, 1, 0.9], font=14,
-            row_h=0.52, bold_cells={(2, 3)})
+        ], MX, 2.10, 6.55, col_w=[1.3, 1, 1, 1, 1, 1, 0.9], font=14,
+            row_h=0.86, head_h=0.52, bold_cells={(2, 3)})
         bullets(s, [
             ("AUC is flat: ", "0.8485 / 0.8480 / 0.8482. Reweighting does "
              "not change who ranks above whom."),
@@ -588,30 +611,30 @@ def build():
             ("After Platt the two arms are level ", "(acc 0.8088 against "
              "0.8094, ECE 0.0128 both), so the weighting mainly decides how "
              "much recalibration is needed."),
-        ], RX, 1.70, RW, 4.4, size=16, gap=10)
+        ], RX, 1.796, RW, 4.4, size=17, gap=22)
         footer(s, 2)
 
         # 8 · Calibration
         s = new_slide()
         header(s, 2, "Platt calibration restores the scale")
-        picture(s, "fig2_calibration.png", MX, 1.60, 6.55, 4.20,
+        picture(s, "fig2_calibration.png", MX, 2.02, 6.60, 4.20,
                 caption="Balanced raw scores sit below the diagonal. Platt "
                         "moves them back onto it.")
         bullets(s, [
             ("log-loss 0.486 → 0.413.", ""),
             ("Brier 0.162 → 0.134.", ""),
             ("ECE 0.148 → 0.013.", ""),
-        ], RX, 1.65, RW, 1.8, size=18, gap=10)
-        aside(s, RX, 3.45, RW, 1.5,
+        ], RX, 1.83, RW, 1.9, size=19, gap=18)
+        aside(s, RX, 4.30, RW, 1.6,
               "Full-OOF Platt fit: a = 1.0023, b = −1.0182, so a slope of one "
               "and a pure intercept shift. Isotonic does worse here: AUC "
-              "0.848 → 0.844, log-loss 0.413 → 0.423.", size=13)
+              "0.848 → 0.844, log-loss 0.413 → 0.423.", size=13.5)
         footer(s, 2)
 
         # 9 · Interpretation
         s = new_slide()
         header(s, 2, "What drives churn: contract, tenure, internet")
-        picture(s, "fig4_importance.png", MX, 1.60, 6.55, 4.10,
+        picture(s, "fig4_importance.png", MX, 2.05, 6.60, 4.10,
                 caption="20 repeats, ROC-AUC drop; coefficients are "
                         "standardised log-odds.")
         bullets(s, [
@@ -621,8 +644,8 @@ def build():
              "multiple lines score positive because they travel with fiber."),
             ("Permutation importance agrees: ", "Contract 0.074, tenure 0.072, "
              "InternetService 0.065, then a sharp drop."),
-        ], RX, 1.60, RW, 3.3, size=15.5, gap=11)
-        aside(s, RX, 3.98, RW, 1.2,
+        ], RX, 1.80, RW, 3.3, size=16.5, gap=20)
+        aside(s, RX, 4.80, RW, 1.2,
               "300 rows leave the error bars wide. The engineered charge "
               "features absorb TotalCharges and MonthlyCharges, which is why "
               "charges barely register here.", size=12.5)
@@ -657,7 +680,7 @@ def build():
              f"peaks. Elkan's closed form gives {t_elkan:.4f}."),
             (f"The realised curve peaks at {t_real:.3f}, ",
              f"worth {money(real_peak - real_at_tuned)} more on 6,705 rows."),
-            ("The two curves peak within one step of each other, ", "which is "
+            ("The two curves peak within a hundredth of each other, ", "which is "
              "what calibrated probabilities are supposed to do."),
         ], RX, 4.42, RW, 2.4, size=15, gap=9)
         footer(s, 3)
@@ -838,8 +861,20 @@ def build():
               "about 2 minutes, seed 42.", size=13)
         footer_label(s, "Discussion")
 
+        notes = load_speech()
+        expected = list(range(1, len(prs.slides) + 1))
+        if notes and sorted(notes) != expected:
+            missing = sorted(set(expected) - set(notes))
+            extra = sorted(set(notes) - set(expected))
+            raise SystemExit(
+                f"{SPEECH.name}: sections do not line up with the deck "
+                f"(missing slide numbers {missing}, unexpected {extra})")
+        for idx, s in enumerate(prs.slides, 1):
+            if idx in notes:
+                s.notes_slide.notes_text_frame.text = notes[idx]
+
         prs.save(OUT)
-    print(f"wrote {OUT} with {PAGE} slides")
+    print(f"wrote {OUT} with {PAGE} slides, {len(notes)} with notes")
 
 
 if __name__ == "__main__":

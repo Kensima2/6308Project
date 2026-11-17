@@ -34,9 +34,10 @@ about 35 seconds.
 
 1. **Data.** `telco_data.py` owns cleaning, the fixed holdout, the conflict
    helper and the feature builder. `TotalCharges` is imputed with the mean of
-   the 6,732 billed training rows (2,283.0888); the 11 blanks are all
-   `tenure = 0`. The 38 training-side label-conflict rows are dropped from
-   training only; the four in the holdout stay in the evaluation set.
+   the 6,733 billed training rows (2,283.0888); all 11 blanks have
+   `tenure = 0`, and one of them falls in the holdout, so the reference averages
+   6,733 of the 6,743 training rows. The 38 training-side label-conflict rows are
+   dropped from training only; the four in the holdout stay in the evaluation set.
 2. **Model comparison.** `experiments_bakeoff.py compare` runs HGB, a random
    forest and an elastic-net logistic regression on the same 6,705 OOF rows.
    `ablate --family lr` runs untreated / class-weighted / SMOTE.

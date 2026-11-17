@@ -175,7 +175,7 @@ text with 11 blanks, all of them customers with <code>tenure = 0</code>.</p>
 </table>
 
 <h3>2.2&nbsp;&nbsp;Cleaning decisions</h3>
-<p><b>TotalCharges.</b> We impute the mean of the 6,732 billed training rows,
+<p><b>TotalCharges.</b> We impute the mean of the 6,733 billed training rows,
 \$2,283.0888; the fixed holdout is excluded from the reference so the
 imputation never reads an evaluation row. This follows the IBM tutorial&rsquo;s
 mean rule. It deliberately breaks the identity
@@ -441,7 +441,7 @@ when \(p>0.167\).</p>
 the holdout. On a 0.001 grid the model-expected profit peaks at 0.167 and the
 realised OOF curve peaks at 0.176; the realised peak is worth \$570 more on
 6,705 rows, 0.3%, which is grid noise. We freeze <b>0.167</b> and report
-0.1667 as the Elkan check. The two curves peaking within one grid step of
+0.1667 as the Elkan check. The two curves peaking within a hundredth of
 each other is the calibration validation: had the probabilities been
 miscalibrated, the model's expectation and the realised curve would part
 company.</p>
