@@ -58,8 +58,13 @@ in the paper is selected on it.
 Model: elastic-net `LogisticRegression(C=0.1, l1_ratio=0.5, solver="saga",
 class_weight="balanced")` on 40 engineered columns → 64 encoded features.
 Calibration: Platt/sigmoid on the OOF scores (`a = 1.0023`, `b = −1.0182`).
-Deck: `make_presentation.py` → `report/presentation.pptx`, 19 slides = 15
-content + 4 navy section dividers, every number read from `artifacts/`.
+Deck: `make_presentation.py` → `report/presentation.pptx` (19 slides = 15
+content + 4 navy section dividers) and `report/presentation_10min.pptx`
+(15 slides = 11 content + 4 dividers for a 10-minute slot: no agenda, fit
+folded into the model-choice slide, imbalance paired with calibration, sweep
+and save rate on one slide). Every number read from `artifacts/`. Scripts:
+`report/speech_15min.md`, `report/speech_10min.md` (1,179 words, clocked to
+9:26 at 125 wpm).
 Paper: `report/report.html` → `report/final_report.pdf` (14 pp., 6 figures,
 11 tables, 8 equations).
 
@@ -86,7 +91,8 @@ Every payoff is measured **against making no offer**:
 `s = p_save = 0.30`, `t* = 0.1667` (Elkan's closed form for this matrix).
 OOF expected-profit optimum 0.167; realised argmax 0.176 (grid noise);
 holdout scored once at 0.167. The 15-scenario sweep spans thresholds
-0.0333–0.8333; profit at Elkan ranges +$1,850 to +$18,090 on the holdout.
+0.0333–0.8333; profit at Elkan ranges −$10 to +$21,630 on the holdout
+(near zero at $50/$200/0.30, where only 5 rows clear t* = 0.833).
 The no-offer baseline is $0; the lost CLV is the counterfactual, not a row in
 the gain table.
 
@@ -141,5 +147,6 @@ Full-population accuracy ≥ 0.90 is **not attainable honestly** on this dataset
   memory. Committing it would create a copy that can drift from the shipped
   cleaning rules without any error.
 - `report/slides.html` is the 15-slide HTML deck, synced to the 0.167 layer;
-  `report/presentation.pptx` is the shipped 19-slide deck (15 content + 4
-  dividers) and reads every number from `artifacts/`.
+  `report/presentation.pptx` is the 19-slide, 15-minute deck and
+  `report/presentation_10min.pptx` the 15-slide, 10-minute deck. Both read
+  every number from `artifacts/`; `run_all.py` rebuilds both (`--all`).

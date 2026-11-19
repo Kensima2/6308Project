@@ -23,7 +23,7 @@ STEPS = [
     ("holdout", [sys.executable, "experiments_holdout.py"]),
     ("figures", [sys.executable, "report/make_unified_figures.py"]),
     ("paper", [sys.executable, "report/make_report.py"]),
-    ("deck", [sys.executable, "make_presentation.py"]),
+    ("deck", [sys.executable, "make_presentation.py", "--all"]),
 ]
 
 for name, cmd in STEPS:
@@ -33,4 +33,4 @@ for name, cmd in STEPS:
     print(f"=== {name}: {time.perf_counter() - started:.1f}s ===", flush=True)
 
 print("\nAll deliverables rebuilt: artifacts/, report/final_report.pdf, "
-      "report/presentation.pptx")
+      "report/presentation.pptx, report/presentation_10min.pptx")

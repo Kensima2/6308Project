@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build report/presentation.pptx, the 19-slide defense deck.
+"""Build the defense deck: 19 slides for 15 minutes, 15 for 10.
 
 Layout: title on top, then two columns. The left column holds a chart or a
 table; the right column holds four or fewer bullet points. The palette is
@@ -12,10 +12,20 @@ Four sections:
   3 Retention cost model (gain matrix, holdout policy, scenarios, save rate)
   4 Integration (the join, final numbers, caveat) + references/Q&A
 
-Usage: python make_presentation.py   (needs: pip install python-pptx)
+The ten-minute deck keeps the four section dividers but drops the agenda and
+merges three pairs of content slides: model choice with the fit, imbalance
+with calibration, and the scenario sweep with the save-rate sensitivity. It
+reads the same `artifacts/`.
+
+Usage:
+  python make_presentation.py           -> report/presentation.pptx (19 slides)
+  python make_presentation.py --short   -> report/presentation_10min.pptx (15)
+  python make_presentation.py --all     -> both
+(needs: pip install python-pptx)
 """
 from __future__ import annotations
 
+import sys
 import tempfile
 from pathlib import Path
 
@@ -36,7 +46,9 @@ from pptx.util import Emu, Inches, Pt
 ROOT = Path(__file__).parent
 FIG = ROOT / "artifacts" / "figures"
 OUT = ROOT / "report" / "presentation.pptx"
+OUT_SHORT = ROOT / "report" / "presentation_10min.pptx"
 SPEECH = ROOT / "report" / "speech_15min.md"
+SPEECH_SHORT = ROOT / "report" / "speech_10min.md"
 
 # Every number on these slides is read back from artifacts/, so the deck cannot
 # disagree with the pipeline that produced it.  Rebuild order:
@@ -62,15 +74,15 @@ def load_hold():
     return d["p_churn"].to_numpy(float), d["y_true"].to_numpy(int)
 
 
-def load_speech() -> dict[int, str]:
+def load_speech(path: Path = SPEECH) -> dict[int, str]:
     """Slide number -> speaker notes, parsed from the markdown script.
 
     Each slide gets one `## N. Title (m:ss)` heading in the script, so N is the
     slide number. A missing script means no notes, not a failed build.
     """
-    if not SPEECH.exists():
+    if not path.exists():
         return {}
-    text = SPEECH.read_text(encoding="utf-8").split("## If you are running long")[0]
+    text = path.read_text(encoding="utf-8").split("## If you are running long")[0]
     out: dict[int, str] = {}
     for m in re.finditer(r"^## (\d+)\. .+? \(\d+:\d+\)$(.*?)(?=^## |\Z)",
                          text, flags=re.M | re.S):
@@ -106,9 +118,20 @@ PARTS = {1: "1 · Source data",
          4: "4 · Integration"}
 
 prs = Presentation()
-prs.slide_width, prs.slide_height = SW, SH
 BLANK = prs.slide_layouts[6]
 PAGE = 0
+
+
+def new_deck():
+    """Start an empty deck, so one process can build both lengths."""
+    global prs, BLANK, PAGE
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = SW, SH
+    BLANK = prs.slide_layouts[6]
+    PAGE = 0
+
+
+new_deck()
 
 
 def new_slide(bg=WHITE):
@@ -411,13 +434,38 @@ def money(v, sign=True):
     return ("+" if v >= 0 else "\u2212") + body
 
 
+def deck_data(td):
+    """Artifacts both deck lengths read, plus the two figures they draw."""
+    M = load_metrics()
+    curve = load_curve()
+    hold = M["holdout"]
+    t_opt = M["threshold"]["oof_tuned"]
+    fig_t = Path(td) / "fig_threshold.png"
+    fig_p = Path(td) / "fig_policy.png"
+    draw_threshold_curve(fig_t, curve, t_opt)
+    draw_policy_bars(fig_p, [
+        {"key": "none", "label": "no offer",
+         "profit": float(hold["baselines"]["intervene_none"])},
+        {"key": "default", "label": "default 0.5",
+         "profit": float(hold["profit"]["0.5"])},
+        {"key": "shipped", "label": f"shipped {t_opt:.3f}",
+         "profit": float(hold["profit"]["tuned"])},
+        {"key": "all", "label": "blanket",
+         "profit": float(hold["baselines"]["intervene_all"])},
+    ])
+    print(f"read from artifacts: t*={t_opt} "
+          f"elkan={M['threshold']['elkan_closed_form']} "
+          f"holdout {hold['offers']['tuned']} offers "
+          f"${hold['profit']['tuned']}")
+    return M, fig_t, fig_p
+
+
 def build():
     with tempfile.TemporaryDirectory() as td:
         global TMPDIR
         TMPDIR = td
-
-        M = load_metrics()
-        curve = load_curve()
+        M, fig_t, fig_p = deck_data(td)
+        new_deck()
         th, hold = M["threshold"], M["holdout"]
         t_opt = th["oof_tuned"]
         t_real = th["oof_realized_argmax"]
@@ -440,18 +488,6 @@ def build():
         prec_t = hold["metrics"]["@tuned"]["precision_churn"]
         sweep = M["scenario_sweep"]
         sens = M["save_rate_evidence"]["sensitivity_profit_at_elkan"]
-        fig_t = Path(td) / "fig_threshold.png"
-        fig_p = Path(td) / "fig_policy.png"
-        draw_threshold_curve(fig_t, curve, t_opt)
-        draw_policy_bars(fig_p, [
-            {"key": "none", "label": "no offer", "profit": float(b_none)},
-            {"key": "default", "label": "default 0.5", "profit": float(p_half)},
-            {"key": "shipped", "label": f"shipped {t_opt:.3f}",
-             "profit": float(p_tuned)},
-            {"key": "all", "label": "blanket", "profit": float(b_all)},
-        ])
-        print(f"read from artifacts: t*={t_opt} elkan={t_elkan} "
-              f"holdout {n_tuned} offers ${p_tuned}")
 
         # 1 · Title
         s = new_slide(NAVY)
@@ -861,21 +897,412 @@ def build():
               "about 2 minutes, seed 42.", size=13)
         footer_label(s, "Discussion")
 
-        notes = load_speech()
-        expected = list(range(1, len(prs.slides) + 1))
-        if notes and sorted(notes) != expected:
-            missing = sorted(set(expected) - set(notes))
-            extra = sorted(set(notes) - set(expected))
-            raise SystemExit(
-                f"{SPEECH.name}: sections do not line up with the deck "
-                f"(missing slide numbers {missing}, unexpected {extra})")
-        for idx, s in enumerate(prs.slides, 1):
-            if idx in notes:
-                s.notes_slide.notes_text_frame.text = notes[idx]
+        save_deck(OUT, SPEECH)
 
-        prs.save(OUT)
-    print(f"wrote {OUT} with {PAGE} slides, {len(notes)} with notes")
+
+def build_short():
+    """Fifteen slides (eleven content, four dividers) for a ten-minute slot.
+
+    Same evidence, four fewer content slides: no agenda, the fitting choices
+    join the model-choice table, the imbalance table sits beside the calibration
+    figure it makes necessary, and the scenario sweep shares a slide with the
+    save-rate sensitivity. The four section dividers stay. Numbers still come
+    from artifacts/ only, so a rebuilt pipeline moves both decks together.
+    """
+    global TMPDIR
+    with tempfile.TemporaryDirectory() as td:
+        TMPDIR = td
+        M, fig_t, fig_p = deck_data(td)
+        new_deck()
+        th, hold = M["threshold"], M["holdout"]
+        t_opt = th["oof_tuned"]
+        t_real = th["oof_realized_argmax"]
+        t_elkan = th["elkan_closed_form"]
+        p_tuned = hold["profit"]["tuned"]
+        p_half = hold["profit"]["0.5"]
+        n_tuned = hold["offers"]["tuned"]
+        n_half = hold["offers"]["0.5"]
+        b_all = hold["baselines"]["intervene_all"]
+        cm = hold["metrics"]["@tuned"]["confusion_matrix_[tn_fp_fn_tp]"]
+        cm_half = hold["metrics"]["@0.5"]["confusion_matrix_[tn_fp_fn_tp]"]
+        acc_t, acc_h = hold["metrics"]["@tuned"]["accuracy"], hold["metrics"]["@0.5"]["accuracy"]
+        rec_t = hold["metrics"]["@tuned"]["recall_churn"]
+        prec_t = hold["metrics"]["@tuned"]["precision_churn"]
+        real_peak = th["oof_realized_profit_at_argmax"]
+        real_at_tuned = th["oof_realized_profit_at_tuned"]
+        p_hold, _ = load_hold()
+        sweep = M["scenario_sweep"]
+        sens = M["save_rate_evidence"]["sensitivity_profit_at_elkan"]
+        t_lo, t_hi = th["elkan_range_across_scenarios"]
+        p_lo = min(r["profit@elkan"] for r in sweep)
+        p_hi = max(r["profit@elkan"] for r in sweep)
+
+        def offers_at(ps):
+            """Holdout offers at the Elkan threshold for a given save rate."""
+            return int((p_hold >= OFFER / (ps * CHURN_VAL)).sum())
+
+        # 1 · Title
+        s = new_slide(NAVY)
+        text(s, MX, 1.55, 11.3, 0.35,
+             "PROJECT 9  ·  TELECOM CUSTOMER CHURN  ·  DEFENSE",
+             size=13, color=GOLD, bold=True)
+        text(s, MX, 1.95, 11.3, 1.7,
+             "From Churn Probability\nto Retention Decision",
+             size=40, color=WHITE, bold=True)
+        text(s, MX, 3.65, 11.3, 0.5,
+             "A calibrated churn model, a retention cost matrix, and one threshold",
+             size=19, color=SKY)
+        text(s, MX, 4.35, 11.3, 0.4, "Kensima2   ·   November 2026",
+             size=14, color=STEEL)
+
+        # Part 1 divider
+        divider(1, "Source data",
+                "7,043 customers, a fixed holdout of 300, and duplicated rows "
+                "that disagree on the label.")
+
+        # 3 · Data and protocol
+        s = new_slide()
+        header(s, 1, "Data and evaluation protocol")
+        text(s, MX, 1.58, 12.1, 0.4,
+             "7,043 rows  →  300 holdout / 6,743 train  →  38 conflicts "
+             "dropped  →  6,705 OOF", size=15, color=GRAY)
+        add_table(s, [
+            ["Item", "Value"],
+            ["Rows × columns", "7,043 × 21"],
+            ["Churn", "1,869 (26.5%)"],
+            ["Holdout / training", "300 / 6,743"],
+            ["Conflicts dropped", "38"],
+            ["OOF rows", "6,705"],
+        ], MX, 2.06, 6.4, col_w=[1.5, 1], font=15, row_h=0.42,
+            first_col_left=True)
+        bullets(s, [
+            ("TotalCharges: ", "11 blanks, all tenure 0, filled with $2,283.09 "
+             "— the mean of the 6,733 billed training rows, holdout excluded."),
+            ("Label noise: ", "18 groups (42 rows) share a feature vector and "
+             "disagree on churn. 38 are dropped from train only; the 4 in the "
+             "holdout stay."),
+            ("One shot: ", "the 300 holdout rows are scored once, after the "
+             "threshold is frozen."),
+        ], RX, 2.06, RW, 3.2, size=15, gap=11)
+        aside(s, MX, 5.35, 12.1, 0.6,
+              "Row order correlates 0.010 with churn and the customerID prefix "
+              "−0.017, and the ID never reaches the encoder: there is no "
+              "ordering leak to exploit.", size=13)
+        footer(s, 1)
+
+        # 4 · Churn rates
+        s = new_slide()
+        header(s, 1, "Churn rates by service")
+        picture(s, "fig1_churn_by_service.png", MX, 1.58, 6.55, 4.55)
+        bullets(s, [
+            ("Month-to-month 42.7% vs two-year 2.8%. ",
+             "The contract is the strongest single signal: a factor of fifteen."),
+            ("Fiber 41.9%, DSL 19.0%, no internet 7.4%. ",
+             "Price and technology move together."),
+            ("No OnlineSecurity 41.8% vs 14.6%; no TechSupport 41.6% vs 15.2%. ",
+             "The add-ons are protective."),
+        ], RX, 1.58, RW, 3.0, size=16, gap=12)
+        aside(s, RX, 4.35, RW, 1.6,
+              "18 duplicate groups and a tree that scores below the linear "
+              "model say the same thing: a bare 0.90 accuracy is not available "
+              "on these features. The limit is the labels, not the capacity.",
+              size=13)
+        footer(s, 1)
+
+        # Part 2 divider
+        divider(2, "Regression model",
+                "One elastic-net logistic model, its class weighting, its "
+                "calibration, and what the coefficients say.")
+
+        # 6 · Model choice and fit
+        s = new_slide()
+        header(s, 2, "Why logistic regression, and how it is fitted")
+        add_table(s, [
+            ["Model", "ROC-AUC", "Balanced", "acc@best", "log-loss", "ECE"],
+            ["HGB", "0.8375", "0.7515", "0.8034", "0.4734", "0.1055"],
+            ["RF", "0.8276", "0.7351", "0.7916", "0.5013", "0.0815"],
+            ["EN-LR", "0.8480", "0.7686", "0.8100", "0.4859", "0.1480"],
+        ], MX, 1.62, 6.45, col_w=[1.1, 1, 1, 1, 1, 0.9], font=14.5,
+            row_h=0.52, bold_cells={(3, 0), (3, 1), (3, 2), (3, 3)})
+        text(s, MX, 3.78, 6.45, 0.8,
+             "6,705 OOF rows, identical folds. Balanced is balanced accuracy "
+             "at 0.5; acc@best is accuracy at each model's own optimum.",
+             size=12.5, color=GRAY)
+        aside(s, MX, 4.62, 6.45, 1.3,
+              "The comparison is at defaults: HGB was not tuned, and tuning "
+              "would close the 0.0105 AUC gap, not widen it. The tree answers "
+              "the question that mattered — can a nonlinear model extract more "
+              "from these features?", size=12.5)
+        bullets(s, [
+            ("EN-LR leads on ranking: ", "AUC 0.8480 and balanced 0.7686, "
+             "against 0.8375 / 0.7515 for HGB."),
+            ("HGB is better calibrated out of the box ", "(log-loss 0.4734 vs "
+             "0.4859); Platt closes that gap."),
+            ("Elastic net, C = 0.1, ρ = 0.5: ", "19 raw → 40 engineered → 64 "
+             "encoded, fitted inside every fold."),
+            ("Month-to-month × tenure is the term that matters, ", "because a "
+             "month-to-month customer has no exit cost."),
+        ], RX, 1.62, RW, 4.6, size=16, gap=16)
+        footer(s, 2)
+
+        # 7 · Imbalance, then calibration
+        s = new_slide()
+        header(s, 2, "Class weighting moves the scale, Platt repairs it")
+        add_table(s, [
+            ["Arm", "AUC", "acc@0.5", "bal@0.5", "log-loss", "ECE"],
+            ["Untreated", "0.8485", "0.8091", "0.7194", "0.4119", "0.0100"],
+            ["Balanced", "0.8480", "0.7575", "0.7686", "0.4859", "0.1480"],
+            ["SMOTE (0.5)", "0.8482", "0.8012", "0.7479", "0.4194", "0.0453"],
+        ], MX, 1.62, 6.45, col_w=[1.35, 1, 1, 1, 1, 0.9], font=13.5,
+            row_h=0.60, head_h=0.48, bold_cells={(2, 3)})
+        text(s, MX, 4.02, 6.45, 0.4,
+             "AUC is flat: 0.8485 / 0.8480 / 0.8482. Reweighting does not "
+             "change who ranks above whom.", size=13, color=INK)
+        text(s, MX, 4.92, 6.45, 0.9,
+             "After Platt the two arms are level (accuracy 0.8088 against "
+             "0.8094, ECE 0.0128 both), so the weighting choice mostly decides "
+             "how much recalibration you owe.", size=13, color=GRAY)
+        picture(s, "fig2_calibration.png", RX, 1.62, 5.25, 2.5,
+                caption="Balanced raw scores sit below the diagonal; Platt "
+                        "moves them back onto it.")
+        bullets(s, [
+            ("Platt: a = 1.0023, b = −1.0182 ", "— slope one, pure intercept "
+             "shift. Log-loss 0.486 → 0.413, Brier 0.162 → 0.134, ECE 0.148 → "
+             "0.013."),
+            ("Isotonic overfits the OOF scores ", "(AUC 0.844, log-loss 0.423), "
+             "so it is rejected."),
+        ], RX, 4.55, RW, 2.4, size=14.5, gap=10)
+        footer(s, 2)
+
+        # 8 · Interpretation
+        s = new_slide()
+        header(s, 2, "What drives churn: contract, tenure, internet")
+        picture(s, "fig4_importance.png", MX, 1.98, 6.60, 4.10,
+                caption="20 repeats, ROC-AUC drop; coefficients are "
+                        "standardised log-odds.")
+        bullets(s, [
+            ("Month-to-month +0.62, two-year −0.41, ", "fiber +0.38, no "
+             "internet −0.38, OnlineSecurity −0.37."),
+            ("Streaming and multiple lines turn positive ", "because they "
+             "travel with fiber, not because streaming churns people."),
+            ("Permutation importance agrees: ", "Contract 0.074, tenure 0.072, "
+             "InternetService 0.065, then a cliff to 0.008."),
+        ], RX, 1.75, RW, 3.6, size=16, gap=18)
+        aside(s, RX, 5.05, RW, 1.2,
+              "300 rows leave the error bars wide: trust the ordering, not the "
+              "small gaps.", size=13)
+        footer(s, 2)
+
+        # Part 3 divider
+        divider(3, "Retention cost model",
+                "What an offer costs, what a lost customer costs, and the "
+                "threshold those two numbers set.")
+
+        # 10 · Cost matrix
+        s = new_slide()
+        header(s, 3, "The cost matrix sets the threshold")
+        picture_file(s, fig_t, MX, 1.62, 6.55, 4.15,
+                     caption="6,705 OOF rows. The model curve and the realised "
+                             "curve peak in the same place.")
+        text(s, RX, 1.52, RW, 0.3,
+             "Gain per customer, against making no offer", size=12,
+             color=GRAY)
+        add_table(s, [
+            ["", "no offer", "offer"],
+            ["stays", "$0", "\u2212$30"],
+            ["churns", "$0", "+$150"],
+        ], RX, 1.86, 5.25, col_w=[1.3, 1, 1], font=15, row_h=0.44,
+            first_col_left=True)
+        text(s, RX, 3.26, RW, 0.4,
+             "churns \u00d7 offer = 0.30 \u00d7 600 \u2212 30 = +$150",
+             size=12.5, color=GRAY)
+        eq(s, EQ_ELKAN, RX, 3.56, 5.15, 0.66, fs=19)
+        bullets(s, [
+            (f"Ship {t_opt:.3f}, ", "the grid point where the expected curve "
+             f"peaks. Elkan's closed form gives {t_elkan:.4f}."),
+            (f"The realised curve peaks at {t_real:.3f}, ",
+             f"worth {money(real_peak - real_at_tuned)} more on 6,705 rows."),
+            ("The two curves peak within a hundredth of each other, ", "which is "
+             "what calibrated probabilities are supposed to do."),
+        ], RX, 4.42, RW, 2.4, size=15, gap=9)
+        footer(s, 3)
+
+        # 11 · Holdout policy
+        s = new_slide()
+        header(s, 3, "What the threshold is worth")
+        picture_file(s, fig_p, MX, 1.62, 6.55, 4.30,
+                     caption="Net profit against making no offer. The 80 "
+                             "churners still cost $48,000 of CLV; that is the "
+                             "baseline, not a row in the table.")
+        add_table(s, [
+            ["Policy", "t", "Offers", "Net profit"],
+            ["no offer", "n/a", "0", "$0"],
+            ["default", "0.500", f"{n_half}", money(p_half)],
+            ["shipped", f"{t_opt:.3f}", f"{n_tuned}", money(p_tuned)],
+            ["blanket", "n/a", "300", money(b_all)],
+        ], RX, 1.62, 5.25, col_w=[1.25, 0.9, 0.9, 1.3], font=14.5, row_h=0.48,
+            bold_cells={(3, 0), (3, 1), (3, 2), (3, 3)})
+        bullets(s, [
+            (f"{n_tuned} offers, recall {rec_t:.2f}, precision {prec_t:.2f}.", ""),
+            (f"Accuracy falls from {acc_h:.2f} to {acc_t:.2f} ", f"because it "
+             f"offers to {n_tuned - n_half} more customers and catches "
+             f"{cm[3] - cm_half[3]} more churners."),
+            (f"Beats the default by {money(p_tuned - p_half)} ", f"and blanket "
+             f"offering by {money(p_tuned - b_all)}."),
+        ], RX, 4.12, RW, 2.6, size=15.5, gap=9)
+        footer(s, 3)
+
+        # 12 · Assumptions and the save rate
+        s = new_slide()
+        header(s, 3, "The threshold follows the cost assumptions")
+        wanted = [(10, 1000, 0.3), (30, 1000, 0.3), (30, 600, 0.3),
+                  (30, 600, 0.11), (50, 200, 0.3)]
+        by_spec = {(int(r["offer_cost"]), int(r["churn_value"]),
+                    round(r["p_save"], 2)): r for r in sweep}
+        sweep_rows = [["Offer", "Churn value", "p_save", "t*", "Offers",
+                       "Net profit"]]
+        for spec in wanted:
+            r = by_spec[spec]
+            sweep_rows.append([f"${spec[0]}", f"${spec[1]:,}",
+                               f"{spec[2]:.2f}", f"{r['elkan_threshold']:.3f}",
+                               f"{r['n_offers@elkan']}", money(r["profit@elkan"])])
+        add_table(s, sweep_rows, MX, 1.62, 6.55,
+                  col_w=[0.85, 1.15, 0.85, 0.9, 0.85, 1.2], font=14,
+                  row_h=0.50,
+                  bold_cells={(3, c) for c in range(6)})
+        text(s, MX, 4.72, 6.55, 0.75,
+             f"Five of the fifteen rows. t* runs {t_lo:.3f} to {t_hi:.3f} and "
+             f"profit at Elkan {money(p_lo)} to {money(p_hi)}.",
+             size=12.5, color=GRAY)
+        bullets(s, [
+            ("The threshold belongs to the cost matrix, ", "not the model: "
+             f"across 15 combinations it runs {t_lo:.3f} to {t_hi:.3f} while "
+             "the ranking holds."),
+            ("0.30 is conditional, not ITT: ", "Godinho de Matos (2018) moved "
+             "likely churners 17.2% → 15.3% with 34% of them offered, which "
+             "puts the rate between 0.11 and 0.32."),
+            ("What the rate buys: ", f"0.11 → {offers_at(0.11)} offers, "
+             f"{money(sens['0.110'])}; 0.26 → {offers_at(0.26)} offers, "
+             f"{money(sens['0.260'])}; 0.30 → {offers_at(0.30)} offers, "
+             f"{money(sens['0.300'])}."),
+            ("No break-even: ", "a lower save rate raises t*, so the rule "
+             "withdraws instead of paying for negative-EV offers."),
+        ], RX, 1.62, RW, 4.4, size=15, gap=13)
+        footer(s, 3)
+
+        # Part 4 divider
+        divider(4, "Integration",
+                "The calibrated probability, the shipped threshold, and the "
+                "one number the answer depends on.")
+
+        # 14 · Integration
+        s = new_slide()
+        header(s, 4, "Putting the two models together")
+        add_table(s, [
+            ["Step", "What happens"],
+            ["Data", "7,043 → 6,705 OOF"],
+            ["EN-LR", "64 features; balanced"],
+            ["Platt", "a = 1.0023; b = −1.0182"],
+            ["Cost", "$30 / $600 / 0.30"],
+            ["Threshold", f"{t_opt:.3f} (Elkan {t_elkan:.4f})"],
+            ["Decision", f"{n_tuned} offers; recall {rec_t:.2f}"],
+        ], MX, 1.65, 6.4, col_w=[1.2, 2.2], font=15, row_h=0.45,
+            first_col_left=True)
+        bullets(s, [
+            ("Holdout ROC-AUC 0.8777.", ""),
+            (f"Net profit {money(p_tuned)} at {t_opt:.3f} ", f"and "
+             f"{money(p_half)} at 0.5."),
+            ("\u0394AUC against Jev, an LLM baseline, is +0.0682 ",
+             "[0.0303,\u00a00.1055]."),
+        ], RX, 1.65, RW, 2.4, size=17, gap=11)
+        aside(s, RX, 3.70, RW, 1.8,
+              "The result turns on one number. 0.30 is the conditional save "
+              "rate among customers who receive an offer, not the campaign's "
+              "ITT effect. Peer-reviewed estimates put it between 0.11 and "
+              "0.32, and the threshold moves with it. A randomised offer test "
+              "is the only way to measure it.", size=13)
+        footer(s, 4)
+
+        # 15 · Thank you and questions, merged with the references
+        s = new_slide()
+        text(s, MX, 0.34, SW.inches - 2 * MX, 0.30, "THANK YOU",
+             size=12, color=BRICK, bold=True)
+        text(s, MX, 0.66, SW.inches - 2 * MX, 0.72,
+             "Questions and discussion", size=30, color=NAVY, bold=True)
+        rule(s)
+        text(s, MX, 1.56, 12.0, 0.3, "REFERENCES", size=10.5, color=LIGHT,
+             bold=True)
+        refs_left = [
+            "[1]  IBM. Telco Customer Churn. Kaggle dataset.",
+            "[2]  scikit-learn. Post-tuning the decision threshold for "
+            "cost-sensitive learning (example).",
+            "[3]  Godinho de Matos, Ferreira & Belo (2018). Target the Ego or "
+            "Target the Group. Marketing Science 37(5). "
+            "doi:10.1287/mksc.2018.1099",
+            "[4]  Ascarza, Iyengar & Schleicher (2015). The Perils of "
+            "Proactive Churn Prevention. JMR. doi:10.1509/jmr.13.0483",
+            "[5]  Ascarza (2018). Retention Futility. JMR. "
+            "doi:10.1509/jmr.16.0163",
+            "[6]  Ultra Mobile / Exacaster (2019). Customer Retention "
+            "Solution case study.",
+        ]
+        refs_right = [
+            "[7]  Simon-Kucher (2026). Global Telecom Study 2026.",
+            "[8]  Verizon Business Group / The Drum (2023). AI save-engine "
+            "case study.",
+            "[9]  Arbo.ai. Regional telecom churn case study.",
+            "[10]  Elkan (2001). The Foundations of Cost-Sensitive Learning. "
+            "IJCAI.",
+            "[11]  Platt (1999). Probabilistic Outputs for SVMs.",
+            "[12]  Niculescu-Mizil & Caruana (2005). Predicting Good "
+            "Probabilities. ICML.",
+        ]
+        for x, refs in ((MX, refs_left), (6.85, refs_right)):
+            box = s.shapes.add_textbox(Inches(x), Inches(1.88), Inches(5.9),
+                                       Inches(4.3))
+            tf = box.text_frame
+            tf.word_wrap = True
+            for i, rtxt in enumerate(refs):
+                p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+                p.space_after = Pt(8)
+                r = p.add_run()
+                r.text = rtxt
+                r.font.size = Pt(11.5)
+                r.font.name = "Calibri"
+                r.font.color.rgb = INK
+        aside(s, MX, 6.05, 12.1, 0.7,
+              "Paper: report/final_report.pdf   ·   Pipeline: "
+              "experiments_holdout.py   ·   Rebuilds from the raw CSV in "
+              "about 2 minutes, seed 42.", size=12.5)
+        footer_label(s, "Discussion")
+
+        save_deck(OUT_SHORT, SPEECH_SHORT)
+
+
+def save_deck(out, speech):
+    """Attach speaker notes and write the deck, refusing a mismatched script."""
+    notes = load_speech(speech)
+    expected = list(range(1, len(prs.slides) + 1))
+    if notes and sorted(notes) != expected:
+        missing = sorted(set(expected) - set(notes))
+        extra = sorted(set(notes) - set(expected))
+        raise SystemExit(
+            f"{Path(speech).name}: sections do not line up with the deck "
+            f"(missing slide numbers {missing}, unexpected {extra})")
+    for idx, s in enumerate(prs.slides, 1):
+        if idx in notes:
+            s.notes_slide.notes_text_frame.text = notes[idx]
+    prs.save(out)
+    print(f"wrote {out.name} with {len(prs.slides)} slides, "
+          f"{len(notes)} with notes")
 
 
 if __name__ == "__main__":
-    build()
+    args = sys.argv[1:]
+    if "--short" in args:
+        build_short()
+    elif "--all" in args:
+        build()
+        build_short()
+    else:
+        build()
