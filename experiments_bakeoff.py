@@ -199,6 +199,8 @@ def main() -> None:
     x_raw = train.drop(columns=[ID, TARGET])
     x_hgb = as_category(x_raw)
     x_lr = lr_frame(train)
+    assert ID not in x_raw.columns and TARGET not in x_raw.columns
+    assert ID not in x_lr.columns and TARGET not in x_lr.columns
     cat_lr, num_lr = lr_columns(x_lr)
     print(f"LR encoded width={encoded_width(cat_lr, num_lr, x_lr)}", flush=True)
 

@@ -23,25 +23,37 @@ must say "conditional save rate among offered at-risk customers", never
 | Verizon Business Group / The Drum (2023) | Vendor case study, inbound save desk | 33% offer acceptance | **~0.33** acceptance, inbound cancellation context. Not incremental retention. |
 | Arbo.ai regional-telecom case study | Vendor case study, proactive predictive retention | Retention accept 12% → 38.4% | **~0.384** acceptance, vendor-reported. |
 | Simon-Kucher Global Telecom Study 2026 (35 markets, 18,000 consumers) | Consumer survey, stated preference | 47% of at-risk customers would stay for a lower price; 39% for additional services; 34% for loyalty; 4% base churn-risk reduction | **0.47 is an upper bound** (stated preference, not causal). The 4% is the overall base effect, not the conditional rate. |
-| Ascarza, Iyengar & Schleicher (2015), *Journal of Marketing Research*, DOI 10.1509/jmr.13.0483 | Randomized field experiment, 65,000 wireless customers | Plan recommendation increased churn 6.4% → 10.0% | Cautionary: a badly targeted retention campaign can backfire. |
+| Ascarza, Iyengar & Schleicher (2016), *Journal of Marketing Research*, DOI 10.1509/jmr.13.0483 | Randomized field experiment, 65,000 wireless customers | Plan recommendation increased churn 6.4% → 10.0% | Cautionary: a badly targeted retention campaign can backfire. |
 | Ascarza (2018), *Journal of Marketing Research*, "Retention Futility", DOI 10.1509/jmr.16.0163 | Two field experiments | High-risk targeting is often ineffective; target response heterogeneity | 0.30 is an average conditional value; per-customer heterogeneity is large. |
 
-## Sensitivity under the default cost matrix ($30 offer / $600 churn)
+## Sensitivity under the shipped cost matrix ($30 offer / $600 churn)
 
-| `p_save` | Holdout profit at Elkan | Reading |
-|---:|---:|---|
-| 0.10 | −$2,370 | ITT-relative neighbourhood; program loses money |
-| **0.11** | **−$1,896** | Peer-reviewed ITT lower bound |
-| 0.20 | +$2,940 | Conservative midpoint |
-| **0.26** | **+$5,670** | Ultra Mobile conditional anchor |
-| **0.30** | **+$7,530** | Shipped base case |
-| 0.40 | +$12,240 | Optimistic |
-| 0.50 | +$16,890 | Upper end of the existing sweep |
+The table uses the shipped no-offer baseline: every profit is incremental to
+making no offer, and each row is evaluated at its own Elkan threshold
+`t* = C_o/(p_save V)`. A lower save rate therefore raises the threshold and
+narrows the campaign; it does not turn the programme negative.
 
-The linear break-even is **`p_save ≈ 0.145`**. The program is profitable under
-the industry-conditional range (0.26–0.33) but **not** under the peer-reviewed
-ITT-relative lower bound (0.11). This is the honest conclusion; the report
-should quote the 0.11/0.26 pair, not the 0.30 point alone.
+| `p_save` | Elkan `t*` | Offers | Holdout profit at `t*` | Reading |
+|---:|---:|---:|---:|---|
+| 0.10 | 0.5000 | 49 | +$870 | ITT neighbourhood |
+| **0.11** | **0.4545** | **58** | **+$1,032** | Peer-reviewed ITT lower bound |
+| 0.20 | 0.2500 | 110 | +$4,260 | Conservative midpoint |
+| **0.26** | **0.1923** | **141** | **+$7,158** | Ultra Mobile conditional anchor |
+| **0.30** | **0.1667** | **153** | **+$8,730** | Base case at Elkan |
+| 0.40 | 0.1250 | 166 | +$13,740 | Optimistic |
+| 0.50 | 0.1000 | 177 | +$18,090 | Upper end of the grid |
+
+At the 0.30 base, the exact Elkan threshold is 0.1667 (153 offers, +$8,730);
+the shipped 0.001-grid threshold is 0.167 (152 offers, +$8,760). The one-row
+difference is explained in the paper's holdout section.
+
+There is no linear break-even under this convention: the rule withdraws
+instead of paying for a negative-EV offer. The programme stays profitable at
+the peer-reviewed lower bound (0.11 → +$1,032) and at the industry anchor
+(0.26 → +$7,158); the 0.30 base is the top of the peer-reviewed range. The
+honest caveat is customer-level heterogeneity: a single global threshold
+assumes the save rate does not vary with the score. Only a randomised offer
+experiment on this customer base can identify the conditional rate.
 
 ## Suggested wording for the report
 
@@ -53,17 +65,20 @@ should quote the 0.11/0.26 pair, not the 0.30 point alone.
 > 0.11–0.32. Industry case studies put the conditional rate at 0.26–0.38
 > (Ultra Mobile 2019; Verizon 2023; Arbo), while a 2026 survey reports 47%
 > stated willingness to stay for a lower price (an upper bound, not causal).
-> At the default $30/$600 matrix the break-even is `p_save ≈ 0.145`: the
-> program is profitable at 0.26–0.30 (+$5.7k to +$7.5k on the 300-row
-> holdout) and roughly break-even-to-negative at the ITT lower bound of 0.11
-> (−$1.9k). The scenario table reports both anchors.
+> Under the shipped incremental convention the threshold is `C_o/(p_save V)`,
+> so a lower save rate raises the bar and narrows the campaign rather than
+> turning it negative: at 0.11 the rule offers to 58 customers and earns
+> +$1,032; at 0.26, 141 offers and +$7,158; at 0.30, 153 offers and +$8,730.
+> The remaining risk is customer-level heterogeneity in the save rate, not a
+> negative-EV campaign; a randomised offer experiment is the only way to
+> identify the true conditional rate.
 
 ## References
 
 1. Godinho de Matos, M., Ferreira, P., & Belo, R. (2018). Target the Ego or
    Target the Group: Evidence from a Randomized Experiment in Proactive Churn
    Management. *Marketing Science*, 37(5). https://doi.org/10.1287/mksc.2018.1099
-2. Ascarza, E., Iyengar, R., & Schleicher, M. (2015). The Perils of Proactive
+2. Ascarza, E., Iyengar, R., & Schleicher, M. (2016). The Perils of Proactive
    Churn Prevention Using Plan Recommendations: Evidence from a Field
    Experiment. *Journal of Marketing Research*.
    https://doi.org/10.1509/jmr.13.0483

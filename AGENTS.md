@@ -65,8 +65,8 @@ folded into the model-choice slide, imbalance paired with calibration, sweep
 and save rate on one slide). Every number read from `artifacts/`. Scripts:
 `report/speech_15min.md`, `report/speech_10min.md` (1,179 words, clocked to
 9:26 at 125 wpm).
-Paper: `report/report.html` → `report/final_report.pdf` (14 pp., 6 figures,
-11 tables, 8 equations).
+Paper: `report/report.html` → `report/final_report.pdf` (15 pp., 6 figures,
+11 tables, 5 numbered equations).
 
 ## Key results
 - **Bake-off (OOF 6,705):** HGB 0.8375 ROC-AUC, RF 0.8276, EN-LR **0.8480**;

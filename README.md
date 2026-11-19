@@ -9,10 +9,11 @@ matrix. There is one track, one fixed holdout and one set of artifacts.
 
 | File | What it is |
 |---|---|
-| `report/final_report.pdf` | 14-page paper (6 figures, 11 tables, 8 equations). |
+| `report/final_report.pdf` | 15-page paper (6 figures, 11 tables, 5 numbered equations). |
 | `report/report.html` | Single source of the paper. |
 | `report/presentation.pptx` | 15-minute deck: 19 slides = 15 content + 4 navy section dividers. Reads every number from `artifacts/`. |
 | `report/presentation_10min.pptx` | 10-minute deck: 15 slides = 11 content + 4 dividers, no agenda; folds the fit into the model-choice slide, pairs imbalance with calibration, and puts the sweep and the save rate on one slide. |
+| `report/speech_15min.md` | Spoken script for the 19-slide deck, 1,939 words, clocked to 15:00. |
 | `report/speech_10min.md` | Spoken script for the 15-slide deck, 1,179 words, clocked to 9:26. |
 | `report/slides.html` | 15-slide HTML deck, synced to the 0.167 cost layer. |
 | `artifacts/` | Metrics, holdout predictions, threshold curve, coefficients, permutation importance, scenario sweep and the six report figures. |

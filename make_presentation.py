@@ -753,12 +753,12 @@ def build():
                   (30, 600, 0.11), (50, 200, 0.3)]
         by_spec = {(int(r["offer_cost"]), int(r["churn_value"]),
                     round(r["p_save"], 2)): r for r in sweep}
-        sweep_rows = [["Offer", "Churn value", "p_save", "t*", "Offers",
+        sweep_rows = [["Offer", "Churn value", "p_save", "Elkan t", "Offers",
                        "Net profit"]]
         for spec in wanted:
             r = by_spec[spec]
             sweep_rows.append([f"${spec[0]}", f"${spec[1]:,}",
-                               f"{spec[2]:.2f}", f"{r['elkan_threshold']:.3f}",
+                               f"{spec[2]:.2f}", f"{r['elkan_threshold']:.4f}",
                                f"{r['n_offers@elkan']}", money(r["profit@elkan"])])
         t_lo, t_hi = th["elkan_range_across_scenarios"]
         p_hi = max(r["profit@elkan"] for r in sweep)
@@ -786,20 +786,20 @@ def build():
         text(s, MX, 1.58, 12.1, 0.4,
              "0.30 is the conditional save rate among offered at-risk "
              "customers, not the ITT effect.", size=15, color=GRAY)
-        ps_rows = [["p_save", "t*", "Offers", "Net profit"]]
+        ps_rows = [["p_save", "Elkan t", "Offers", "Net profit"]]
         for ps in (0.10, 0.11, 0.20, 0.26, 0.30):
             tv = OFFER / (ps * CHURN_VAL)
             off = p_hold >= tv
             n_off = int(off.sum())
-            ps_rows.append([f"{ps:.2f}", f"{tv:.3f}", f"{n_off}",
+            ps_rows.append([f"{ps:.2f}", f"{tv:.4f}", f"{n_off}",
                             money(float(sens[f"{ps:.3f}"]))])
         add_table(s, ps_rows, MX, 2.10, 6.4, col_w=[0.9, 0.9, 0.9, 1.3],
                   font=15, row_h=0.46,
                   bold_cells={(2, c) for c in range(4)}
                   | {(5, c) for c in range(4)})
         text(s, MX, 5.02, 6.4, 0.7,
-             "The threshold takes the save rate out of the decision: 0.500 at "
-             "0.11, 0.167 at 0.30.", size=12.5, color=GRAY)
+             "The threshold absorbs the save rate: 0.4545 at 0.11, 0.1667 at "
+             "0.30.", size=12.5, color=GRAY)
         bullets(s, [
             ("Peer-reviewed anchor: ", "Godinho de Matos et al. (2018). Likely "
              "churners went from 17.2% to 15.3% (ITT, −1.9 pp) and 34% of them "
@@ -831,7 +831,7 @@ def build():
             ["EN-LR", "64 features; balanced"],
             ["Platt", "a = 1.0023; b = −1.0182"],
             ["Cost", "$30 / $600 / 0.30"],
-            ["Threshold", f"{t_opt:.3f} (Elkan {t_elkan:.3f})"],
+            ["Threshold", f"{t_opt:.3f} (Elkan {t_elkan:.4f})"],
             ["Decision", f"{n_tuned} offers; recall {rec_t:.2f}"],
         ], MX, 1.65, 6.4, col_w=[1.2, 2.2], font=15, row_h=0.45,
             first_col_left=True)
@@ -860,7 +860,7 @@ def build():
             "[3]  Godinho de Matos, Ferreira & Belo (2018). Target the Ego or "
             "Target the Group. Marketing Science 37(5). "
             "doi:10.1287/mksc.2018.1099",
-            "[4]  Ascarza, Iyengar & Schleicher (2015). The Perils of "
+            "[4]  Ascarza, Iyengar & Schleicher (2016). The Perils of "
             "Proactive Churn Prevention. JMR. doi:10.1509/jmr.13.0483",
             "[5]  Ascarza (2018). Retention Futility. JMR. "
             "doi:10.1509/jmr.16.0163",
@@ -1159,12 +1159,12 @@ def build_short():
                   (30, 600, 0.11), (50, 200, 0.3)]
         by_spec = {(int(r["offer_cost"]), int(r["churn_value"]),
                     round(r["p_save"], 2)): r for r in sweep}
-        sweep_rows = [["Offer", "Churn value", "p_save", "t*", "Offers",
+        sweep_rows = [["Offer", "Churn value", "p_save", "Elkan t", "Offers",
                        "Net profit"]]
         for spec in wanted:
             r = by_spec[spec]
             sweep_rows.append([f"${spec[0]}", f"${spec[1]:,}",
-                               f"{spec[2]:.2f}", f"{r['elkan_threshold']:.3f}",
+                               f"{spec[2]:.2f}", f"{r['elkan_threshold']:.4f}",
                                f"{r['n_offers@elkan']}", money(r["profit@elkan"])])
         add_table(s, sweep_rows, MX, 1.62, 6.55,
                   col_w=[0.85, 1.15, 0.85, 0.9, 0.85, 1.2], font=14,
@@ -1239,7 +1239,7 @@ def build_short():
             "[3]  Godinho de Matos, Ferreira & Belo (2018). Target the Ego or "
             "Target the Group. Marketing Science 37(5). "
             "doi:10.1287/mksc.2018.1099",
-            "[4]  Ascarza, Iyengar & Schleicher (2015). The Perils of "
+            "[4]  Ascarza, Iyengar & Schleicher (2016). The Perils of "
             "Proactive Churn Prevention. JMR. doi:10.1509/jmr.13.0483",
             "[5]  Ascarza (2018). Retention Futility. JMR. "
             "doi:10.1509/jmr.16.0163",

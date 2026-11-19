@@ -89,7 +89,7 @@ SAVE_RATE_SOURCES = [
         "note": "Stated preference, not causal; upper bound.",
     },
     {
-        "source": "Ascarza, Iyengar & Schleicher (2015), Journal of Marketing Research",
+        "source": "Ascarza, Iyengar & Schleicher (2016), Journal of Marketing Research",
         "doi": "10.1509/jmr.13.0483",
         "design": "randomized field experiment, 65,000 wireless customers",
         "reported": "plan recommendation increased churn 6.4% -> 10.0%",
@@ -429,6 +429,8 @@ def main() -> None:
     print("\n=== acceptance gates ===")
     for name, ok in gates:
         print(f"  [{'PASS' if ok else 'FAIL'}] {name}")
+    if not all(ok for _, ok in gates):
+        raise SystemExit("acceptance gate failed")
     print(f"\nArtifacts in {OUT}/")
     print(f"elapsed {time.perf_counter() - started:.1f}s")
 

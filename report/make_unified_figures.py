@@ -121,7 +121,7 @@ def fig_threshold(metrics: dict) -> None:
     ax.axvline(t_star, color=GREEN, ls="--", lw=1.2,
                label=f"shipped {t_star:.3f}")
     ax.axvline(t_elkan, color=RED, ls=":", lw=1.2,
-               label=f"Elkan {t_elkan:.3f}")
+               label=f"Elkan {t_elkan:.4f}")
     ax.set_xlim(0, 0.45)
     ax.set_ylim(lo - 4, hi + 7)
     ax.set_xlabel("decision threshold on calibrated P(churn)")

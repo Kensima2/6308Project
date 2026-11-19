@@ -65,7 +65,7 @@ window.MathJax = {
 
 <header class="titleblock">
   <h1>Cost-Sensitive Churn Prediction and Retention Targeting<br>on the IBM Telco Dataset</h1>
-  <div class="meta">Project 9 &middot; Kensima2 &middot; 3 November 2026</div>
+  <div class="meta">Project 9 &middot; Kensima2 &middot; November 2026</div>
 </header>
 
 <div class="abstract">
@@ -137,8 +137,9 @@ than hiding it inside a single point estimate.</p>
   the shipped model is class-weighted and Platt-calibrated.</li>
   <li><b>Decision.</b> A flat \$30/\$600 cost matrix, an OOF cost curve, a
   frozen threshold of 0.167, and a one-shot holdout evaluation.</li>
-  <li><b>Honesty.</b> The save-rate evidence, the break-even, and the
-  label-noise ceiling are stated as limitations, not buried.</li>
+  <li><b>Honesty.</b> The save-rate evidence (including why the incremental
+  convention has no linear break-even) and the label-noise ceiling are stated
+  as limitations, not buried.</li>
 </ul>
 
 <h3>1.3&nbsp;&nbsp;Provenance</h3>
@@ -258,7 +259,7 @@ threshold. HGB has the best log-loss and ECE, but a 0.0105 lower AUC: its
 ranking is weaker, and the probability advantage is exactly what calibration
 will fix. RF is behind on every ranking metric. The EN-LR result also
 reproduces the earlier extended-track number (0.8104 at its own
-accuracy-optimal threshold); the 0.0004 difference is attributable to the
+accuracy-optimal threshold); the 0.0004 difference is consistent with the
 mean versus monthly-charges imputation.</p>
 
 <h3>3.2&nbsp;&nbsp;Imbalance ablation</h3>
@@ -329,16 +330,17 @@ The shipped row is balanced + Platt.</caption>
 the mean prediction returns to the base rate (0.4120&nbsp;&rarr;&nbsp;0.2640).
 The full-OOF fit is \(a=1.0023\), \(b=-1.0182\): a slope of one and a pure
 intercept shift. Class weighting therefore changed only the logit offset, not
-the ordering. After calibration, balanced/sigmoid is within 0.001 of
-untreated/raw on every metric (AUC 0.8478 versus 0.8485, Brier 0.1337 versus
-0.1335). Isotonic is rejected: cross-fitting ties push AUC from 0.8480 to
-0.8443 and log-loss from 0.4126 to 0.4233, with no Brier or ECE gain.</p>
+the ordering. After calibration, balanced/sigmoid is within 0.003 of
+untreated/raw on every probability metric (AUC 0.8478 versus 0.8485, Brier
+0.1337 versus 0.1335, ECE 0.0128 versus 0.0100). Isotonic is rejected:
+cross-fitting ties push AUC from 0.8480 to 0.8443 and log-loss from 0.4126 to
+0.4233, with no Brier gain and only a 0.0027 ECE gain.</p>
 
 <p>We ship balanced + Platt, not untreated, for one reason: the brief requires
 explicit imbalance handling, and the Platt map makes that handling visible and
 reversible. The calibration is substantive (\(b=-1.02\)), not a no-op. The
 report is equally clear that the untreated model is already calibrated and
-that the two are statistically indistinguishable after calibration.</p>
+that the two are numerically indistinguishable after calibration.</p>
 
 <figure>
 <img src="../artifacts/figures/fig2_calibration.png" alt="Calibration reliability">
@@ -509,8 +511,9 @@ wasted offer as one error each, while the matrix does not. The gap between
 library, not a point. Table 7 selects eight of the fifteen scenarios; the
 full grid is in <code>artifacts/scenario_sweep.csv</code>. Across the grid the
 threshold runs from 0.033 to 0.833: it is a property of the matrix,
-not of the model, and no scenario puts it near 0.5. Profit at each row's own
-threshold runs from &minus;\$10 to
+not of the model. The default scenario sits at 0.1667; the two conservative
+corners hit 0.5, which is why the sweep, not a single point, is the
+deliverable. Profit at each row's own threshold runs from &minus;\$10 to
 +\$21,630. The near-zero lower
 end is the \$50 / \$200 corner, where only five customers clear the bar and
 the rule has almost nothing to do; because the rule withdraws rather than
@@ -554,7 +557,7 @@ put the conditional rate at 0.26 (Ultra Mobile/Exacaster, 2019: churn 68%
 Simon-Kucher survey reports 47% stated willingness to stay for a lower price,
 which is an upper bound, not a causal rate. Two cautionary papers show that
 retention campaigns can backfire or that high-risk targeting can be
-ineffective (Ascarza, Iyengar &amp; Schleicher, 2015; Ascarza, 2018).</p>
+ineffective (Ascarza, Iyengar &amp; Schleicher, 2016; Ascarza, 2018).</p>
 
 <table class="tbl">
 <caption><span class="lab">Table 8.</span> Save-rate sensitivity under the
@@ -563,20 +566,21 @@ default \$30/\$600 matrix. Each row is evaluated at its own Elkan threshold,
 rather than turning it negative.</caption>
 <tr><th class="n">p<sub>save</sub></th><th class="n">t*</th>
 <th class="n">Offers</th><th class="n">Profit @ t*</th><th>Reading</th></tr>
-<tr><td class="n">0.10</td><td class="n">0.500</td><td class="n">49</td><td class="n">+\$870</td><td>ITT neighbourhood</td></tr>
-<tr><td class="n"><b>0.11</b></td><td class="n"><b>0.455</b></td><td class="n"><b>58</b></td><td class="n"><b>+\$1,032</b></td><td><b>Peer-reviewed ITT lower bound</b></td></tr>
-<tr><td class="n">0.20</td><td class="n">0.250</td><td class="n">110</td><td class="n">+\$4,260</td><td>Conservative midpoint</td></tr>
-<tr><td class="n"><b>0.26</b></td><td class="n"><b>0.192</b></td><td class="n"><b>141</b></td><td class="n"><b>+\$7,158</b></td><td><b>Ultra Mobile conditional anchor</b></td></tr>
-<tr><td class="n"><b>0.30</b></td><td class="n"><b>0.167</b></td><td class="n"><b>153</b></td><td class="n"><b>+\$8,730</b></td><td><b>Shipped base case</b></td></tr>
-<tr><td class="n">0.40</td><td class="n">0.125</td><td class="n">166</td><td class="n">+\$13,740</td><td>Optimistic</td></tr>
-<tr><td class="n">0.50</td><td class="n">0.100</td><td class="n">177</td><td class="n">+\$18,090</td><td>Upper end of the grid</td></tr>
+<tr><td class="n">0.10</td><td class="n">0.5000</td><td class="n">49</td><td class="n">+\$870</td><td>ITT neighbourhood</td></tr>
+<tr><td class="n"><b>0.11</b></td><td class="n"><b>0.4545</b></td><td class="n"><b>58</b></td><td class="n"><b>+\$1,032</b></td><td><b>Peer-reviewed ITT lower bound</b></td></tr>
+<tr><td class="n">0.20</td><td class="n">0.2500</td><td class="n">110</td><td class="n">+\$4,260</td><td>Conservative midpoint</td></tr>
+<tr><td class="n"><b>0.26</b></td><td class="n"><b>0.1923</b></td><td class="n"><b>141</b></td><td class="n"><b>+\$7,158</b></td><td><b>Ultra Mobile conditional anchor</b></td></tr>
+<tr><td class="n"><b>0.30</b></td><td class="n"><b>0.1667</b></td><td class="n"><b>153</b></td><td class="n"><b>+\$8,730</b></td><td><b>Base case at Elkan 0.1667</b></td></tr>
+<tr><td class="n">0.40</td><td class="n">0.1250</td><td class="n">166</td><td class="n">+\$13,740</td><td>Optimistic</td></tr>
+<tr><td class="n">0.50</td><td class="n">0.1000</td><td class="n">177</td><td class="n">+\$18,090</td><td>Upper end of the grid</td></tr>
 </table>
 
 <p>The conclusion is conditional, but not in the direction an earlier draft
 claimed. A lower save rate does not make the programme lose money; it raises
 the bar. At the peer-reviewed lower bound of 0.11 the rule offers to 58
 customers and earns \$1,032; at the industry-conditional 0.26 it offers to
-141 and earns \$7,158; at the 0.30 base, 153 and \$8,730. What the average
+141 and earns \$7,158; at the 0.30 base (Elkan 0.1667), 153 and \$8,730.
+What the average
 does hide is customer-level variation: if the save rate is high for customers
 the model scores low, a single global threshold buys the wrong offers
 (Ascarza, 2018). The 0.30 figure is still an assumption anchored to external
@@ -660,7 +664,7 @@ optimised for cost, not for a headline accuracy number.</p>
 
 <p><b>Class weighting versus untreated.</b> The shipped model is balanced +
 Platt for brief compliance. The ablation shows that the untreated model is
-already calibrated and statistically indistinguishable after Platt. We do not
+already calibrated and numerically indistinguishable after Platt. We do not
 claim that class weighting improves ranking; it does not. The choice is about
 the deliverable&rsquo;s explicitness, not about a performance edge.</p>
 
@@ -701,7 +705,7 @@ cost-sensitive learning</i>. scikit-learn examples.</li>
 or Target the Group: Evidence from a Randomized Experiment in Proactive Churn
 Management. <i>Marketing Science</i>, 37(5).
 https://doi.org/10.1287/mksc.2018.1099</li>
-<li>Ascarza, E., Iyengar, R., &amp; Schleicher, M. (2015). The Perils of
+<li>Ascarza, E., Iyengar, R., &amp; Schleicher, M. (2016). The Perils of
 Proactive Churn Prevention Using Plan Recommendations: Evidence from a Field
 Experiment. <i>Journal of Marketing Research</i>.
 https://doi.org/10.1509/jmr.13.0483</li>
@@ -731,14 +735,14 @@ repository root, in the Python 3.14 virtual environment:</p>
 python experiments_bakeoff.py compare        # Table 2
 python experiments_bakeoff.py ablate --family lr   # Table 3
 python experiments_calibration.py            # Table 4, Figure 1
-python experiments_holdout.py                # Tables 6-9, Figures 2-6
+python experiments_holdout.py                # Tables 6-9; data for Figures 2-6
 python report/make_unified_figures.py        # artifacts/figures/
 python report/make_report.py                 # final_report.html + .pdf
 </pre>
 <p>The scripts read the committed raw CSV and the fixed
 <code>jev_baseline_artifacts/sample.json</code>; they write
-<code>bakeoff_artifacts/</code> and <code>artifacts/</code>. The final model
-fit takes about 35 seconds on the CPU. The holdout is never used by the
+<code>bakeoff_artifacts/</code> and <code>artifacts/</code>. The holdout
+pipeline takes about 35 seconds on the CPU. The holdout is never used by the
 selection, ablation or calibration scripts.</p>
 
 <p>The artifact map is: <code>artifacts/metrics.json</code> (all tables and

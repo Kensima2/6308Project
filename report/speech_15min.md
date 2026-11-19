@@ -1,6 +1,6 @@
 # Defense speech: 15 minutes
 
-Nineteen slides, 1939 spoken words, ending at 15:00 at about 135 words a minute. Every figure below comes from `artifacts/` or `bakeoff_artifacts/`; if the pipeline is rebuilt with a different seed or imputation rule, re-check the numbers before delivering.
+Nineteen slides, 1939 spoken words, ending at 15:00 at about 130 words a minute. Every figure below comes from `artifacts/` or `bakeoff_artifacts/`; if the pipeline is rebuilt with a different seed or imputation rule, re-check the numbers before delivering.
 
 | Slide | Content | Clock |
 |---|---|---|
