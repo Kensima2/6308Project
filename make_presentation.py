@@ -53,8 +53,9 @@ SPEECH_SHORT = ROOT / "report" / "speech_10min.md"
 # Every number on these slides is read back from artifacts/, so the deck cannot
 # disagree with the pipeline that produced it.  Rebuild order:
 #   python experiments_holdout.py  ->  python make_presentation.py
+# The cost constants are the stated business assumption; the threshold itself is
+# read from artifacts/metrics.json (threshold.oof_tuned), never recomputed here.
 OFFER, CHURN_VAL, P_SAVE = 30.0, 600.0, 0.30
-T_STAR = OFFER / (P_SAVE * CHURN_VAL)          # 0.1667
 
 M_NAVY, M_BRICK = "#16324f", "#b03a2e"
 M_GRAY, M_LIGHT, M_GOLD = "#5b6472", "#9ca3af", "#e8b04b"
@@ -358,7 +359,7 @@ def eq(s, tex, x, y, max_w, max_h, fs=24):
 
 
 EQ_ENET = (r"$\min_{w,b}\;\frac{1}{n}\sum_i \ell(y_i,\sigma(x_i^{T}w+b))"
-           r"+\frac{1}{2C}\left[(1-\rho)||w||_2^2+\rho|w|_1\right]$")
+           r"+\frac{1}{2C}\left[(1-\rho)||w||_2^2+2\rho|w|_1\right]$")
 EQ_ELKAN = (r"$t^{*} \;=\; \frac{F}{p_{\mathrm{save}}V}"
             r"\;=\;\frac{30}{0.30\times 600}\;=\;0.1667$")
 

@@ -111,9 +111,14 @@ def main() -> None:
 
     # DOM probe: separate profile. Edge 156 may leave a child holding the
     # profile after --dump-dom, and a reused profile then swallows the print.
-    with tempfile.TemporaryDirectory(prefix="edgeprof_dom_") as dom_prof:
+    dom_prof = Path(tempfile.mkdtemp(prefix="edgeprof_dom_"))
+    try:
         dom_text = run_edge(edge, ["--dump-dom", "--virtual-time-budget=%d" % BUDGET_MS,
-                                   url], Path(dom_prof)).stdout.decode("utf-8", "ignore")
+                                   url], dom_prof).stdout.decode("utf-8", "ignore")
+    finally:
+        # Edge may leave a Crashpad child holding the profile; a failed cleanup
+        # must not fail the build after the PDF exists. Best effort only.
+        shutil.rmtree(dom_prof, ignore_errors=True)
     if dom_text.strip():
         n_math = dom_text.count("mjx-container")
         print(f"[2] MathJax rendered {n_math} containers in the DOM")

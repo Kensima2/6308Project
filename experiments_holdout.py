@@ -203,10 +203,12 @@ def main() -> None:
     # 1) base model OOF + Platt; reproduce the Phase 2/3 artifacts exactly
     p_oof_raw = oof(lambda: make_lr(cat, num), x_lr, y)
     saved_raw = np.load("bakeoff_artifacts/ablate_lr_mean.npz")["balanced"]
-    assert np.allclose(p_oof_raw, saved_raw, atol=1e-10), "OOF raw drift vs Phase 2"
+    reproduced_raw = bool(np.allclose(p_oof_raw, saved_raw, atol=1e-10))
+    assert reproduced_raw, "OOF raw drift vs Phase 2"
     p_oof_cal = cross_fitted(y, p_oof_raw, "sigmoid")
     saved_cal = np.load("bakeoff_artifacts/calibration_lr_oof.npz")["balanced/sigmoid"]
-    assert np.allclose(p_oof_cal, saved_cal, atol=1e-10), "OOF calibration drift vs Phase 3"
+    reproduced_cal = bool(np.allclose(p_oof_cal, saved_cal, atol=1e-10))
+    assert reproduced_cal, "OOF calibration drift vs Phase 3"
     platt = Platt().fit(p_oof_raw, y)
     print(f"OOF reproduced; Platt a={platt.a_:.4f} b={platt.b_:.4f}", flush=True)
 
@@ -416,7 +418,7 @@ def main() -> None:
     # 8) acceptance gates (flat cost layer only; the customer layer is dropped)
     gates = [
         ("holdout == 300 fixed IDs", len(hold) == 300),
-        ("OOF reproduces Phase 2/3", True),
+        ("OOF reproduces Phase 2/3", reproduced_raw and reproduced_cal),
         ("profit@tuned > profit@0.5", profit["tuned"] > profit["0.5"]),
         ("profit@tuned > intervene-all", profit["tuned"] > baseline_all),
         ("profit@tuned > intervene-none", profit["tuned"] > baseline_none),

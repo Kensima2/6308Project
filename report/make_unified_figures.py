@@ -212,7 +212,7 @@ def fig_policy(metrics: dict) -> None:
 def fig_equations() -> None:
     """Transparent equation PNGs for the HTML deck (the PPTX one is inline)."""
     tex = (r"$\min_{w,b}\;\frac{1}{n}\sum_i \ell(y_i,\sigma(x_i^{T}w+b))"
-           r"+\frac{1}{2C}\left[(1-\rho)||w||_2^2+\rho|w|_1\right]$")
+           r"+\frac{1}{2C}\left[(1-\rho)||w||_2^2+2\rho|w|_1\right]$")
     fig = plt.figure(figsize=(10, 1.0))
     fig.text(0.5, 0.5, tex, fontsize=22, ha="center", va="center",
              color="#16324f")
